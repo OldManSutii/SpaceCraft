@@ -30,8 +30,29 @@ npm run test         # vitest
 npm run build        # production build to out/
 ```
 
-Packaging into a distributable installer (electron-builder) isn't wired up yet —
-`npm run build` produces `out/main`, `out/preload`, `out/renderer` but no installer.
+## Packaging a distributable installer
+
+```sh
+npm run package:linux   # AppImage + .deb
+npm run package:mac     # .dmg (must run on macOS)
+npm run package:win     # NSIS .exe installer
+npm run package:unpack  # unpacked app dir only, no installer — useful for a quick local test
+```
+
+These use `electron-builder.yml` (app id, icons under `build/`, per-platform target
+config). Output lands in `dist/`.
+
+**This could not be run to completion in the sandbox this was built in** — the same
+egress restriction that blocked launching Electron directly (`npm run dev`) also
+blocks electron-builder's own Electron download
+(`github.com/electron/electron/releases/download/...`, confirmed via a request
+trace: the download gets an HTTP 403, which electron-builder's progress bar
+misleadingly reports as 100% complete before the status check throws). This isn't
+specific to one platform target — every `package:*` command needs to fetch the
+matching platform's Electron binary from that same host, so all three hit the same
+wall. The config itself (icons, app id, per-platform targets) is done and should
+work as-is once run somewhere with access to that host — that's the one thing that
+needs a real run to confirm, alongside `npm run dev` above.
 
 ## Notes for whoever picks this up next
 
