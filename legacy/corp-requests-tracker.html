@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Corp Requisitions Terminal</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap');
+
+:root{
+  --bg: #10171B;
+  --panel: #1B2730;
+  --panel-alt: #212F3A;
+  --border: #2E3F4B;
+  --text: #E7ECEF;
+  --text-muted: #7C93A0;
+  --amber: #FFB627;
+  --violet: #C792EA;
+  --steel: #A9C4D6;
+  --teal: #4FD6C4;
+  --rose: #FF8FA3;
+  --indigo: #8C9EFF;
+  --green: #6BCB77;
+  --red-warn: #FF6B6B;
+}
+
+*{ box-sizing: border-box; }
+
+body{
+  margin:0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  padding: 28px 18px 60px;
+}
+
+.wrap{ max-width: 1120px; margin: 0 auto; }
+
+.columns{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 860px){
+  .columns{ grid-template-columns: 1fr; }
+}
+.column-header{
+  display:flex; align-items:baseline; justify-content:space-between;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding-bottom: 8px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.column-count{
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: none;
+}
+
+.location-nav{
+  display:flex; gap:8px; flex-wrap:wrap;
+  margin-bottom: 18px;
+}
+.location-nav-btn{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 20px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+.location-nav-btn:hover{ color: var(--teal); border-color: var(--teal); }
+
+.location-section{ margin-bottom: 30px; }
+.location-header{
+  width: 100%;
+  display:flex; align-items:center; justify-content:space-between;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px 10px 18px;
+  gap: 12px;
+}
+.location-collapse-btn{
+  display:flex; align-items:center; gap:10px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text);
+  font-family: inherit;
+  padding: 4px 0;
+  text-align: left;
+}
+.location-collapse-btn:hover .location-title{ color: var(--amber); }
+.location-header-right{ display:flex; align-items:center; gap:12px; flex-shrink:0; }
+.location-top-btn{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 5px;
+  padding: 5px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.location-top-btn:hover{ color: var(--teal); border-color: var(--teal); }
+.location-chevron{
+  display:inline-block;
+  color: var(--text-muted);
+  font-size: 12px;
+  transition: transform 0.2s ease;
+}
+.location-section.collapsed .location-chevron{ transform: rotate(-90deg); }
+.location-title{
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 800;
+  font-size: 22px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.location-summary{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.location-body{ padding-top: 18px; }
+.location-section.collapsed .location-body{ display: none; }
+
+.eyebrow{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+h1{
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 800;
+  font-size: 42px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin: 4px 0 2px;
+  line-height: 1;
+}
+
+.subtitle{
+  color: var(--text-muted);
+  font-size: 14px;
+  margin-bottom: 22px;
+}
+
+.chrono{
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  position: relative;
+  overflow: hidden;
+}
+.chrono::before{
+  content:"";
+  position:absolute; left:0; top:0; bottom:0; width:4px;
+  background: var(--amber);
+}
+.chrono.urgent::before{ background: var(--red-warn); }
+
+.chrono-label{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.chrono-time{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--amber);
+  letter-spacing: 1px;
+}
+.chrono.urgent .chrono-time{ color: var(--red-warn); }
+
+.chrono-sub{
+  text-align:right;
+  font-family:'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.summary{
+  display:flex; gap:10px; margin-bottom: 24px; flex-wrap: wrap;
+}
+.summary-chip{
+  flex:1; min-width: 140px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.summary-chip .num{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+}
+.summary-chip .lbl{
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.card{
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 20px 8px;
+  margin-bottom: 20px;
+  position: relative;
+}
+.card-accent{
+  position:absolute; left:0; top:14px; bottom:14px; width:4px; border-radius: 2px;
+}
+
+.card-top{
+  display:flex; justify-content: space-between; align-items:flex-start;
+  margin-bottom: 14px;
+  padding-left: 10px;
+}
+.card-top-right{
+  display:flex; flex-direction:column; align-items:flex-end; gap:6px;
+}
+.card-title{
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 24px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.card-meta{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.deactivate-btn{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 10px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 5px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.deactivate-btn:hover{ color: var(--red-warn); border-color: var(--red-warn); }
+
+.craft-plan-btn{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 10px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 5px;
+  padding: 4px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.craft-plan-btn:hover{ color: var(--teal); border-color: var(--teal); }
+
+.search-row{ margin-bottom: 18px; }
+.search-input{
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+}
+.search-input::placeholder{ color: var(--text-muted); }
+.search-input:focus{ outline: 1.5px solid var(--teal); border-color: var(--teal); }
+
+.location-section.collapsed.search-open .location-body{ display: block; }
+
+.empty-state{
+  text-align:center;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 34px 18px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+.stamp{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  border: 1.5px dashed;
+  border-radius: 4px;
+  transform: rotate(-4deg);
+  white-space: nowrap;
+}
+.stamp.open{ color: var(--text-muted); border-color: var(--text-muted); }
+.stamp.partial{ color: var(--amber); border-color: var(--amber); }
+.stamp.full{ color: var(--green); border-color: var(--green); }
+
+.rewards-row{
+  display:flex; gap:8px; flex-wrap:wrap;
+  padding: 0 10px 16px;
+}
+.reward-chip{
+  display:flex; align-items:center; gap:6px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 4px 10px 4px 8px;
+  font-family:'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.reward-chip .dot{ width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.reward-chip.currency .dot{ background: var(--teal); }
+.reward-chip.tokens .dot{ background: var(--violet); }
+.reward-chip.xp .dot{ background: var(--amber); }
+
+.item{
+  padding: 10px 10px 12px;
+  border-top: 1px solid var(--border);
+}
+.item:first-of-type{ border-top: none; }
+
+.item-row{
+  display:flex; justify-content: space-between; align-items:baseline;
+  margin-bottom: 6px;
+}
+.item-name{ font-size: 14px; font-weight: 500; }
+.item-frac{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.item-frac.done{ color: var(--green); }
+
+.item.item-static{ padding-bottom: 10px; }
+
+.gauge{
+  height: 10px;
+  border-radius: 5px;
+  background:
+    repeating-linear-gradient(90deg, transparent, transparent calc(10% - 1px), rgba(255,255,255,0.06) 10%),
+    var(--panel-alt);
+  overflow: hidden;
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+}
+.gauge-fill{
+  height: 100%;
+  border-radius: 5px 0 0 5px;
+  transition: width 0.25s ease;
+}
+
+.controls{
+  display:flex; gap:6px; align-items:center;
+}
+.controls input{
+  width: 90px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family:'JetBrains Mono', monospace;
+  font-size: 13px;
+  border-radius: 5px;
+  padding: 5px 8px;
+}
+.controls input:focus{ outline: 1.5px solid var(--amber); }
+
+.btn{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 11px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 5px;
+  padding: 5px 9px;
+  cursor: pointer;
+}
+.btn:hover{ color: var(--text); border-color: var(--amber); }
+
+.footer-row{
+  display:flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 18px;
+}
+.card-multiloc{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  font-style: italic;
+}
+.reset-btn{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 6px;
+  padding: 9px 16px;
+  cursor: pointer;
+}
+.reset-btn:hover{ color: var(--red-warn); border-color: var(--red-warn); }
+
+.manage-btn{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 6px;
+  padding: 9px 16px;
+  cursor: pointer;
+}
+.manage-btn:hover{ color: var(--teal); border-color: var(--teal); }
+
+.modal-backdrop{
+  display:none;
+  position: fixed; inset: 0;
+  background: rgba(8,12,15,0.75);
+  align-items: center; justify-content: center;
+  z-index: 50;
+  padding: 20px;
+}
+.modal-backdrop.open{ display:flex; }
+.modal-panel{
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  max-width: 480px;
+  width: 100%;
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal-header{
+  display:flex; justify-content:space-between; align-items:center;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.modal-title{
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.modal-close{
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px 8px;
+  line-height: 1;
+}
+.modal-close:hover{ color: var(--text); }
+.modal-hint{
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  padding: 12px 18px 0;
+  flex-shrink: 0;
+}
+.modal-list{
+  overflow-y: auto;
+  padding: 8px 12px 16px;
+}
+.modal-row{
+  display:flex; flex-direction: column; gap: 8px;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-row:last-child{ border-bottom: none; }
+.modal-row-top{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+.modal-row-info{ display:flex; align-items:center; gap:9px; min-width:0; }
+.modal-dot{ width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.modal-row-title{
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.modal-row-status{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.modal-row-status.active{ color: var(--green); background: rgba(107,203,119,0.12); }
+.modal-row-status.inactive{ color: var(--text-muted); background: rgba(124,147,160,0.12); }
+
+.modal-row-locations{
+  display:flex; align-items:center; gap:6px; flex-wrap:wrap;
+  padding-left: 19px;
+}
+.location-pill{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel-alt);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.location-pill:hover{ border-color: var(--teal); color: var(--text); }
+.location-pill.selected{
+  background: var(--teal);
+  border-color: var(--teal);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+.toggle-btn{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  border-radius: 5px;
+  padding: 5px 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background: var(--panel-alt);
+  color: var(--text-muted);
+}
+.toggle-btn.to-active{ color: var(--green); }
+.toggle-btn.to-active:hover{ border-color: var(--green); }
+.toggle-btn.to-inactive{ color: var(--red-warn); }
+.toggle-btn.to-inactive:hover{ border-color: var(--red-warn); }
+
+.modal-section-title{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 14px 8px 6px;
+}
+.modal-section-title:first-child{ padding-top: 4px; }
+
+.save-note{
+  text-align:center;
+  font-family:'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 10px;
+  min-height: 16px;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">SPACE CRAFT // LOGISTICS DIVISION</div>
+  <h1>Corp Requisitions</h1>
+  <div class="subtitle" id="subtitleText">Weekly delivery manifest</div>
+
+  <div class="footer-row" id="topActions">
+    <button class="manage-btn" id="manageBtn">Manage requests</button>
+    <button class="reset-btn" id="resetBtn">Start new week (reset all progress)</button>
+  </div>
+  <div class="save-note" id="saveNote"></div>
+
+  <div class="search-row">
+    <input type="text" id="searchInput" class="search-input" placeholder="Search requests or items…">
+  </div>
+
+  <div class="location-nav" id="locationNav"></div>
+
+  <div class="chrono" id="chrono">
+    <div>
+      <div class="chrono-label">Contracts expire in</div>
+      <div class="chrono-time" id="chronoTime">--:--:--:--</div>
+    </div>
+    <div class="chrono-sub" id="chronoSub"></div>
+  </div>
+
+  <div class="summary" id="summary"></div>
+
+  <div id="locationSections"></div>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <div class="modal-title">Manage Requests</div>
+      <button class="modal-close" id="modalClose" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-hint">Only active requests appear on the manifest and (for weekly ones) track delivery progress. Toggling a request off hides it but keeps any progress you've logged. Toggle location pills to control where each request appears — a request can be active in multiple locations at once (at least one must stay selected).</div>
+    <div class="modal-list" id="modalList"></div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'corp-requests-state';
+const HAS_CLOUD_STORAGE = (typeof window !== 'undefined') && !!window.storage;
+
+const REQUESTS = [
+  {
+    id: 'magnetic',
+    title: 'Magnetic Materials',
+    color: 'var(--violet)',
+    active: false,
+    locations: ['helicon'],
+    items: [
+      { id: 'm1', name: 'Elmerium Engine', needed: 15 },
+      { id: 'm2', name: 'Magnetic Coil', needed: 1500 },
+      { id: 'm3', name: 'Wire', needed: 2000 },
+      { id: 'm4', name: 'Nut and Bolt', needed: 2000 },
+    ]
+  },
+  {
+    id: 'steel',
+    title: 'Steel Materials',
+    color: 'var(--steel)',
+    active: false,
+    locations: ['helicon'],
+    items: [
+      { id: 's1', name: 'Small Steel Part Casing', needed: 2 },
+      { id: 's2', name: 'Structural Beam', needed: 400 },
+      { id: 's3', name: 'Steel Ingot', needed: 1000 },
+      { id: 's4', name: 'Nut and Bolt', needed: 5000 },
+    ]
+  },
+  {
+    id: 'xenic',
+    title: 'Xenic Fluids',
+    color: 'var(--teal)',
+    active: false,
+    locations: ['helicon'],
+    items: [
+      { id: 'x1', name: 'Xenic Oil Bottle', needed: 100 },
+      { id: 'x2', name: 'Ethanol Bottle', needed: 200 },
+      { id: 'x3', name: 'Thermal Paste Bottle', needed: 200 },
+    ]
+  },
+  {
+    id: 'unbending',
+    title: 'Unbending Materials',
+    color: 'var(--rose)',
+    active: false,
+    locations: ['helicon'],
+    level: 4,
+    rewards: { currency: 65875, tokens: 500, xp: 314 },
+    items: [
+      { id: 'u1', name: 'Solid Frame Casing', needed: 3 },
+      { id: 'u2', name: 'Small Solid Frame Casing', needed: 20 },
+      { id: 'u3', name: 'Unbending Beam', needed: 100 },
+      { id: 'u4', name: 'Heavy-Duty Beam', needed: 800 },
+    ]
+  },
+  {
+    id: 'steel2',
+    title: 'Steel Materials',
+    color: 'var(--steel)',
+    active: true,
+    locations: ['helicon'],
+    level: 2,
+    rewards: { currency: 14758, tokens: 60, xp: 26 },
+    items: [
+      { id: 'st2a', name: 'Small Steel Part Casing', needed: 2 },
+      { id: 'st2b', name: 'Structural Beam', needed: 400 },
+      { id: 'st2c', name: 'Steel Ingot', needed: 1000 },
+      { id: 'st2d', name: 'Nut and Bolt', needed: 5000 },
+    ]
+  },
+  {
+    id: 'elmerium',
+    title: 'Elmerium Materials',
+    color: 'var(--indigo)',
+    active: true,
+    locations: ['helicon'],
+    level: 3,
+    rewards: { currency: 26975, tokens: 200, xp: 128 },
+    items: [
+      { id: 'elm1', name: 'Confinement Chamber', needed: 60 },
+      { id: 'elm2', name: 'Monomagnetic Sheet', needed: 1000 },
+      { id: 'elm3', name: 'Elmerium Core', needed: 1000 },
+    ]
+  },
+  {
+    id: 'mechbatteries',
+    title: 'Mechanical Batteries',
+    color: 'var(--amber)',
+    active: true,
+    locations: ['helicon'],
+    level: 2,
+    rewards: { currency: 14657, tokens: 60, xp: 26 },
+    items: [
+      { id: 'mb1', name: 'Flywheel Battery', needed: 50 },
+      { id: 'mb2', name: 'Motor', needed: 300 },
+      { id: 'mb3', name: 'Concrete', needed: 1000 },
+    ]
+  },
+  {
+    id: 'thermalsheets',
+    title: 'Thermal Sheets',
+    color: 'var(--rose)',
+    active: true,
+    locations: ['helicon'],
+    repeatable: true,
+    level: 2,
+    rewards: { currency: 2325, tokens: 3, tokenLabel: 'RP', xp: 8 },
+    items: [
+      { id: 'ts1', name: 'Thermal Sheet', needed: 300 },
+    ]
+  },
+  {
+    id: 'strongmetalsheets',
+    title: 'Strong Metal Sheets',
+    color: 'var(--steel)',
+    active: true,
+    locations: ['helicon'],
+    repeatable: true,
+    level: 2,
+    rewards: { currency: 4000, tokens: 3, tokenLabel: 'RP', xp: 9 },
+    items: [
+      { id: 'sms1', name: 'Strong Metal Sheet', needed: 400 },
+    ]
+  },
+  {
+    id: 'smallmodulekits',
+    title: 'Small Module Kits',
+    color: 'var(--violet)',
+    active: true,
+    locations: ['helicon'],
+    repeatable: true,
+    level: 3,
+    rewards: { currency: 4813, tokens: 20, tokenLabel: 'RP', xp: 39 },
+    items: [
+      { id: 'smk1', name: 'Small Module Kit', needed: 100 },
+    ]
+  },
+  {
+    id: 'mercurybottles',
+    title: 'Mercury Bottles',
+    color: 'var(--indigo)',
+    active: true,
+    locations: ['helicon'],
+    repeatable: true,
+    level: 4,
+    rewards: { currency: 35250, tokens: 200, tokenLabel: 'RP', xp: 136 },
+    items: [
+      { id: 'merc1', name: 'Mercury Bottle', needed: 300 },
+    ]
+  },
+  {
+    id: 'advstorages',
+    title: 'Advanced Storages',
+    color: 'var(--teal)',
+    active: true,
+    locations: ['ur'],
+    level: 4,
+    rewards: { currency: 71688, tokens: 500, xp: 333 },
+    items: [
+      { id: 'as1', name: 'Large Cargo Hold', needed: 3 },
+      { id: 'as2', name: 'Medium Liquid Tank', needed: 10 },
+      { id: 'as3', name: 'Hydraulic Actuator', needed: 50 },
+    ]
+  },
+  {
+    id: 'btitanium2',
+    title: 'B-Titanium Materials',
+    color: 'var(--amber)',
+    active: true,
+    locations: ['helicon', 'ur'],
+    level: 3,
+    rewards: { currency: 24375, tokens: 200, xp: 120 },
+    items: [
+      { id: 'bt2a', name: 'Titanium Part Casing', needed: 5 },
+      { id: 'bt2b', name: 'Small Titanium Part Casing', needed: 7 },
+      { id: 'bt2c', name: 'Heavy-Duty Beam', needed: 200 },
+      { id: 'bt2d', name: 'Structural Beam', needed: 400 },
+    ]
+  },
+  {
+    id: 'btitaniumingots',
+    title: 'B-Titanium Ingots',
+    color: 'var(--violet)',
+    active: true,
+    locations: ['ur', 'nemea'],
+    repeatable: true,
+    level: 2,
+    rewards: { currency: 6177, tokens: 3, tokenLabel: 'RP', xp: 11 },
+    items: [
+      { id: 'bti1', name: 'B-Titanium Ingot', needed: 180 },
+    ]
+  },
+  {
+    id: 'microchips',
+    title: 'Microchips',
+    color: 'var(--indigo)',
+    active: true,
+    locations: ['ur'],
+    repeatable: true,
+    level: 3,
+    rewards: { currency: 5025, tokens: 20, tokenLabel: 'RP', xp: 39 },
+    items: [
+      { id: 'mc1', name: 'Microchip', needed: 2000 },
+    ]
+  },
+  {
+    id: 'smallsteelcasings',
+    title: 'Small Steel Casings',
+    color: 'var(--steel)',
+    active: true,
+    locations: ['ur'],
+    repeatable: true,
+    level: 4,
+    rewards: { currency: 76875, tokens: 200, tokenLabel: 'RP', xp: 250 },
+    items: [
+      { id: 'ssc1', name: 'Small Steel Part Casing', needed: 200 },
+    ]
+  },
+  {
+    id: 'supporthardware',
+    title: 'Support Hardware',
+    color: 'var(--rose)',
+    active: true,
+    locations: ['ur', 'nemea'],
+    repeatable: true,
+    level: 3,
+    rewards: { currency: 8520, tokens: 20, tokenLabel: 'RP', xp: 47 },
+    items: [
+      { id: 'sh1', name: 'Support Hardware', needed: 160 },
+    ]
+  },
+  {
+    id: 'mercurybottles2',
+    title: 'Mercury Bottles',
+    color: 'var(--indigo)',
+    active: true,
+    locations: ['ur', 'nemea'],
+    repeatable: true,
+    level: 4,
+    rewards: { currency: 52875, tokens: 200, tokenLabel: 'RP', xp: 183 },
+    items: [
+      { id: 'merc2', name: 'Mercury Bottle', needed: 300 },
+    ]
+  },
+  {
+    id: 'smalltitaniumcasings2',
+    title: 'Small Titanium Casings',
+    color: 'var(--amber)',
+    active: true,
+    locations: ['ur', 'nemea'],
+    repeatable: true,
+    level: 5,
+    rewards: { currency: 110625, tokens: 300, tokenLabel: 'RP', xp: 349 },
+    items: [
+      { id: 'stc1', name: 'Small Titanium Part Casing', needed: 100 },
+    ]
+  },
+  {
+    id: 'crystallinefocuser',
+    title: 'Crystalline Focuser',
+    color: 'var(--teal)',
+    active: true,
+    locations: ['syracuse'],
+    repeatable: true,
+    level: 3,
+    rewards: { currency: 8663, tokens: 30, tokenLabel: 'RP', xp: 47 },
+    items: [
+      { id: 'cf1', name: 'Crystalline Focuser', needed: 250 },
+    ]
+  },
+  {
+    id: 'cartpushers',
+    title: 'Cart Pushers',
+    color: 'var(--rose)',
+    active: true,
+    locations: ['raqmu'],
+    repeatable: true,
+    level: 4,
+    rewards: { currency: 37800, tokens: 200, tokenLabel: 'RP', xp: 142 },
+    items: [
+      { id: 'cp1', name: '"Cart Pusher" Thruster', needed: 80 },
+    ]
+  },
+  {
+    id: 'cargoholds',
+    title: 'Cargo Holds',
+    color: 'var(--violet)',
+    active: true,
+    locations: ['raqmu'],
+    repeatable: true,
+    level: 2,
+    rewards: { currency: 4200, tokens: 3, tokenLabel: 'RP', xp: 9 },
+    items: [
+      { id: 'ch1', name: 'Cargo Hold', needed: 5 },
+    ]
+  }
+];
+
+const LOCATIONS = [
+  { id: 'helicon', label: 'Helicon' },
+  { id: 'ur', label: 'Ur' },
+  { id: 'syracuse', label: 'Syracuse' },
+  { id: 'raqmu', label: 'Raqmu' },
+  { id: 'nemea', label: 'Nemea' }
+];
+
+const RESET_TZ = 'Europe/Stockholm';
+const RESET_WEEKDAY = 5; // Friday (Sun=0 ... Sat=6, matches Date.getDay())
+const RESET_HOUR = 2;
+const RESET_MINUTE = 0;
+
+let state = null;
+
+function getZonedParts(date, timeZone){
+  const dtf = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hour12: false,
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    weekday: 'short'
+  });
+  const map = {};
+  dtf.formatToParts(date).forEach(p => { if(p.type !== 'literal') map[p.type] = p.value; });
+  const weekdayMap = { Sun:0, Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6 };
+  return {
+    year: parseInt(map.year, 10),
+    month: parseInt(map.month, 10),
+    day: parseInt(map.day, 10),
+    hour: parseInt(map.hour, 10) % 24,
+    minute: parseInt(map.minute, 10),
+    second: parseInt(map.second, 10),
+    weekday: weekdayMap[map.weekday]
+  };
+}
+
+// Converts a desired wall-clock time in `timeZone` to the correct UTC ms timestamp,
+// accounting for that zone's DST offset on that particular date.
+function zonedTimeToUtcMs(year, month, day, hour, minute, second, timeZone){
+  let guessMs = Date.UTC(year, month - 1, day, hour, minute, second);
+  const targetMs = guessMs;
+  for(let i = 0; i < 2; i++){
+    const zp = getZonedParts(new Date(guessMs), timeZone);
+    const zpAsUtcMs = Date.UTC(zp.year, zp.month - 1, zp.day, zp.hour, zp.minute, zp.second);
+    guessMs += (targetMs - zpAsUtcMs);
+  }
+  return guessMs;
+}
+
+// Finds the next occurrence (at or after `fromMs`) of `weekday`/`hour`/`minute` in `timeZone`.
+function nextWeeklyDeadline(fromMs, weekday, hour, minute, timeZone){
+  const zp = getZonedParts(new Date(fromMs), timeZone);
+  const dayDiff = (weekday - zp.weekday + 7) % 7;
+  let candidate = zonedTimeToUtcMs(zp.year, zp.month, zp.day + dayDiff, hour, minute, 0, timeZone);
+  if(candidate <= fromMs){
+    candidate = zonedTimeToUtcMs(zp.year, zp.month, zp.day + dayDiff + 7, hour, minute, 0, timeZone);
+  }
+  return candidate;
+}
+
+function isActive(reqId){
+  return !!(state.active && state.active[reqId]);
+}
+
+// Returns the array of location ids a request is currently assigned to.
+// A request can now be active in multiple locations simultaneously.
+function getLocations(reqId){
+  if(state.location && Array.isArray(state.location[reqId]) && state.location[reqId].length){
+    return state.location[reqId];
+  }
+  const req = REQUESTS.find(r => r.id === reqId);
+  if(req && Array.isArray(req.locations) && req.locations.length) return req.locations;
+  return [LOCATIONS[0].id];
+}
+
+// Ensures every known request has a locations array entry in state.location,
+// filling in each request's default the first time it's seen. Also migrates
+// the legacy single-string location format (from before multi-location
+// support existed) into the new array format.
+function normalizeLocationMap(){
+  if(!state.location) state.location = {};
+  REQUESTS.forEach(r => {
+    const val = state.location[r.id];
+    if(typeof val === 'string'){
+      state.location[r.id] = [val];
+    } else if(!Array.isArray(val) || val.length === 0){
+      state.location[r.id] = (r.locations && r.locations.length) ? r.locations.slice() : [LOCATIONS[0].id];
+    }
+  });
+}
+
+// Ensures every known request has an active/inactive entry in state.active,
+// filling in each request's default the first time it's seen (e.g. after
+// this file is updated with new requests, or loaded by a returning user
+// who never had the active/inactive feature before).
+function normalizeActiveMap(){
+  if(!state.active) state.active = {};
+  REQUESTS.forEach(r => {
+    if(typeof state.active[r.id] !== 'boolean'){
+      state.active[r.id] = !!r.active;
+    }
+  });
+}
+
+async function loadState(){
+  state = null;
+  if(HAS_CLOUD_STORAGE){
+    try{
+      const res = await window.storage.get(STORAGE_KEY, false);
+      if(res && res.value) state = JSON.parse(res.value);
+    }catch(e){
+      // not found or error, fall through to init
+    }
+  } else {
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw) state = JSON.parse(raw);
+    }catch(e){
+      // localStorage unavailable/blocked, fall through to init
+    }
+  }
+  if(!state){
+    state = {
+      deadline: nextWeeklyDeadline(Date.now(), RESET_WEEKDAY, RESET_HOUR, RESET_MINUTE, RESET_TZ),
+      delivered: {},
+      active: {},
+      location: {}
+    };
+  }
+  if(!state.delivered) state.delivered = {};
+  normalizeActiveMap();
+  normalizeLocationMap();
+  await saveState();
+}
+
+async function saveState(){
+  try{
+    if(HAS_CLOUD_STORAGE){
+      await window.storage.set(STORAGE_KEY, JSON.stringify(state), false);
+    } else {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+    flashSaveNote(HAS_CLOUD_STORAGE ? 'Progress saved' : 'Progress saved to this browser');
+  }catch(e){
+    flashSaveNote('Could not save — check connection');
+  }
+}
+
+let saveNoteTimer = null;
+function flashSaveNote(msg){
+  const el = document.getElementById('saveNote');
+  el.textContent = msg;
+  clearTimeout(saveNoteTimer);
+  saveNoteTimer = setTimeout(() => { el.textContent = ''; }, 1800);
+}
+
+function getDelivered(id, needed){
+  const v = state.delivered[id];
+  if(typeof v !== 'number' || isNaN(v)) return 0;
+  return Math.max(0, Math.min(needed, Math.floor(v)));
+}
+
+function requestStatus(req){
+  const total = req.items.length;
+  let doneCount = 0, anyProgress = false;
+  req.items.forEach(i => {
+    const d = getDelivered(i.id, i.needed);
+    if(d > 0) anyProgress = true;
+    if(d >= i.needed) doneCount++;
+  });
+  if(doneCount === total) return 'full';
+  if(anyProgress) return 'partial';
+  return 'open';
+}
+
+function renderSummary(){
+  const activeReqs = REQUESTS.filter(r => isActive(r.id) && !r.repeatable);
+  const items = activeReqs.flatMap(r => r.items);
+  const itemsDone = items.filter(i => getDelivered(i.id, i.needed) >= i.needed).length;
+  const reqsDone = activeReqs.filter(r => requestStatus(r) === 'full').length;
+
+  const subtitleEl = document.getElementById('subtitleText');
+  if(subtitleEl){
+    subtitleEl.textContent = `Weekly delivery manifest — ${activeReqs.length} open contract${activeReqs.length === 1 ? '' : 's'}`;
+  }
+
+  document.getElementById('summary').innerHTML = `
+    <div class="summary-chip">
+      <div class="num">${reqsDone} / ${activeReqs.length}</div>
+      <div class="lbl">Contracts fulfilled</div>
+    </div>
+    <div class="summary-chip">
+      <div class="num">${itemsDone} / ${items.length}</div>
+      <div class="lbl">Line items complete</div>
+    </div>
+  `;
+}
+
+function buildRewardsHtml(req){
+  if(!req.rewards) return '';
+  const tokenLabel = req.rewards.tokenLabel || 'LP';
+  return `
+    <div class="rewards-row">
+      <div class="reward-chip currency"><span class="dot"></span>${req.rewards.currency.toLocaleString()} CC</div>
+      <div class="reward-chip tokens"><span class="dot"></span>${req.rewards.tokens.toLocaleString()} ${tokenLabel}</div>
+      <div class="reward-chip xp"><span class="dot"></span>+${req.rewards.xp} XP</div>
+    </div>
+  `;
+}
+
+// Builds the "Also active in: X, Y" note for cards belonging to a request
+// that's active in more than one location.
+function buildMultiLocHtml(req, currentLocationId){
+  const others = getLocations(req.id).filter(l => l !== currentLocationId);
+  if(others.length === 0) return '';
+  const labels = others.map(l => (LOCATIONS.find(loc => loc.id === l) || {}).label).filter(Boolean);
+  if(labels.length === 0) return '';
+  return `<div class="card-multiloc">Also active in: ${labels.join(', ')}</div>`;
+}
+
+function renderCards(locationId){
+  const cardsEl = document.getElementById(`cards-${locationId}`);
+  if(!cardsEl) return;
+  cardsEl.innerHTML = '';
+
+  const activeRequests = REQUESTS.filter(r => isActive(r.id) && !r.repeatable && getLocations(r.id).includes(locationId));
+
+  const countEl = document.getElementById(`weeklyColumnCount-${locationId}`);
+  if(countEl) countEl.textContent = `${activeRequests.length} active`;
+
+  if(activeRequests.length === 0){
+    cardsEl.innerHTML = `<div class="empty-state">No active weekly requests here.<br>Open <strong>Manage requests</strong> above to turn one on.</div>`;
+    return;
+  }
+
+  activeRequests.forEach(req => {
+    const status = requestStatus(req);
+    const statusLabel = status === 'full' ? 'Fulfilled' : status === 'partial' ? 'In progress' : 'Open';
+
+    const metaText = req.level
+      ? `Level ${req.level} · ${req.items.length} line items`
+      : `${req.items.length} line items`;
+
+    const rewardsHtml = buildRewardsHtml(req);
+    const multiLocHtml = buildMultiLocHtml(req, locationId);
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="card-accent" style="background:${req.color}"></div>
+      <div class="card-top">
+        <div>
+          <div class="card-title">${req.title}</div>
+          <div class="card-meta">${metaText}</div>
+          ${multiLocHtml}
+        </div>
+        <div class="stamp ${status}">${statusLabel}</div>
+        <div class="card-top-right">
+          <button class="craft-plan-btn" data-reqid="${req.id}" title="Send remaining materials to the Crafting Calculator">📦 Crafting Plan</button>
+          <button class="deactivate-btn" data-reqid="${req.id}">Deactivate</button>
+        </div>
+      </div>
+      ${rewardsHtml}
+      <div class="items-holder"></div>
+    `;
+    const holder = card.querySelector('.items-holder');
+
+    req.items.forEach(item => {
+      const delivered = getDelivered(item.id, item.needed);
+      const pct = Math.min(100, (delivered / item.needed) * 100);
+      const isDone = delivered >= item.needed;
+      // DOM element ids are qualified by locationId because the same
+      // request/item can now render in more than one location section.
+      const elId = `${locationId}-${item.id}`;
+
+      const row = document.createElement('div');
+      row.className = 'item';
+      row.innerHTML = `
+        <div class="item-row">
+          <div class="item-name">${item.name}</div>
+          <div class="item-frac ${isDone ? 'done' : ''}" id="frac-${elId}">${delivered.toLocaleString()} / ${item.needed.toLocaleString()}</div>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="fill-${elId}" style="width:${pct}%; background:${isDone ? 'var(--green)' : req.color}"></div></div>
+        <div class="controls">
+          <input type="number" min="0" max="${item.needed}" value="${delivered}" id="input-${elId}" aria-label="Delivered ${item.name}">
+          <button class="btn" data-id="${item.id}" data-add="10">+10</button>
+          <button class="btn" data-id="${item.id}" data-add="100">+100</button>
+          <button class="btn" data-id="${item.id}" data-set="max">Max</button>
+        </div>
+      `;
+      holder.appendChild(row);
+    });
+
+    cardsEl.appendChild(card);
+  });
+
+  // wire up events (scoped to this location's items only)
+  const itemsHere = activeRequests.flatMap(r => r.items.map(i => ({...i, reqId: r.id})));
+
+  itemsHere.forEach(item => {
+    const elId = `${locationId}-${item.id}`;
+    const input = document.getElementById(`input-${elId}`);
+    input.addEventListener('change', async () => {
+      let val = parseInt(input.value, 10);
+      if(isNaN(val) || val < 0) val = 0;
+      if(val > item.needed) val = item.needed;
+      state.delivered[item.id] = val;
+      await saveState();
+      // the same item may also be rendered under another location, so a
+      // full re-render (rather than a targeted DOM patch) keeps every
+      // visible copy in sync.
+      renderAllCards();
+      renderSummary();
+    });
+  });
+
+  cardsEl.querySelectorAll('.btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-id');
+      const item = itemsHere.find(i => i.id === id);
+      let current = getDelivered(id, item.needed);
+      if(btn.hasAttribute('data-add')){
+        current += parseInt(btn.getAttribute('data-add'), 10);
+      } else if(btn.getAttribute('data-set') === 'max'){
+        current = item.needed;
+      }
+      current = Math.max(0, Math.min(item.needed, current));
+      state.delivered[id] = current;
+      await saveState();
+      renderAllCards();
+      renderSummary();
+    });
+  });
+
+  cardsEl.querySelectorAll('.deactivate-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const reqId = btn.getAttribute('data-reqid');
+      state.active[reqId] = false;
+      await saveState();
+      renderAllCards();
+      renderSummary();
+      renderManageList();
+    });
+  });
+
+  cardsEl.querySelectorAll('.craft-plan-btn').forEach(btn => {
+    btn.addEventListener('click', () => sendRequestToCraftingPlan(btn.getAttribute('data-reqid')));
+  });
+}
+
+function renderRepeatableCards(locationId){
+  const container = document.getElementById(`repeatableCards-${locationId}`);
+  if(!container) return;
+  container.innerHTML = '';
+
+  const activeRepeatables = REQUESTS.filter(r => r.repeatable && isActive(r.id) && getLocations(r.id).includes(locationId));
+
+  const countEl = document.getElementById(`repeatableColumnCount-${locationId}`);
+  if(countEl) countEl.textContent = `${activeRepeatables.length} active`;
+
+  if(activeRepeatables.length === 0){
+    container.innerHTML = `<div class="empty-state">No active repeatable requests here.<br>Open <strong>Manage requests</strong> above to turn one on.</div>`;
+    return;
+  }
+
+  activeRepeatables.forEach(req => {
+    const metaText = req.level ? `Level ${req.level} · Repeatable` : 'Repeatable';
+    const rewardsHtml = buildRewardsHtml(req);
+    const multiLocHtml = buildMultiLocHtml(req, locationId);
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="card-accent" style="background:${req.color}"></div>
+      <div class="card-top">
+        <div>
+          <div class="card-title">${req.title}</div>
+          <div class="card-meta">${metaText}</div>
+          ${multiLocHtml}
+        </div>
+        <div class="card-top-right">
+          <button class="craft-plan-btn" data-reqid="${req.id}" title="Send materials to the Crafting Calculator">📦 Crafting Plan</button>
+          <button class="deactivate-btn" data-reqid="${req.id}">Deactivate</button>
+        </div>
+      </div>
+      ${rewardsHtml}
+      <div class="items-holder"></div>
+    `;
+    const holder = card.querySelector('.items-holder');
+
+    req.items.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'item item-static';
+      row.innerHTML = `
+        <div class="item-row">
+          <div class="item-name">${item.name}</div>
+          <div class="item-frac">×${item.needed.toLocaleString()}</div>
+        </div>
+      `;
+      holder.appendChild(row);
+    });
+
+    container.appendChild(card);
+  });
+
+  container.querySelectorAll('.deactivate-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const reqId = btn.getAttribute('data-reqid');
+      state.active[reqId] = false;
+      await saveState();
+      renderAllCards();
+      renderSummary();
+      renderManageList();
+    });
+  });
+
+  container.querySelectorAll('.craft-plan-btn').forEach(btn => {
+    btn.addEventListener('click', () => sendRequestToCraftingPlan(btn.getAttribute('data-reqid')));
+  });
+}
+
+function renderAllCards(){
+  LOCATIONS.forEach(loc => {
+    renderRepeatableCards(loc.id);
+    renderCards(loc.id);
+    updateLocationSummary(loc.id);
+  });
+  applySearchFilter(); // re-apply any active search over the freshly-rendered cards
+}
+
+// ---- search / filter ----
+// Hides request cards (weekly and repeatable, across every location) whose title and every
+// item name fail to match the current search text. A location section that's collapsed but
+// contains a match is temporarily forced open via the .search-open class (CSS-only override,
+// see .location-section.collapsed.search-open) — nothing here touches state.uiCollapsed, so
+// clearing the search reverts every section to whatever the user actually had it set to.
+let searchQuery = '';
+
+function applySearchFilter(){
+  const q = searchQuery;
+  const searching = q.length > 0;
+
+  LOCATIONS.forEach(loc => {
+    const section = document.getElementById(`locationSection-${loc.id}`);
+    let anyMatch = false;
+
+    document.querySelectorAll(`#cards-${loc.id} .card, #repeatableCards-${loc.id} .card`).forEach(card => {
+      const titleEl = card.querySelector('.card-title');
+      const titleText = titleEl ? titleEl.textContent.toLowerCase() : '';
+      const itemNames = Array.from(card.querySelectorAll('.item-name')).map(n => n.textContent.toLowerCase());
+      const matches = !searching || titleText.includes(q) || itemNames.some(n => n.includes(q));
+      card.style.display = matches ? '' : 'none';
+      if(matches) anyMatch = true;
+    });
+
+    if(section) section.classList.toggle('search-open', searching && anyMatch);
+  });
+}
+
+// ---- crafting plan hand-off (mirrors the SpaceCraft Base Planner's "📦 Crafting Plan" button) ----
+function base64EncodeUnicode(str){
+  return btoa(unescape(encodeURIComponent(str)));
+}
+
+function downloadCraftingPlanFile(payload){
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "spacecraft-crafting-plan.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+// Hands a single request's item list off to the separate Crafting Calculator / Recipe Database
+// tool as a brand-new named plan. Weekly requests send the remaining amount still owed (needed
+// minus whatever's already been delivered) — items already fully delivered are left out, since
+// there's nothing left to craft for them. Repeatable requests have no delivered-progress concept,
+// so they always send the full needed quantity every time.
+function sendRequestToCraftingPlan(reqId){
+  const req = REQUESTS.find(r => r.id === reqId);
+  if(!req) return;
+
+  const mats = {};
+  req.items.forEach(item => {
+    if(req.repeatable){
+      mats[item.name] = (mats[item.name] || 0) + item.needed;
+    } else {
+      const delivered = getDelivered(item.id, item.needed);
+      const remaining = Math.max(0, item.needed - delivered);
+      if(remaining > 0) mats[item.name] = (mats[item.name] || 0) + remaining;
+    }
+  });
+
+  if(Object.keys(mats).length === 0){
+    alert(req.repeatable ? "This request has no items to craft." : "Everything on this request has already been delivered — nothing left to craft.");
+    return;
+  }
+
+  const payload = { name: req.title + " — materials", materials: mats };
+  const encoded = encodeURIComponent(base64EncodeUnicode(JSON.stringify(payload)));
+  let win = null;
+  try{ win = window.open("recipe-database-preview.html?importPlan=" + encoded, "_blank"); }catch(e){ win = null; }
+  if(!win){
+    downloadCraftingPlanFile(payload);
+    alert("Couldn't open the Crafting Calculator directly (pop-up blocked, or it isn't saved next to this file). Downloaded spacecraft-crafting-plan.json instead \u2014 use the Crafting Calculator's \"\u2b06 Import Plan\" button to load it.");
+  }
+}
+
+function updateLocationSummary(locationId){
+  const el = document.getElementById(`locationSummary-${locationId}`);
+  if(!el) return;
+  const count = REQUESTS.filter(r => getLocations(r.id).includes(locationId) && isActive(r.id)).length;
+  el.textContent = `${count} active`;
+}
+
+function buildLocationNav(){
+  const nav = document.getElementById('locationNav');
+  if(!nav) return;
+  nav.innerHTML = '';
+  LOCATIONS.forEach(loc => {
+    const btn = document.createElement('button');
+    btn.className = 'location-nav-btn';
+    btn.type = 'button';
+    btn.textContent = loc.label;
+    btn.addEventListener('click', () => jumpToLocation(loc.id));
+    nav.appendChild(btn);
+  });
+}
+
+async function jumpToLocation(locationId){
+  if(state.uiCollapsed && state.uiCollapsed[locationId]){
+    state.uiCollapsed[locationId] = false;
+    applyLocationCollapseState();
+    await saveState();
+  }
+  const section = document.getElementById(`locationSection-${locationId}`);
+  if(section && section.scrollIntoView){
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function scrollToTop(){
+  if(typeof window !== 'undefined' && window.scrollTo){
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function buildLocationSkeleton(){
+  const container = document.getElementById('locationSections');
+  if(!container) return;
+  container.innerHTML = '';
+
+  LOCATIONS.forEach(loc => {
+    const section = document.createElement('div');
+    section.className = 'location-section';
+    section.id = `locationSection-${loc.id}`;
+    section.innerHTML = `
+      <div class="location-header">
+        <button class="location-collapse-btn" type="button" data-location="${loc.id}">
+          <span class="location-chevron">▾</span>
+          <span class="location-title">${loc.label}</span>
+        </button>
+        <div class="location-header-right">
+          <span class="location-summary" id="locationSummary-${loc.id}"></span>
+          <button class="location-top-btn" type="button">↑ Top</button>
+        </div>
+      </div>
+      <div class="location-body" id="locationBody-${loc.id}">
+        <div class="columns">
+          <div class="column">
+            <div class="column-header">
+              <span>Weekly Requests</span>
+              <span class="column-count" id="weeklyColumnCount-${loc.id}"></span>
+            </div>
+            <div id="cards-${loc.id}"></div>
+          </div>
+          <div class="column">
+            <div class="column-header">
+              <span>Repeatable Requests</span>
+              <span class="column-count" id="repeatableColumnCount-${loc.id}"></span>
+            </div>
+            <div id="repeatableCards-${loc.id}"></div>
+          </div>
+        </div>
+      </div>
+    `;
+    container.appendChild(section);
+  });
+
+  container.querySelectorAll('.location-collapse-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      toggleLocationCollapse(btn.getAttribute('data-location'));
+    });
+  });
+
+  container.querySelectorAll('.location-top-btn').forEach(btn => {
+    btn.addEventListener('click', scrollToTop);
+  });
+
+  applyLocationCollapseState();
+}
+
+async function toggleLocationCollapse(locationId){
+  if(!state.uiCollapsed) state.uiCollapsed = {};
+  state.uiCollapsed[locationId] = !state.uiCollapsed[locationId];
+  applyLocationCollapseState();
+  await saveState();
+}
+
+function applyLocationCollapseState(){
+  LOCATIONS.forEach(loc => {
+    const section = document.getElementById(`locationSection-${loc.id}`);
+    if(!section) return;
+    const collapsed = !!(state.uiCollapsed && state.uiCollapsed[loc.id]);
+    section.classList.toggle('collapsed', collapsed);
+  });
+}
+
+function renderManageList(){
+  const listEl = document.getElementById('modalList');
+  if(!listEl) return;
+  listEl.innerHTML = '';
+
+  function buildRow(req){
+    const active = isActive(req.id);
+    const currentLocs = getLocations(req.id);
+    const row = document.createElement('div');
+    row.className = 'modal-row';
+    row.innerHTML = `
+      <div class="modal-row-top">
+        <div class="modal-row-info">
+          <span class="modal-dot" style="background:${req.color}"></span>
+          <span class="modal-row-title">${req.title}</span>
+          <span class="modal-row-status ${active ? 'active' : 'inactive'}">${active ? 'Active' : 'Inactive'}</span>
+        </div>
+        <button class="toggle-btn ${active ? 'to-inactive' : 'to-active'}" data-reqid="${req.id}">${active ? 'Deactivate' : 'Activate'}</button>
+      </div>
+      <div class="modal-row-locations">
+        ${LOCATIONS.map(loc => `<button class="location-pill ${currentLocs.includes(loc.id) ? 'selected' : ''}" data-reqid="${req.id}" data-location="${loc.id}" type="button">${loc.label}</button>`).join('')}
+      </div>
+    `;
+    return row;
+  }
+
+  const weeklyTitle = document.createElement('div');
+  weeklyTitle.className = 'modal-section-title';
+  weeklyTitle.textContent = 'Weekly Requests';
+  listEl.appendChild(weeklyTitle);
+  REQUESTS.filter(r => !r.repeatable).forEach(req => listEl.appendChild(buildRow(req)));
+
+  const repeatableTitle = document.createElement('div');
+  repeatableTitle.className = 'modal-section-title';
+  repeatableTitle.textContent = 'Repeatable Requests';
+  listEl.appendChild(repeatableTitle);
+  REQUESTS.filter(r => r.repeatable).forEach(req => listEl.appendChild(buildRow(req)));
+
+  listEl.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const reqId = btn.getAttribute('data-reqid');
+      state.active[reqId] = !isActive(reqId);
+      await saveState();
+      renderManageList();
+      renderAllCards();
+      renderSummary();
+    });
+  });
+
+  listEl.querySelectorAll('.location-pill').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const reqId = btn.getAttribute('data-reqid');
+      const locationId = btn.getAttribute('data-location');
+      if(!state.location) state.location = {};
+      const current = getLocations(reqId).slice();
+      const idx = current.indexOf(locationId);
+      if(idx >= 0){
+        if(current.length === 1){
+          flashSaveNote('A request must stay active in at least one location');
+          return;
+        }
+        current.splice(idx, 1);
+      } else {
+        current.push(locationId);
+      }
+      state.location[reqId] = current;
+      await saveState();
+      renderManageList();
+      renderAllCards();
+      renderSummary();
+    });
+  });
+}
+
+function openManageModal(){
+  renderManageList();
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+
+function closeManageModal(){
+  document.getElementById('modalBackdrop').classList.remove('open');
+}
+
+let rolloverInProgress = false;
+async function rolloverIfNeeded(){
+  if(rolloverInProgress) return;
+  if(Date.now() < state.deadline) return;
+  rolloverInProgress = true;
+  state.deadline = nextWeeklyDeadline(Date.now(), RESET_WEEKDAY, RESET_HOUR, RESET_MINUTE, RESET_TZ);
+  state.delivered = {};
+  await saveState();
+  renderAllCards();
+  renderSummary();
+  rolloverInProgress = false;
+}
+
+function tickCountdown(){
+  const remaining = state.deadline - Date.now();
+  const chrono = document.getElementById('chrono');
+  const timeEl = document.getElementById('chronoTime');
+  const subEl = document.getElementById('chronoSub');
+
+  if(remaining <= 0){
+    timeEl.textContent = 'EXPIRED';
+    subEl.textContent = 'Rolling over to next week…';
+    chrono.classList.add('urgent');
+    rolloverIfNeeded();
+    return;
+  }
+
+  const d = Math.floor(remaining / (24*3600*1000));
+  const h = Math.floor((remaining % (24*3600*1000)) / (3600*1000));
+  const m = Math.floor((remaining % (3600*1000)) / (60*1000));
+  const s = Math.floor((remaining % (60*1000)) / 1000);
+
+  timeEl.textContent = `${d}d ${String(h).padStart(2,'0')}h ${String(m).padStart(2,'0')}m ${String(s).padStart(2,'0')}s`;
+  subEl.textContent = `Deadline: ${new Date(state.deadline).toLocaleString()}`;
+
+  chrono.classList.toggle('urgent', remaining < 24*3600*1000);
+}
+
+async function resetWeek(){
+  const confirmed = confirm('Start a new week? This clears all delivered quantities and resets the countdown.');
+  if(!confirmed) return;
+  state.deadline = nextWeeklyDeadline(Date.now(), RESET_WEEKDAY, RESET_HOUR, RESET_MINUTE, RESET_TZ);
+  state.delivered = {};
+  await saveState();
+  renderAllCards();
+  renderSummary();
+}
+
+async function init(){
+  await loadState();
+  buildLocationNav();
+  buildLocationSkeleton();
+  await rolloverIfNeeded();
+  renderAllCards();
+  renderSummary();
+  tickCountdown();
+  setInterval(tickCountdown, 1000);
+  document.getElementById('resetBtn').addEventListener('click', resetWeek);
+  document.getElementById('manageBtn').addEventListener('click', openManageModal);
+  document.getElementById('modalClose').addEventListener('click', closeManageModal);
+  document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+    if(e.target.id === 'modalBackdrop') closeManageModal();
+  });
+  document.getElementById('searchInput').addEventListener('input', (e) => {
+    searchQuery = e.target.value.trim().toLowerCase();
+    applySearchFilter();
+  });
+}
+
+init();
+</script>
+</body>
+</html>
