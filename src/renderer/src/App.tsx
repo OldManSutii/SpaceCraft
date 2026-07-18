@@ -1,0 +1,47 @@
+import { useAppShell, type TabId } from './store/appShell'
+import BasePlannerView from './views/BasePlannerView'
+import CraftingCalculatorView from './views/CraftingCalculatorView'
+import CorpRequestsView from './views/CorpRequestsView'
+import './App.css'
+
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'base-planner', label: 'Base Planner' },
+  { id: 'crafting-calculator', label: 'Crafting Calculator' },
+  { id: 'corp-requests', label: 'Corp Requests' }
+]
+
+export default function App(): React.JSX.Element {
+  const activeTab = useAppShell((s) => s.activeTab)
+  const setActiveTab = useAppShell((s) => s.setActiveTab)
+
+  return (
+    <div className="app-shell">
+      <nav className="app-tabbar">
+        <div className="app-tabbar-brand">SpaceCraft Tools</div>
+        <div className="app-tabbar-tabs">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              className={`app-tab${activeTab === tab.id ? ' app-tab--active' : ''}`}
+              onClick={() => setActiveTab(tab.id)}
+              type="button"
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+      <main className="app-content">
+        <div style={{ display: activeTab === 'base-planner' ? 'contents' : 'none' }}>
+          <BasePlannerView />
+        </div>
+        <div style={{ display: activeTab === 'crafting-calculator' ? 'contents' : 'none' }}>
+          <CraftingCalculatorView />
+        </div>
+        <div style={{ display: activeTab === 'corp-requests' ? 'contents' : 'none' }}>
+          <CorpRequestsView />
+        </div>
+      </main>
+    </div>
+  )
+}
