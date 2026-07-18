@@ -1,0 +1,179 @@
+import { ITEMS } from './data'
+import { isCraftable } from './dataAccess'
+import { materialInfo } from './dataAccess'
+import { parseDuration } from './format'
+import type { BreakdownNode, CraftRequiredRow, CraftsRequiredResult, PlanState } from './types'
+
+/**
+ * The subset of a plan's state this module actually needs, kept explicit
+ * (rather than reading a global mutable planState like the legacy tool did)
+ * so resolveCraftTree/buildCraftsRequired stay pure and unit-testable.
+ */
+export type CraftContext = Pick<PlanState, 'selectedRecipe' | 'craftOverride' | 'stock' | 'machineCounts'>
+
+export function getStock(ctx: Pick<CraftContext, 'stock'>, name: string): number {
+  const v = ctx.stock[name]
+  return v === undefined || v === null || Number.isNaN(v) || v < 0 ? 0 : v
+}
+
+/** Whether a craftable item encountered in a breakdown tree should keep recursing (default: yes). */
+export function shouldCraftNode(ctx: Pick<CraftContext, 'craftOverride'>, name: string): boolean {
+  const v = ctx.craftOverride[name]
+  return v === undefined ? true : v
+}
+
+/** How many of a given machine the player owns — defaults to 1 until set. */
+export function getMachineCount(ctx: Pick<CraftContext, 'machineCounts'>, machine: string): number {
+  const v = ctx.machineCounts[machine]
+  return v === undefined || v === null || Number.isNaN(v) || v < 1 ? 1 : v
+}
+
+/**
+ * Recursively builds the illustrative "full breakdown" tree structure — this
+ * is purely structural/visual (what depends on what, and roughly how much,
+ * per branch) and is NOT the source of truth for any totals, because the
+ * same craftable item can appear more than once nested at different depths
+ * under different branches. Resolving/rounding each occurrence independently
+ * both overstates materials (each occurrence rounds up separately instead of
+ * once, after summing) and can't share a single "have" input per item. The
+ * authoritative, consolidated numbers live in buildCraftsRequired() instead.
+ */
+export function resolveCraftTree(
+  ctx: CraftContext,
+  name: string,
+  qtyNeeded: number,
+  path: Set<string>,
+  allowRecursion: boolean,
+  takeStock: (name: string, qtyNeeded: number) => number
+): BreakdownNode {
+  const craftable = isCraftable(name)
+  const node: BreakdownNode = { name, qtyNeeded, craftable, children: [] }
+  if (qtyNeeded <= 0) return node
+
+  const wantsRecurse = craftable && allowRecursion && !path.has(name) && shouldCraftNode(ctx, name)
+  if (!wantsRecurse) {
+    if (craftable && allowRecursion) {
+      // player deselected "break down" — plain acquisition, full stop. No stock lookup: acquire-only
+      // items always count their full demand toward "Materials needed" regardless of stock.
+      node.qtyToCraft = qtyNeeded
+      node.acquireOnly = true
+      return node
+    }
+    // genuinely non-craftable (a raw material) — keeps its own stock lookup/status.
+    let qtyFromStock = 0
+    let qtyToCraft = qtyNeeded
+    if (allowRecursion) {
+      qtyFromStock = takeStock(name, qtyNeeded)
+      qtyToCraft = Math.max(0, qtyNeeded - qtyFromStock)
+    }
+    node.qtyFromStock = qtyFromStock
+    node.qtyToCraft = qtyToCraft
+    return node
+  }
+
+  const idx = ctx.selectedRecipe[name] || 0
+  const recipe = ITEMS[name].recipes[idx]
+  node.recipe = recipe
+  // purely local/illustrative sizing for this one branch — not batch-rounded, not stock-adjusted
+  // (both happen once, consolidated across every branch, in buildCraftsRequired()).
+  const localMult = recipe.output ? qtyNeeded / recipe.output : 0
+  const nextPath = new Set(path)
+  nextPath.add(name)
+  node.children = Object.entries(recipe.inputs).map(([mat, amt]) =>
+    resolveCraftTree(ctx, mat, amt * localMult, nextPath, allowRecursion, takeStock)
+  )
+  return node
+}
+
+/**
+ * The authoritative materials/time/byproduct calculation for everything
+ * demanded by breakdown-enabled items. Unlike the visual tree above, this
+ * treats the whole plan as one dependency graph: every occurrence of a given
+ * craftable item, anywhere in the graph, is summed into one total BEFORE
+ * stock is subtracted or the batch count is rounded up — exactly once per
+ * distinct item — and that item's own recipe inputs are then pushed down
+ * using its (now whole-batch) craft count. Requires processing items in
+ * dependency order (every consumer of an item processed before the item
+ * itself), found via a reverse-postorder DFS — equivalent to a topological
+ * sort, and robust to the same item being needed by several branches.
+ */
+export function buildCraftsRequired(ctx: CraftContext, combinedDemand: Record<string, number>): CraftsRequiredResult {
+  const visited = new Set<string>()
+  const visiting = new Set<string>()
+  const postorder: string[] = []
+  const nodeMeta: Record<string, { breakdown: boolean; recipe?: (typeof ITEMS)[string]['recipes'][number] }> = {}
+
+  function discover(name: string): void {
+    if (visited.has(name) || visiting.has(name)) return // already scheduled, or a cycle — stop here
+    visiting.add(name)
+    const breakdown = isCraftable(name) && shouldCraftNode(ctx, name)
+    const meta: { breakdown: boolean; recipe?: (typeof ITEMS)[string]['recipes'][number] } = { breakdown }
+    if (breakdown) {
+      meta.recipe = ITEMS[name].recipes[ctx.selectedRecipe[name] || 0]
+      Object.keys(meta.recipe.inputs).forEach(discover)
+    }
+    nodeMeta[name] = meta
+    visiting.delete(name)
+    visited.add(name)
+    postorder.push(name)
+  }
+  Object.keys(combinedDemand)
+    .sort()
+    .forEach(discover)
+  const processingOrder = postorder.slice().reverse() // every consumer before every one of its ingredients
+
+  const rawDemand: Record<string, number> = {}
+  Object.entries(combinedDemand).forEach(([mat, q]) => {
+    rawDemand[mat] = (rawDemand[mat] || 0) + q
+  })
+
+  const craftsRequired: CraftRequiredRow[] = []
+  const materials: Record<string, number> = {}
+  const byproducts: Record<string, number> = {}
+  let totalByproductValue = 0
+  const machineSeconds: Record<string, number> = {}
+  let totalHandSeconds = 0
+  let totalHybridSeconds = 0
+
+  processingOrder.forEach((name) => {
+    const needed = rawDemand[name] || 0
+    if (needed <= 0) return
+    const meta = nodeMeta[name]
+    if (!meta.breakdown) {
+      // raw material, or a craftable item the player chose to acquire rather than break down — full
+      // demand counts toward "Materials needed" regardless of stock.
+      materials[name] = (materials[name] || 0) + needed
+      return
+    }
+    const have = getStock(ctx, name)
+    const toCraft = Math.max(0, needed - have)
+    const recipe = meta.recipe!
+    const batches = recipe.output ? Math.ceil(toCraft / recipe.output) : 0
+    const excess = recipe.output ? batches * recipe.output - toCraft : 0
+
+    craftsRequired.push({ name, needed, have, toCraft, batches, excess, recipe })
+
+    machineSeconds[recipe.machine] = (machineSeconds[recipe.machine] || 0) + batches * parseDuration(recipe.machineTime)
+    if (recipe.handTime) totalHandSeconds += batches * parseDuration(recipe.handTime)
+    totalHybridSeconds += recipe.handTime ? batches * parseDuration(recipe.handTime) : batches * parseDuration(recipe.machineTime)
+    Object.entries(recipe.byproducts).forEach(([b, amt]) => {
+      const producedQty = amt * batches
+      byproducts[b] = (byproducts[b] || 0) + producedQty
+      totalByproductValue += producedQty * materialInfo(b).value
+    })
+    Object.entries(recipe.inputs).forEach(([mat, amt]) => {
+      rawDemand[mat] = (rawDemand[mat] || 0) + amt * batches // consolidated, batch-adjusted demand for the next level down
+    })
+  })
+
+  return {
+    craftsRequired,
+    materials,
+    byproducts,
+    totalByproductValue,
+    machineSeconds,
+    totalHandSeconds,
+    totalHybridSeconds,
+    allNames: visited
+  }
+}

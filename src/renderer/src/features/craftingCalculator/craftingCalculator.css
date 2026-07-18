@@ -1,0 +1,634 @@
+/* Scoped under .crafting-calculator-view so generic class names don't leak
+   into the other two views. */
+
+.crafting-calculator-view .subtitle {
+  color: var(--text-muted);
+  font-size: 14px;
+  margin-bottom: 22px;
+}
+
+.crafting-calculator-view .btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 5px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.crafting-calculator-view .btn:hover {
+  color: var(--text);
+  border-color: var(--amber);
+}
+
+.crafting-calculator-view .search-row {
+  margin: 18px 0;
+}
+.crafting-calculator-view .search-input {
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.crafting-calculator-view .search-input:focus {
+  outline: 1.5px solid var(--teal);
+  border-color: var(--teal);
+}
+
+/* ---- Crafting Plan panel ---- */
+
+.crafting-calculator-view .plan-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px 20px;
+  margin-bottom: 10px;
+}
+.crafting-calculator-view .plan-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.crafting-calculator-view .plan-selector-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.crafting-calculator-view .plan-selector-bar select {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 5px;
+  padding: 6px 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  max-width: 220px;
+}
+
+.crafting-calculator-view .plan-empty {
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+  padding: 20px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
+.crafting-calculator-view .plan-section-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 18px 0 8px;
+}
+.crafting-calculator-view .plan-panel-header .plan-section-label {
+  margin: 0;
+}
+
+.crafting-calculator-view .plan-items-table,
+.crafting-calculator-view .plan-crafts-table,
+.crafting-calculator-view .plan-mats-table,
+.crafting-calculator-view .plan-machines-table {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.crafting-calculator-view .plan-row {
+  display: grid;
+  grid-template-columns: 2fr repeat(6, minmax(60px, 1fr)) 32px 32px;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+.crafting-calculator-view .plan-row:first-child {
+  border-top: none;
+}
+.crafting-calculator-view .plan-crafts-table .plan-row {
+  grid-template-columns: 2fr repeat(4, minmax(70px, 1fr));
+}
+.crafting-calculator-view .plan-mats-table .plan-row {
+  grid-template-columns: 24px 2fr repeat(3, minmax(70px, 1fr));
+}
+.crafting-calculator-view .plan-machines-table .plan-row {
+  grid-template-columns: 2fr repeat(3, minmax(80px, 1fr));
+}
+
+.crafting-calculator-view .plan-header-row {
+  background: var(--panel-alt);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-top: none;
+}
+.crafting-calculator-view .plan-total-row {
+  background: var(--panel-alt);
+  font-weight: 600;
+}
+
+.crafting-calculator-view .plan-cell input[type='number'] {
+  width: 100%;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  border-radius: 4px;
+  padding: 4px 6px;
+}
+.crafting-calculator-view .plan-cell input[type='number']:focus {
+  outline: 1.5px solid var(--amber);
+}
+
+.crafting-calculator-view .plan-item-title {
+  font-weight: 500;
+}
+.crafting-calculator-view .plan-item-via {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+.crafting-calculator-view .plan-item-byp {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--teal);
+}
+.crafting-calculator-view .plan-item-excess {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--amber);
+}
+
+.crafting-calculator-view .plan-cell.gain.pos,
+.crafting-calculator-view .plan-overall.pos .plan-overall-value {
+  color: var(--green);
+}
+.crafting-calculator-view .plan-cell.gain.neg,
+.crafting-calculator-view .plan-overall.neg .plan-overall-value {
+  color: var(--red-warn);
+}
+
+.crafting-calculator-view .bd-toggle-btn,
+.crafting-calculator-view .plan-remove-btn {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 4px;
+  width: 26px;
+  height: 26px;
+  cursor: pointer;
+}
+.crafting-calculator-view .bd-toggle-btn.active {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+.crafting-calculator-view .plan-remove-btn:hover {
+  color: var(--red-warn);
+  border-color: var(--red-warn);
+}
+
+.crafting-calculator-view .plan-overall {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+.crafting-calculator-view .plan-overall-label {
+  color: var(--text-muted);
+}
+.crafting-calculator-view .plan-overall-sub {
+  font-size: 11px;
+  opacity: 0.8;
+}
+.crafting-calculator-view .plan-overall-value {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+/* ---- Full breakdown tree ---- */
+
+.crafting-calculator-view .bd-panel {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-top: 14px;
+}
+.crafting-calculator-view .bd-panel-title {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.crafting-calculator-view .bd-node {
+  padding: 4px 0;
+}
+.crafting-calculator-view .bd-node-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  padding: 3px 0;
+}
+.crafting-calculator-view .bd-name {
+  font-weight: 500;
+  min-width: 140px;
+}
+.crafting-calculator-view .bd-need {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.crafting-calculator-view .bd-stock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.crafting-calculator-view .bd-stock input {
+  width: 70px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.crafting-calculator-view .bd-status {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+.crafting-calculator-view .bd-status.craft {
+  color: var(--teal);
+  background: rgba(79, 214, 196, 0.12);
+}
+.crafting-calculator-view .bd-status.acquire {
+  color: var(--amber);
+  background: rgba(255, 182, 39, 0.12);
+}
+.crafting-calculator-view .bd-status.covered {
+  color: var(--green);
+  background: rgba(107, 203, 119, 0.12);
+}
+.crafting-calculator-view .bd-craft-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.crafting-calculator-view .bd-children {
+  border-left: 1px dashed var(--border);
+  margin-left: 6px;
+  padding-left: 10px;
+}
+
+/* ---- Material chips ---- */
+
+.crafting-calculator-view .mat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 3px 9px 3px 7px;
+  font-size: 11px;
+}
+.crafting-calculator-view .mat-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--text-muted);
+}
+.crafting-calculator-view .mat-dot.pending {
+  background: var(--amber);
+}
+.crafting-calculator-view .mat-qty {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+.crafting-calculator-view .mat-name.linkable {
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+.crafting-calculator-view .mat-name.linkable:hover {
+  color: var(--teal);
+}
+.crafting-calculator-view .jump-name {
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+.crafting-calculator-view .jump-name:hover {
+  color: var(--teal);
+}
+
+/* ---- Item cards / tiers ---- */
+
+.crafting-calculator-view .tier-block {
+  margin: 22px 0;
+}
+.crafting-calculator-view .tier-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+.crafting-calculator-view .tier-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.crafting-calculator-view .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 14px;
+}
+.crafting-calculator-view .no-results {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 24px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+
+.crafting-calculator-view .card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 16px 12px;
+  position: relative;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.crafting-calculator-view .card.flagged {
+  border-color: var(--teal);
+}
+.crafting-calculator-view .card.jump-highlight {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 3px rgba(255, 182, 39, 0.15);
+}
+.crafting-calculator-view .card-accent {
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 4px;
+  border-radius: 2px;
+}
+.crafting-calculator-view .card-top {
+  padding-left: 8px;
+}
+.crafting-calculator-view .card-title {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 19px;
+  text-transform: uppercase;
+}
+.crafting-calculator-view .card-cat {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.crafting-calculator-view .card-stats {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.crafting-calculator-view .flag-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.crafting-calculator-view .qty-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.crafting-calculator-view .qty-row label {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.crafting-calculator-view .qty-row input {
+  width: 90px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.crafting-calculator-view .collapse-card {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 5px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.crafting-calculator-view .collapse-card:hover {
+  color: var(--red-warn);
+  border-color: var(--red-warn);
+}
+.crafting-calculator-view .mined-note {
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 6px 8px;
+  margin: 6px 0;
+  background: var(--panel-alt);
+  border-radius: 6px;
+}
+.crafting-calculator-view .recipe-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.crafting-calculator-view .recipe {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.crafting-calculator-view .recipe.active {
+  border-color: var(--teal);
+  background: rgba(79, 214, 196, 0.06);
+}
+.crafting-calculator-view .in-use-badge {
+  position: absolute;
+  top: -8px;
+  right: 8px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+  background: var(--teal);
+  color: var(--bg);
+  border-radius: 8px;
+  padding: 1px 7px;
+  font-weight: 700;
+}
+.crafting-calculator-view .flow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.crafting-calculator-view .flow-arrow {
+  color: var(--text-muted);
+}
+.crafting-calculator-view .byp-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.crafting-calculator-view .byproduct-tag {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--violet);
+  text-transform: uppercase;
+}
+.crafting-calculator-view .machine-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.crafting-calculator-view .machine-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+.crafting-calculator-view .stat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  background: var(--panel-alt);
+  border-radius: 10px;
+  padding: 2px 7px;
+  color: var(--text-muted);
+}
+.crafting-calculator-view .stat-badge .ic {
+  opacity: 0.8;
+}
+.crafting-calculator-view .gain-badge.pos {
+  color: var(--green);
+}
+.crafting-calculator-view .gain-badge.neg {
+  color: var(--red-warn);
+}
+
+/* ---- Legends ---- */
+
+.crafting-calculator-view .legend-block {
+  margin-top: 22px;
+}
+.crafting-calculator-view .legend-details {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+}
+.crafting-calculator-view .legend-subgroup {
+  margin-bottom: 6px;
+}
+.crafting-calculator-view .legend-title {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.crafting-calculator-view .legend-title .sub {
+  font-size: 10px;
+  opacity: 0.8;
+}
+.crafting-calculator-view .legend-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.crafting-calculator-view .legend-chip {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 9px;
+  font-size: 11px;
+  cursor: default;
+}
+.crafting-calculator-view .legend-chip.pending {
+  border-color: var(--amber);
+}
+.crafting-calculator-view .legend-chip .sub {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-muted);
+}
+.crafting-calculator-view .crafted-chip {
+  cursor: pointer;
+}
+.crafting-calculator-view .crafted-chip:hover {
+  border-color: var(--teal);
+}
+.crafting-calculator-view .crafted-chip.revealed {
+  border-color: var(--teal);
+  background: rgba(79, 214, 196, 0.08);
+}

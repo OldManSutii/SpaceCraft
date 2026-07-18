@@ -1,0 +1,7207 @@
+{
+  "Wire": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": 1,
+    "value": 2.08,
+    "weight": 0.5,
+    "minedFrom": [
+      {
+        "node": "Ship Wreck",
+        "rarity": "Primary",
+        "qty": "1×1"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Copper Ingot": 1
+        },
+        "output": 4,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": "4 MA·s"
+      },
+      {
+        "inputs": {
+          "Iron Ingot": 3
+        },
+        "output": 10,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "9m",
+        "handTime": "6s",
+        "power": "4 MA·s"
+      },
+      {
+        "inputs": {
+          "Aluminum Ingot": 2
+        },
+        "output": 9,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": "4 MA·s"
+      }
+    ]
+  },
+  "Nut and Bolt": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": 1,
+    "value": 0.74,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Iron Ingot": 1
+        },
+        "output": 8,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": "4 MA·s"
+      },
+      {
+        "inputs": {
+          "Titanium Ingot": 1
+        },
+        "output": 15,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": "4 MA·s"
+      }
+    ]
+  },
+  "B-Titanium Ingot": {
+    "category": "Material · Ingot",
+    "gameTier": 3,
+    "value": 18.3,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium Ingot": 4,
+          "Vanadium Ingot": 1
+        },
+        "output": 3,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "4.5m",
+        "handTime": "23s",
+        "power": "12 MA·s"
+      }
+    ]
+  },
+  "Titanium Ingot": {
+    "category": "Material · Ingot",
+    "gameTier": 4,
+    "value": 9,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium Ore": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": "8 MA·s"
+      },
+      {
+        "inputs": {
+          "Titanium Nugget": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": "5 MA·s"
+      }
+    ]
+  },
+  "Vanadium Ingot": {
+    "category": "Material · Ingot",
+    "gameTier": 5,
+    "value": 15,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Vanadium Ore": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": "8 MA·s"
+      }
+    ]
+  },
+  "Iron Ingot": {
+    "category": "Material · Ingot",
+    "gameTier": 1,
+    "value": 5.8,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Iron Ore": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": "8 MA·s"
+      },
+      {
+        "inputs": {
+          "Iron Nugget": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": "5 MA·s"
+      },
+      {
+        "inputs": {
+          "Hematite": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": "4 MA·s"
+      },
+      {
+        "inputs": {
+          "Pyrite": 1
+        },
+        "output": 1,
+        "byproducts": {
+          "Sulfur": 4
+        },
+        "machine": "Smelter",
+        "machineTime": "4.8m",
+        "handTime": "8s",
+        "power": "4 MA·s"
+      }
+    ]
+  },
+  "Silicone Gel": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": null,
+    "value": 0.52,
+    "weight": 0.5,
+    "recipes": [
+      {
+        "inputs": {
+          "Silicon Ingot": 1
+        },
+        "output": 20,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "8s",
+        "power": "4 MA·s"
+      }
+    ]
+  },
+  "Copper Ingot": {
+    "category": "Material · Ingot",
+    "gameTier": 1,
+    "value": 8,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Copper Ore": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Azurite Stone": 1
+        },
+        "output": 4,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Malachite Stone": 1
+        },
+        "output": 4,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Copper Nugget": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": null
+      }
+    ]
+  },
+  "Alu-K Ingot": {
+    "category": "Material · Ingot",
+    "gameTier": 4,
+    "value": 12.1,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Aluminum Ingot": 3,
+          "Kaolinite": 1
+        },
+        "output": 3,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "4m 30s",
+        "handTime": "22.5s",
+        "power": null
+      }
+    ]
+  },
+  "Aluminum Ingot": {
+    "category": "Material · Ingot",
+    "gameTier": 2,
+    "value": 9.6,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Aluminum Ore": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Emerald": 3
+        },
+        "output": 1,
+        "byproducts": {
+          "Silicon Ingot": 2
+        },
+        "machine": "Smelter",
+        "machineTime": "9m",
+        "handTime": "15s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Aluminum Nugget": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Aquamarine": 3
+        },
+        "output": 1,
+        "byproducts": {
+          "Silicon Ingot": 2
+        },
+        "machine": "Smelter",
+        "machineTime": "9m",
+        "handTime": "15s",
+        "power": null
+      }
+    ]
+  },
+  "Elmerium Core": {
+    "category": "Material · Ingot",
+    "gameTier": null,
+    "value": 20,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Elmerium Nugget": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Elmerium Dust": 50
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": null
+      }
+    ]
+  },
+  "Steel Ingot": {
+    "category": "Material · Ingot",
+    "gameTier": 3,
+    "value": 10.5,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Iron Ingot": 4,
+          "a-Carbon": 4
+        },
+        "output": 3,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "6m",
+        "handTime": "25s",
+        "power": null
+      }
+    ]
+  },
+  "Silicon Ingot": {
+    "category": "Material · Ingot",
+    "gameTier": 2,
+    "value": 10,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Emerald": 3
+        },
+        "output": 2,
+        "byproducts": {
+          "Aluminum Ingot": 1
+        },
+        "machine": "Smelter",
+        "machineTime": "9m",
+        "handTime": "15s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Aquamarine": 3
+        },
+        "output": 2,
+        "byproducts": {
+          "Aluminum Ingot": 1
+        },
+        "machine": "Smelter",
+        "machineTime": "9m",
+        "handTime": "15s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Quartz": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "6m",
+        "handTime": "10s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Silicate": 12
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "12m",
+        "handTime": "20s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Quartz Powder": 20
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "12m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Levinium Ingot": {
+    "category": "Material · Ingot",
+    "gameTier": null,
+    "value": 47.6,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Mercury": 15,
+          "Aluminum Ingot": 2,
+          "Titanium Ingot": 2
+        },
+        "output": 3,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "3m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Silver Ingot": {
+    "category": "Material · Ingot",
+    "gameTier": null,
+    "value": 20,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Silver Nugget": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": null
+      }
+    ]
+  },
+  "Tungsten Ingot": {
+    "category": "Material · Ingot",
+    "gameTier": null,
+    "value": 16,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Tungsten Ore": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Tungsten Nugget": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": null
+      }
+    ]
+  },
+  "Unbendinium Ingot": {
+    "category": "Material · Ingot",
+    "gameTier": null,
+    "value": 25.8,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Platinum Ingot": 4,
+          "Tungsten Ingot": 4,
+          "Silicon Ingot": 1
+        },
+        "output": 6,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "6m",
+        "handTime": "30s",
+        "power": null
+      }
+    ]
+  },
+  "Zirconium Ingot": {
+    "category": "Material · Ingot",
+    "gameTier": 3,
+    "value": 28,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Zirconium Ore": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Zirconium Nugget": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": null
+      }
+    ]
+  },
+  "Acidic Fertilizer": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": null,
+    "value": 1.36,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Sulphuric Acid": 5,
+          "Xenic Protein": 10
+        },
+        "output": 10,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "3m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Activated Charcoal": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": null,
+    "value": 3.78,
+    "weight": 0.5,
+    "recipes": [
+      {
+        "inputs": {
+          "Lime": 2,
+          "a-Carbon": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Alloy X Part Casing": {
+    "category": "Manufactured · Casing",
+    "gameTier": null,
+    "value": 0,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Alloy X Part Casing": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Factory",
+        "machineTime": "24m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Base Deploy Kit": {
+    "category": "Manufactured · Casing",
+    "gameTier": null,
+    "value": 322,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Base Core Drive": 1,
+          "Stainless Plate": 4,
+          "Metal Sheet": 20,
+          "Wire": 20,
+          "Concrete": 20
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Carbonic Fertilizer": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": null,
+    "value": 1.5,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Water": 5,
+          "a-Carbon": 1,
+          "Xenic Protein": 10
+        },
+        "output": 10,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "3m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Carbonic Superfuel": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": null,
+    "value": 0.72,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "a-Carbon": 10,
+          "Water": 10
+        },
+        "output": 28,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "15m",
+        "handTime": null,
+        "power": null
+      },
+      {
+        "inputs": {
+          "Graphite Crystal": 1,
+          "Water": 5
+        },
+        "output": 5,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "3m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Chemical Battery": {
+    "category": "Manufactured · Complex Product",
+    "gameTier": 5,
+    "value": 57,
+    "weight": 2,
+    "recipes": [
+      {
+        "inputs": {
+          "Sulphuric Acid": 20,
+          "Stainless Plate": 1,
+          "Graphite Crystal": 1,
+          "Vanadium Ingot": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "3m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Ciliary Lens": {
+    "category": "Manufactured · Complex Product",
+    "gameTier": 6,
+    "value": 2840,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Hyper Lens": 5,
+          "Xenic Oil": 80,
+          "Graphene": 150
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "18m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Cold-Protec Suit Chip": {
+    "category": "Manufactured · Suit Chip",
+    "gameTier": 3,
+    "value": 71,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Strong Metal Sheet": 2,
+          "Thermal Wool": 10,
+          "Thermal Paste": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "3m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Concrete": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": 2,
+    "value": 0.25,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Quartz Powder": 3,
+          "Silicate": 1
+        },
+        "output": 7,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Silicate": 2
+        },
+        "output": 5,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "6m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Confinement Chamber": {
+    "category": "Manufactured · Complex Product",
+    "gameTier": null,
+    "value": 211,
+    "weight": 5,
+    "recipes": [
+      {
+        "inputs": {
+          "Magnetic Coil": 4,
+          "Monomagnetic Sheet": 15
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "15m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Construction Tool": {
+    "category": "Manufactured · Tool",
+    "gameTier": null,
+    "value": 13.7,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Aluminum Ingot": 1,
+          "Wire": 1,
+          "Silicone Gel": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Construction Tool 2.0": {
+    "category": "Manufactured · Tool",
+    "gameTier": null,
+    "value": 88,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Construction Tool": 1,
+          "Crystalline Focuser": 2,
+          "Magnetic Coil": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Construction Tool 3.0": {
+    "category": "Manufactured · Tool",
+    "gameTier": null,
+    "value": 478,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Construction Tool 2.0": 1,
+          "Drone": 2,
+          "Hyper Lens": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Cooling Laser": {
+    "category": "Manufactured · Mining Tool",
+    "gameTier": 5,
+    "value": 162,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Crystalline Focuser": 2,
+          "Aquamarine": 5
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Crystalline Focuser": {
+    "category": "Manufactured · Complex Product",
+    "gameTier": 2,
+    "value": 23.1,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Quartz": 1,
+          "Wire": 5
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "c-Crystal Matrix": 9,
+          "Wire": 16
+        },
+        "output": 4,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "9m",
+        "handTime": "6s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "h-Crystal Matrix": 9,
+          "Wire": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "m-Crystal Matrix": 6,
+          "Wire": 6
+        },
+        "output": 2,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "Diffraction Grating": {
+    "category": "Manufactured · Complex Product",
+    "gameTier": 3,
+    "value": 6.3,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Silicon Ingot": 1,
+          "Aluminum Ingot": 2
+        },
+        "output": 5,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "8s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "c-Crystal Matrix": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Semiconductor Substrate": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "9m",
+        "handTime": "6s",
+        "power": null
+      }
+    ]
+  },
+  "Drone": {
+    "category": "Manufactured · Automate",
+    "gameTier": null,
+    "value": 79,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Motor": 1,
+          "Microchip": 1,
+          "Metal Sheet": 1,
+          "Nut and Bolt": 6
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Elmerium Engine": {
+    "category": "Manufactured · Complex Product",
+    "gameTier": null,
+    "value": 214,
+    "weight": 2,
+    "recipes": [
+      {
+        "inputs": {
+          "Metal Sheet": 6,
+          "Magnetic Coil": 14,
+          "Elmerium Core": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "18m 45s",
+        "handTime": "12.5s",
+        "power": null
+      }
+    ]
+  },
+  "Farming Tool": {
+    "category": "Manufactured · Tool",
+    "gameTier": null,
+    "value": 85,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Strong Metal Sheet": 5,
+          "Crystalline Focuser": 1,
+          "Watertight Pipe": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Graphene": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": 4,
+    "value": 2.34,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Graphite Crystal": 1
+        },
+        "output": 4,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Hall Alternator": {
+    "category": "Manufactured · Complex Product",
+    "gameTier": 4,
+    "value": 50,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Semiconductor Substrate": 3,
+          "Magnetic Coil": 3,
+          "Metal Sheet": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "18m",
+        "handTime": "12s",
+        "power": null
+      }
+    ]
+  },
+  "Heat-Protec Suit Chip": {
+    "category": "Manufactured · Suit Chip",
+    "gameTier": 3,
+    "value": 99,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Thermal Sheet": 10,
+          "Thermal Paste": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "3m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Heavy-Duty Beam": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": 4,
+    "value": 50,
+    "weight": 2,
+    "minedFrom": [
+      {
+        "node": "Ship Wreck",
+        "rarity": "Primary",
+        "qty": "1×1"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "B-Titanium Ingot": 2,
+          "Steel Ingot": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "24s",
+        "power": null
+      }
+    ]
+  },
+  "Hi-Pi Laser": {
+    "category": "Manufactured · Mining Tool",
+    "gameTier": 6,
+    "value": 1010,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Kit": 1,
+          "Hyper Lens": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "16s",
+        "power": null
+      }
+    ]
+  },
+  "High-Grade Metal Sheet": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": 5,
+    "value": 20.2,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Unbendinium Ingot": 1,
+          "Iron Ingot": 2
+        },
+        "output": 2,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Hydraulic Actuator": {
+    "category": "Manufactured · Complex Product",
+    "gameTier": 7,
+    "value": 970,
+    "weight": 2,
+    "recipes": [
+      {
+        "inputs": {
+          "Xenic Oil": 50,
+          "Watertight Pipe": 5,
+          "Stainless Plate": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "3m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Hyper Lens": {
+    "category": "Manufactured · Complex Product",
+    "gameTier": 4,
+    "value": 179,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Crystalline Focuser": 3,
+          "Silicon Ingot": 6,
+          "h-Crystal Matrix": 12,
+          "m-Crystal Matrix": 4,
+          "c-Crystal Matrix": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "18m",
+        "handTime": "12s",
+        "power": null
+      }
+    ]
+  },
+  "Inert Plate": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": 6,
+    "value": 38,
+    "weight": 2,
+    "recipes": [
+      {
+        "inputs": {
+          "B-Titanium Ingot": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "Large Module Kit": {
+    "category": "Manufactured · Casing",
+    "gameTier": null,
+    "value": 9800,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Kit": 10,
+          "Hydraulic Actuator": 4,
+          "High-Grade Metal Sheet": 40
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Factory",
+        "machineTime": "24m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Lime": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": 2,
+    "value": 1,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Calcite": 1
+        },
+        "output": 5,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": null
+      }
+    ]
+  },
+  "Magnetic Coil": {
+    "category": "Manufactured · Complex Product",
+    "gameTier": 1,
+    "value": 9.5,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Semiconductor Substrate": 5
+        },
+        "output": 2,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "7m 30s",
+        "handTime": "5s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Wire": 5,
+          "Iron Ingot": 1,
+          "Nut and Bolt": 1
+        },
+        "output": 2,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "7m 30s",
+        "handTime": "5s",
+        "power": null
+      }
+    ]
+  },
+  "Metal Sheet": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": 1,
+    "value": 3,
+    "weight": 1,
+    "minedFrom": [
+      {
+        "node": "Ship Wreck",
+        "rarity": "Primary",
+        "qty": "1×1"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Aluminum Ingot": 4,
+          "Silicon Ingot": 1
+        },
+        "output": 20,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "8s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Copper Ingot": 3
+        },
+        "output": 8,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "9m",
+        "handTime": "6s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Titanium Ingot": 1
+        },
+        "output": 4,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Iron Ingot": 1
+        },
+        "output": 2,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Metallic Fertilizer": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": null,
+    "value": 1.94,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Water": 5,
+          "Iron Ingot": 1,
+          "Aluminum Ingot": 1
+        },
+        "output": 10,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "3m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Microchip": {
+    "category": "Manufactured · Complex Product",
+    "gameTier": 3,
+    "value": 1.34,
+    "weight": 0.5,
+    "minedFrom": [
+      {
+        "node": "Ship Wreck",
+        "rarity": "Primary",
+        "qty": "1×1"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Semiconductor Substrate": 1
+        },
+        "output": 2,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Module Kit": {
+    "category": "Manufactured · Casing",
+    "gameTier": null,
+    "value": 405,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 4,
+          "Graphene": 20,
+          "Strong Metal Sheet": 20
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "16s",
+        "power": null
+      }
+    ]
+  },
+  "Monomagnetic Sheet": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": null,
+    "value": 10.5,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Iron Ingot": 1,
+          "Graphene": 1,
+          "Elmerium Core": 1
+        },
+        "output": 3,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "Motor": {
+    "category": "Manufactured · Complex Product",
+    "gameTier": 2,
+    "value": 59,
+    "weight": 2,
+    "minedFrom": [
+      {
+        "node": "Ship Wreck",
+        "rarity": "Primary",
+        "qty": "1×1"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Metal Sheet": 1,
+          "Magnetic Coil": 5,
+          "Silicone Gel": 5
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "18m 45s",
+        "handTime": "12.5s",
+        "power": null
+      }
+    ]
+  },
+  "Neutral Fertilizer": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": null,
+    "value": 1.36,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Sulphuric Acid": 5,
+          "Lime": 10
+        },
+        "output": 10,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "3m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Overclocked Hi-Pi Laser": {
+    "category": "Manufactured · Mining Tool",
+    "gameTier": 4,
+    "value": 2240,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Hi-Pi Laser": 1,
+          "Hyper Lens": 5,
+          "Magnetic Coil": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "37m 30s",
+        "handTime": "25s",
+        "power": null
+      }
+    ]
+  },
+  "Overclocked Mining Laser": {
+    "category": "Manufactured · Mining Tool",
+    "gameTier": 2,
+    "value": 212,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Simple Mining Laser": 1,
+          "Crystalline Focuser": 3,
+          "Magnetic Coil": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "15m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Power Shuttle": {
+    "category": "Manufactured · Automate",
+    "gameTier": null,
+    "value": 1790,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Steel Part Casing": 6,
+          "Support Hardware": 6,
+          "Small Cargo Hold": 1,
+          "Semiconductor Substrate": 2,
+          "Wire": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Pressure-tight Pipe": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": 3,
+    "value": 12.9,
+    "weight": 1,
+    "minedFrom": [
+      {
+        "node": "Ship Wreck",
+        "rarity": "Primary",
+        "qty": "1×1"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Zirconium Ingot": 1,
+          "Copper Ingot": 1
+        },
+        "output": 3,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "Pump": {
+    "category": "Manufactured · Complex Product",
+    "gameTier": 3,
+    "value": 102,
+    "weight": 2,
+    "recipes": [
+      {
+        "inputs": {
+          "Motor": 1,
+          "Watertight Pipe": 2,
+          "Strong Metal Sheet": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "18m 45s",
+        "handTime": "12.5s",
+        "power": null
+      }
+    ]
+  },
+  "Quantic Graphenoid": {
+    "category": "Manufactured · Complex Product",
+    "gameTier": 4,
+    "value": 296,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Graphene": 40,
+          "h-Crystal Matrix": 15,
+          "m-Crystal Matrix": 35,
+          "c-Crystal Matrix": 50
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Rad Suit Chip": {
+    "category": "Manufactured · Suit Chip",
+    "gameTier": null,
+    "value": 23.1,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Metal Sheet": 1,
+          "Aluminum Powder": 5,
+          "Activated Charcoal": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Semiconductor Substrate": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": 2,
+    "value": 2.6,
+    "weight": 0.5,
+    "recipes": [
+      {
+        "inputs": {
+          "Silicon Ingot": 1
+        },
+        "output": 4,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "8s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Graphene": 10
+        },
+        "output": 15,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "7m 30s",
+        "handTime": "5s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Pyrite": 1
+        },
+        "output": 4,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Simple Hose Pump": {
+    "category": "Manufactured · Mining Tool",
+    "gameTier": 3,
+    "value": 289,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Pump": 2,
+          "Stainless Plate": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Simple Mining Laser": {
+    "category": "Manufactured · Mining Tool",
+    "gameTier": 3,
+    "value": 91,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Crystalline Focuser": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Small Alloy X Part Casing": {
+    "category": "Manufactured · Casing",
+    "gameTier": null,
+    "value": 0,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {},
+        "output": 1,
+        "byproducts": {},
+        "machine": "Assembler",
+        "machineTime": "12m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Small Levinium Part Casing": {
+    "category": "Manufactured · Casing",
+    "gameTier": null,
+    "value": 1660,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Heavy-Duty Beam": 1,
+          "Very Light Plate": 15
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Assembler",
+        "machineTime": "12m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Small Missile Airframe": {
+    "category": "Manufactured · Complex Product",
+    "gameTier": null,
+    "value": 1.42,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Metal Sheet": 1,
+          "Silicone Gel": 1,
+          "Solid Explosive": 2
+        },
+        "output": 5,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Small Module Kit": {
+    "category": "Manufactured · Casing",
+    "gameTier": null,
+    "value": 38.5,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Nut and Bolt": 20,
+          "Wire": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Small Solid Frame Casing": {
+    "category": "Manufactured · Casing",
+    "gameTier": null,
+    "value": 1540,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Unbending Beam": 12,
+          "Inert Plate": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Assembler",
+        "machineTime": "12m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Small Steel Part Casing": {
+    "category": "Manufactured · Casing",
+    "gameTier": null,
+    "value": 205,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Structural Beam": 6,
+          "Stainless Plate": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Assembler",
+        "machineTime": "12m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Small Titanium Part Casing": {
+    "category": "Manufactured · Casing",
+    "gameTier": null,
+    "value": 810,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Heavy-Duty Beam": 12,
+          "Inert Plate": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Assembler",
+        "machineTime": "12m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Solar Cell": {
+    "category": "Manufactured · Complex Product",
+    "gameTier": 2,
+    "value": 6.2,
+    "weight": 0.5,
+    "minedFrom": [
+      {
+        "node": "Ship Wreck",
+        "rarity": "Primary",
+        "qty": "1×1"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Stainless Plate": 1,
+          "Semiconductor Substrate": 1,
+          "Wire": 5
+        },
+        "output": 5,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "7m 30s",
+        "handTime": "5s",
+        "power": null
+      }
+    ]
+  },
+  "Solid Explosive": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": 1,
+    "value": 1.4,
+    "weight": 0.5,
+    "recipes": [
+      {
+        "inputs": {
+          "Sulfur": 5,
+          "a-Carbon": 2
+        },
+        "output": 5,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Aluminum Powder": 30,
+          "Iron Ingot": 3
+        },
+        "output": 100,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Solid Frame Casing": {
+    "category": "Manufactured · Casing",
+    "gameTier": null,
+    "value": 8000,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Solid Frame Casing": 4,
+          "Unbending Beam": 12
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Factory",
+        "machineTime": "24m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Strong Metal Sheet": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": 4,
+    "value": 8,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "B-Titanium Ingot": 1
+        },
+        "output": 3,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Metal Sheet": 2,
+          "Nut and Bolt": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Titanium Ingot": 1,
+          "Iron Ingot": 1
+        },
+        "output": 2,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Structural Beam": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": 3,
+    "value": 21.8,
+    "weight": 2,
+    "minedFrom": [
+      {
+        "node": "Ship Wreck",
+        "rarity": "Primary",
+        "qty": "1×1"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Platinum Ingot": 1,
+          "Iron Ingot": 2
+        },
+        "output": 2,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Steel Ingot": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "24s",
+        "power": null
+      }
+    ]
+  },
+  "Support Hardware": {
+    "category": "Manufactured · Casing",
+    "gameTier": null,
+    "value": 28.4,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Wire": 12,
+          "Microchip": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Assembler",
+        "machineTime": "9m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Thermal Sheet": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": null,
+    "value": 6.2,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Alu-K Ingot": 1
+        },
+        "output": 2,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal Wool": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": 2,
+    "value": 1.72,
+    "weight": 0.5,
+    "recipes": [
+      {
+        "inputs": {
+          "Kaolinite": 1
+        },
+        "output": 3,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Thermo Suit Chip": {
+    "category": "Manufactured · Suit Chip",
+    "gameTier": null,
+    "value": 21.8,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Metal Sheet": 1,
+          "Thermal Wool": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Unbending Beam": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": null,
+    "value": 106,
+    "weight": 2,
+    "recipes": [
+      {
+        "inputs": {
+          "Unbendinium Ingot": 3,
+          "Steel Ingot": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "24s",
+        "power": null
+      }
+    ]
+  },
+  "Very Light Plate": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": 6,
+    "value": 99,
+    "weight": 2,
+    "recipes": [
+      {
+        "inputs": {
+          "Levinium Ingot": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "Watertight Pipe": {
+    "category": "Manufactured · Simple Product",
+    "gameTier": 2,
+    "value": 4.16,
+    "weight": 1,
+    "minedFrom": [
+      {
+        "node": "Ship Wreck",
+        "rarity": "Primary",
+        "qty": "1×1"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Aluminum Ingot": 1,
+          "Copper Ingot": 1
+        },
+        "output": 5,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Alu-K Ingot": 3
+        },
+        "output": 10,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "9m",
+        "handTime": "6s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Copper Ingot": 1
+        },
+        "output": 2,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Anti-matter Torpedo": {
+    "category": "Ship Parts · Ammunition",
+    "gameTier": null,
+    "value": 7.8,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Antimatter Core (full)": 1,
+          "Small Missile Airframe": 1
+        },
+        "output": 3,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Blasting Missile": {
+    "category": "Ship Parts · Ammunition",
+    "gameTier": null,
+    "value": 3.94,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Solid Explosive": 8,
+          "Small Missile Airframe": 5
+        },
+        "output": 5,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Hypergate Beacon": {
+    "category": "Ship Parts · Ammunition",
+    "gameTier": null,
+    "value": 19.7,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Magnetic Coil": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "7m 30s",
+        "handTime": "5s",
+        "power": null
+      }
+    ]
+  },
+  "Pathway Kernel": {
+    "category": "Ship Parts · Ammunition",
+    "gameTier": null,
+    "value": 197,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Elmerium Core": 2,
+          "m-Crystal Matrix": 5,
+          "Quantum Beacon": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "7m 30s",
+        "handTime": "5s",
+        "power": null
+      }
+    ]
+  },
+  "Personal Capsule": {
+    "category": "Ship Parts · Ammunition",
+    "gameTier": null,
+    "value": 19.7,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Magnetic Coil": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "7m 30s",
+        "handTime": "5s",
+        "power": null
+      }
+    ]
+  },
+  "Seeker Missile": {
+    "category": "Ship Parts · Ammunition",
+    "gameTier": null,
+    "value": 7.3,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Solid Explosive": 8,
+          "Small Missile Airframe": 3,
+          "Microchip": 1,
+          "Wire": 1
+        },
+        "output": 3,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Small Cartridge": {
+    "category": "Ship Parts · Ammunition",
+    "gameTier": null,
+    "value": 0.03,
+    "weight": 0.01,
+    "recipes": [
+      {
+        "inputs": {
+          "Solid Explosive": 1,
+          "Metal Sheet": 1
+        },
+        "output": 120,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Battery Module": {
+    "category": "Ship Parts · Battery",
+    "gameTier": 4,
+    "value": 740,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Kit": 1,
+          "Chemical Battery": 5
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "16s",
+        "power": null
+      }
+    ]
+  },
+  "BESS Module": {
+    "category": "Ship Parts · Battery",
+    "gameTier": 6,
+    "value": 14400,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Large Module Kit": 1,
+          "Chemical Battery": 40,
+          "Malachite Stone": 20
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Factory Factory",
+        "machineTime": "24m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Flywheel Battery": {
+    "category": "Ship Parts · Battery",
+    "gameTier": 2,
+    "value": 110,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Motor": 1,
+          "Concrete": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Paradoxical Battery": {
+    "category": "Ship Parts · Battery",
+    "gameTier": null,
+    "value": 62,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Magnetic Coil": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "LR \"Speedster\"": {
+    "category": "Ship Parts · Booster",
+    "gameTier": 2,
+    "value": 115,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Structural Beam": 2,
+          "Wire": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Booster Control Mod": {
+    "category": "Ship Parts · Control Module",
+    "gameTier": null,
+    "value": 98,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Microchip": 1,
+          "Magnetic Coil": 5
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Mining Laser Control Mod": {
+    "category": "Ship Parts · Control Module",
+    "gameTier": null,
+    "value": 44.5,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Microchip": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "\"Cart Pusher\" Thruster": {
+    "category": "Ship Parts · Engine",
+    "gameTier": null,
+    "value": 315,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Stainless Plate": 10,
+          "Wire": 40,
+          "Hall Alternator": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "\"Grasshopper\" Thruster": {
+    "category": "Ship Parts · Engine",
+    "gameTier": null,
+    "value": 1270,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Steel Part Casing": 2,
+          "Support Hardware": 4,
+          "Hall Alternator": 3,
+          "Wire": 15,
+          "Watertight Pipe": 15
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3h",
+        "handTime": "2m",
+        "power": null
+      }
+    ]
+  },
+  "\"Long Haul Booster\"": {
+    "category": "Ship Parts · Engine",
+    "gameTier": null,
+    "value": 14400,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium Part Casing": 3,
+          "Support Hardware": 12,
+          "Copper Ingot": 5
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "4h",
+        "handTime": "2m 40s",
+        "power": null
+      }
+    ]
+  },
+  "\"Quiet Breeze\" Thruster": {
+    "category": "Ship Parts · Engine",
+    "gameTier": null,
+    "value": 1250,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Steel Part Casing": 2,
+          "Support Hardware": 4,
+          "Hall Alternator": 3,
+          "Motor": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3h",
+        "handTime": "2m",
+        "power": null
+      }
+    ]
+  },
+  "\"Silent Thruster\"": {
+    "category": "Ship Parts · Engine",
+    "gameTier": null,
+    "value": 9600,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium Part Casing": 2,
+          "Support Hardware": 8,
+          "Copper Ingot": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3h",
+        "handTime": "2m",
+        "power": null
+      }
+    ]
+  },
+  "\"Voidseeker\" Thruster": {
+    "category": "Ship Parts · Engine",
+    "gameTier": null,
+    "value": 1230,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Steel Part Casing": 2,
+          "Support Hardware": 4,
+          "Hall Alternator": 3,
+          "Thermal Sheet": 6,
+          "Hematite": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3h",
+        "handTime": "2m",
+        "power": null
+      }
+    ]
+  },
+  "\"Beaver\" Cockpit": {
+    "category": "Ship Parts · Cockpit",
+    "gameTier": null,
+    "value": 1020,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Steel Part Casing": 3,
+          "Support Hardware": 6,
+          "Metal Sheet": 20,
+          "Nut and Bolt": 40
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "45m",
+        "handTime": "30s",
+        "power": null
+      }
+    ]
+  },
+  "Big Mag-Plasma Tank": {
+    "category": "Ship Parts · FTL Module",
+    "gameTier": 8,
+    "value": 11900,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Large Module Kit": 1,
+          "Small Pressure Chamber": 1,
+          "Confinement Chamber": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Factory Factory",
+        "machineTime": "24m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Cosmic Navigator": {
+    "category": "Ship Parts · FTL Module",
+    "gameTier": null,
+    "value": 48.8,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Microchip": 5
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "FTL Engine - Eco": {
+    "category": "Ship Parts · FTL Module",
+    "gameTier": 3,
+    "value": 90,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Crystalline Focuser": 1,
+          "Wire": 7,
+          "Silicone Gel": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "FTL Engine - Heavy": {
+    "category": "Ship Parts · FTL Module",
+    "gameTier": null,
+    "value": 13200,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Large Module Kit": 1,
+          "Crystalline Focuser": 1,
+          "Quantic Graphenoid": 3,
+          "Magnetic Coil": 14,
+          "Silicone Gel": 30
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Factory Factory",
+        "machineTime": "24m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "FTL Engine - Light": {
+    "category": "Ship Parts · FTL Module",
+    "gameTier": null,
+    "value": 460,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Crystalline Focuser": 1,
+          "Quantic Graphenoid": 1,
+          "Magnetic Coil": 2,
+          "Silicone Gel": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "FTL Engine - Mid-weight": {
+    "category": "Ship Parts · FTL Module",
+    "gameTier": null,
+    "value": 1300,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Kit": 1,
+          "Crystalline Focuser": 1,
+          "Quantic Graphenoid": 2,
+          "Magnetic Coil": 5,
+          "Silicone Gel": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "16s",
+        "power": null
+      }
+    ]
+  },
+  "Mag-Plasma Tank": {
+    "category": "Ship Parts · FTL Module",
+    "gameTier": 6,
+    "value": 1570,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Kit": 1,
+          "Confinement Chamber": 5
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "16s",
+        "power": null
+      }
+    ]
+  },
+  "Small Mag-Plasma Tank": {
+    "category": "Ship Parts · FTL Module",
+    "gameTier": 4,
+    "value": 269,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Confinement Chamber": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Boiler Heater": {
+    "category": "Ship Parts · Heat Module",
+    "gameTier": null,
+    "value": 1190,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Kit": 1,
+          "Electric Heater": 5,
+          "Pump": 1,
+          "Watertight Pipe": 10,
+          "Thermal Paste": 50
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "12m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Electric Heater": {
+    "category": "Ship Parts · Heat Module",
+    "gameTier": null,
+    "value": 56,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Wire": 5,
+          "Thermal Wool": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Medium Radiator": {
+    "category": "Ship Parts · Heat Tools",
+    "gameTier": 4,
+    "value": 1250,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Kit": 1,
+          "Thermal Sheet": 25,
+          "Wire": 100,
+          "Pump": 2,
+          "Thermal Paste": 20
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "12m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Small Radiator": {
+    "category": "Ship Parts · Heat Tools",
+    "gameTier": 3,
+    "value": 195,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Thermal Sheet": 5,
+          "Wire": 50
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Cargo Hold": {
+    "category": "Ship Parts · Inventory Module",
+    "gameTier": 4,
+    "value": 560,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Kit": 1,
+          "Metal Sheet": 30,
+          "Silicone Gel": 20
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "16s",
+        "power": null
+      }
+    ]
+  },
+  "Large Cargo Hold": {
+    "category": "Ship Parts · Inventory Module",
+    "gameTier": null,
+    "value": 15800,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Large Module Kit": 1,
+          "Metal Sheet": 500,
+          "High-Grade Metal Sheet": 100,
+          "Silicone Gel": 400
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Factory Factory",
+        "machineTime": "24m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Large Liquid Tank": {
+    "category": "Ship Parts · Inventory Module",
+    "gameTier": 7,
+    "value": 23000,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Large Module Kit": 1,
+          "Watertight Pipe": 500,
+          "Inert Plate": 200,
+          "Silicone Gel": 500
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Factory Factory",
+        "machineTime": "24m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Medium Liquid Tank": {
+    "category": "Ship Parts · Inventory Module",
+    "gameTier": 5,
+    "value": 1880,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Kit": 1,
+          "Watertight Pipe": 100,
+          "Stainless Plate": 50,
+          "Silicone Gel": 100
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "16s",
+        "power": null
+      }
+    ]
+  },
+  "Small Cargo Hold": {
+    "category": "Ship Parts · Inventory Module",
+    "gameTier": 2,
+    "value": 65,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Metal Sheet": 6,
+          "Silicone Gel": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Small Liquid Tank": {
+    "category": "Ship Parts · Inventory Module",
+    "gameTier": 3,
+    "value": 442,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Watertight Pipe": 25,
+          "Stainless Plate": 15,
+          "Silicone Gel": 30
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Small Pressure Chamber": {
+    "category": "Ship Parts · Inventory Module",
+    "gameTier": null,
+    "value": 620,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Liquid Tank": 1,
+          "Pressure-tight Pipe": 4,
+          "Steel Ingot": 6
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "37m 30s",
+        "handTime": "25s",
+        "power": null
+      }
+    ]
+  },
+  "Headlight": {
+    "category": "Ship Parts · Light",
+    "gameTier": null,
+    "value": 13.2,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Metal Sheet": 2,
+          "Wire": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Light Strip": {
+    "category": "Ship Parts · Light",
+    "gameTier": null,
+    "value": 13.2,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Metal Sheet": 2,
+          "Wire": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Spot Light": {
+    "category": "Ship Parts · Light",
+    "gameTier": null,
+    "value": 13.2,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Metal Sheet": 2,
+          "Wire": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Kinetic Shield Projector": {
+    "category": "Ship Parts · Module",
+    "gameTier": null,
+    "value": 1390,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Kit": 1,
+          "Small Pressure Chamber": 1,
+          "Confinement Chamber": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "37m 30s",
+        "handTime": "25s",
+        "power": null
+      }
+    ]
+  },
+  "Stealth Macro-Projector": {
+    "category": "Ship Parts · Module",
+    "gameTier": null,
+    "value": 62,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Magnetic Coil": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Stealth Micro-Projector": {
+    "category": "Ship Parts · Module",
+    "gameTier": null,
+    "value": 62,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Magnetic Coil": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal Shield": {
+    "category": "Ship Parts · Module",
+    "gameTier": null,
+    "value": 1390,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Kit": 1,
+          "Small Pressure Chamber": 1,
+          "Confinement Chamber": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "37m 30s",
+        "handTime": "25s",
+        "power": null
+      }
+    ]
+  },
+  "Fusion Generator": {
+    "category": "Ship Parts · Power Generator",
+    "gameTier": null,
+    "value": 62,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Magnetic Coil": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Isotopic Generator": {
+    "category": "Ship Parts · Power Generator",
+    "gameTier": null,
+    "value": 62,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Magnetic Coil": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Power Projector": {
+    "category": "Ship Parts · Power Generator",
+    "gameTier": null,
+    "value": 62,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Magnetic Coil": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Small Fuel Generator": {
+    "category": "Ship Parts · Power Generator",
+    "gameTier": 5,
+    "value": 880,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Motor": 10,
+          "Watertight Pipe": 4,
+          "Structural Beam": 5
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Medium Solar Panel": {
+    "category": "Ship Parts · Power Tools",
+    "gameTier": 5,
+    "value": 1040,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Kit": 1,
+          "Solar Cell": 90
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "16s",
+        "power": null
+      }
+    ]
+  },
+  "Small Solar Panel": {
+    "category": "Ship Parts · Power Tools",
+    "gameTier": 3,
+    "value": 202,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Solar Cell": 24
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Gravitron": {
+    "category": "Ship Parts · Radar",
+    "gameTier": 6,
+    "value": 790,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Simple Resource Detector": 1,
+          "Diamond": 1,
+          "Calcified Invariant": 2,
+          "Diffraction Grating": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "15m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Mimetic Detector": {
+    "category": "Ship Parts · Radar",
+    "gameTier": null,
+    "value": 168,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Simple Resource Detector": 2,
+          "Diffraction Grating": 2,
+          "Microchip": 1,
+          "Wire": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "15m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Simple Resource Detector": {
+    "category": "Ship Parts · Radar",
+    "gameTier": 2,
+    "value": 62,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Magnetic Coil": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Spectral Resource Detector": {
+    "category": "Ship Parts · Radar",
+    "gameTier": null,
+    "value": 116,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Simple Resource Detector": 1,
+          "Crystalline Focuser": 1,
+          "Diffraction Grating": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "15m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Scanalyzer Alpha": {
+    "category": "Ship Parts · Tool Special",
+    "gameTier": 1,
+    "value": 51,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Nut and Bolt": 4,
+          "Wire": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Scanalyzer Beta": {
+    "category": "Ship Parts · Tool Special",
+    "gameTier": 1,
+    "value": 95,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Scanalyzer Alpha": 1,
+          "Diffraction Grating": 5,
+          "c-Crystal Matrix": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "15m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Spacetime Puncher": {
+    "category": "Ship Parts · Tool Special",
+    "gameTier": null,
+    "value": 1860,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Kit": 1,
+          "Quantic Graphenoid": 3,
+          "Hyper Lens": 1,
+          "Diffraction Grating": 20
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "16s",
+        "power": null
+      }
+    ]
+  },
+  "Single-Tube Missile Launcher": {
+    "category": "Ship Parts · Weapon",
+    "gameTier": 2,
+    "value": 61,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Metal Sheet": 3,
+          "Nut and Bolt": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Small Gun Turret": {
+    "category": "Ship Parts · Weapon",
+    "gameTier": 2,
+    "value": 100,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Strong Metal Sheet": 5,
+          "Nut and Bolt": 15
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Freighter": {
+    "category": "Ship Parts · Shuttle",
+    "gameTier": null,
+    "value": 1790,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Steel Part Casing": 6,
+          "Support Hardware": 6,
+          "Small Cargo Hold": 1,
+          "Semiconductor Substrate": 2,
+          "Wire": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Shuttle": {
+    "category": "Ship Parts · Shuttle",
+    "gameTier": null,
+    "value": 2380,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "\"Cart Pusher\" Thruster": 1,
+          "Cargo Hold": 1,
+          "Small Steel Part Casing": 4,
+          "Support Hardware": 6,
+          "Microchip": 1,
+          "Carbonic Superfuel": 20
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Small Barrier Shield": {
+    "category": "Ship Parts · Shield",
+    "gameTier": null,
+    "value": 285,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Elmerium Engine": 1,
+          "m-Crystal Matrix": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Barrier Shield": {
+    "category": "Ship Parts · Shield",
+    "gameTier": null,
+    "value": 1500,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Kit": 1,
+          "Elmerium Engine": 4,
+          "m-Crystal Matrix": 14,
+          "h-Crystal Matrix": 5
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "16s",
+        "power": null
+      }
+    ]
+  },
+  "Large Barrier Shield": {
+    "category": "Ship Parts · Shield",
+    "gameTier": null,
+    "value": 17500,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Large Module Kit": 1,
+          "Elmerium Engine": 20,
+          "m-Crystal Matrix": 135,
+          "h-Crystal Matrix": 53,
+          "Azurite Stone": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Factory Factory",
+        "machineTime": "24m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Small Reactive Shield": {
+    "category": "Ship Parts · Shield",
+    "gameTier": 4,
+    "value": 284,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Module Kit": 1,
+          "Elmerium Engine": 1,
+          "h-Crystal Matrix": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Reactive Shield": {
+    "category": "Ship Parts · Shield",
+    "gameTier": 6,
+    "value": 1490,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Kit": 1,
+          "Elmerium Engine": 4,
+          "h-Crystal Matrix": 16,
+          "c-Crystal Matrix": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "16s",
+        "power": null
+      }
+    ]
+  },
+  "Hyper Reactive Shield": {
+    "category": "Ship Parts · Shield",
+    "gameTier": 8,
+    "value": 17400,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Large Module Kit": 1,
+          "Elmerium Engine": 20,
+          "h-Crystal Matrix": 160,
+          "c-Crystal Matrix": 28,
+          "Emerald": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Factory Factory",
+        "machineTime": "24m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Heavy Shield": {
+    "category": "Ship Parts · Shield",
+    "gameTier": null,
+    "value": 1510,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Kit": 1,
+          "Elmerium Engine": 4,
+          "c-Crystal Matrix": 15,
+          "m-Crystal Matrix": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "16s",
+        "power": null
+      }
+    ]
+  },
+  "Large Heavy Shield": {
+    "category": "Ship Parts · Shield",
+    "gameTier": null,
+    "value": 18000,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Large Module Kit": 1,
+          "Elmerium Engine": 20,
+          "c-Crystal Matrix": 148,
+          "m-Crystal Matrix": 40,
+          "Diamond": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Factory Factory",
+        "machineTime": "24m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "\"Anvil\" Cockpit": {
+    "category": "Ship Parts · Cockpit",
+    "gameTier": null,
+    "value": 18300,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium Part Casing": 4,
+          "Support Hardware": 16,
+          "Concrete": 80,
+          "Structural Beam": 50,
+          "Stainless Plate": 50
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "2h",
+        "handTime": "1m 20s",
+        "power": null
+      }
+    ]
+  },
+  "\"Brick\" Cockpit": {
+    "category": "Ship Parts · Cockpit",
+    "gameTier": null,
+    "value": 415,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Stainless Plate": 10,
+          "Wire": 50,
+          "Motor": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "45m",
+        "handTime": "30s",
+        "power": null
+      }
+    ]
+  },
+  "\"Cocoon\" Cockpit": {
+    "category": "Ship Parts · Cockpit",
+    "gameTier": null,
+    "value": 1490,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Steel Part Casing": 3,
+          "Support Hardware": 6,
+          "Thermal Sheet": 20
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "45m",
+        "handTime": "30s",
+        "power": null
+      }
+    ]
+  },
+  "\"Pathfinder\" Cockpit": {
+    "category": "Ship Parts · Cockpit",
+    "gameTier": null,
+    "value": 1550,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Steel Part Casing": 3,
+          "Support Hardware": 6,
+          "Wire": 20,
+          "Magnetic Coil": 8
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "45m",
+        "handTime": "30s",
+        "power": null
+      }
+    ]
+  },
+  "\"Wanderback\" Cockpit": {
+    "category": "Ship Parts · Cockpit",
+    "gameTier": null,
+    "value": 21700,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium Part Casing": 4,
+          "Support Hardware": 16,
+          "Quantum Beacon": 1,
+          "Elmerium Core": 20,
+          "Diffraction Grating": 50
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "2h",
+        "handTime": "1m 20s",
+        "power": null
+      }
+    ]
+  },
+  "AE \"Skygazer\" Deck": {
+    "category": "Ship Parts · Cockpit",
+    "gameTier": null,
+    "value": 14800,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium Part Casing": 4,
+          "Support Hardware": 32
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "2h",
+        "handTime": "1m 20s",
+        "power": null
+      }
+    ]
+  },
+  "LR \"Interceptor\" Cockpit": {
+    "category": "Ship Parts · Cockpit",
+    "gameTier": null,
+    "value": 840,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Steel Part Casing": 3,
+          "Support Hardware": 6
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "45m",
+        "handTime": "30s",
+        "power": null
+      }
+    ]
+  },
+  "LR \"Marauder\" Deck": {
+    "category": "Ship Parts · Cockpit",
+    "gameTier": null,
+    "value": 14800,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium Part Casing": 4,
+          "Support Hardware": 32
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "2h",
+        "handTime": "1m 20s",
+        "power": null
+      }
+    ]
+  },
+  "LR \"Raptor\" Cockpit": {
+    "category": "Ship Parts · Cockpit",
+    "gameTier": null,
+    "value": 14800,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium Part Casing": 4,
+          "Support Hardware": 32
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "2h",
+        "handTime": "1m 20s",
+        "power": null
+      }
+    ]
+  },
+  "M&K \"Foreman\" Deck": {
+    "category": "Ship Parts · Cockpit",
+    "gameTier": null,
+    "value": 14800,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium Part Casing": 4,
+          "Support Hardware": 32
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "2h",
+        "handTime": "1m 20s",
+        "power": null
+      }
+    ]
+  },
+  "Platinum Ingot": {
+    "category": "Material · Ingot",
+    "gameTier": null,
+    "value": 16,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Platinum Ore": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Platinum Nugget": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Smelter",
+        "machineTime": "3m",
+        "handTime": "5s",
+        "power": null
+      }
+    ]
+  },
+  "Quantum Beacon": {
+    "category": "Consumables · Player Consumable",
+    "gameTier": null,
+    "value": 128,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Magnetic Coil": 2,
+          "Calcified Invariant": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "7m 30s",
+        "handTime": "5s",
+        "power": null
+      }
+    ]
+  },
+  "Pheromone Mix": {
+    "category": "Consumables · Player Consumable",
+    "gameTier": null,
+    "value": 13.7,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Aluminum Ingot": 1,
+          "Wire": 1,
+          "Silicone Gel": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "c-Crystal Matrix": {
+    "category": "Gathering · Crystal Matrix",
+    "gameTier": null,
+    "value": 2,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Diamond": 1
+        },
+        "output": 130,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Pyrite": 1
+        },
+        "output": 3,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "h-Crystal Matrix": {
+    "category": "Gathering · Crystal Matrix",
+    "gameTier": null,
+    "value": 0.5,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Aquamarine": 1
+        },
+        "output": 12,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Emerald": 1
+        },
+        "output": 130,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Graphite Crystal": 1
+        },
+        "output": 9,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Hematite": 1
+        },
+        "output": 7,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Quartz": 1
+        },
+        "output": 11,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "m-Crystal Matrix": {
+    "category": "Gathering · Crystal Matrix",
+    "gameTier": null,
+    "value": 1.5,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Azurite Stone": 1
+        },
+        "output": 18,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Malachite Stone": 1
+        },
+        "output": 16,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Brine Water Bottle": {
+    "category": "Gathering · Bottles Full",
+    "gameTier": 2,
+    "value": 37,
+    "weight": 5,
+    "recipes": [
+      {
+        "inputs": {
+          "Stainless Bottle": 1,
+          "Brine Water": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Ethanol Bottle": {
+    "category": "Gathering · Bottles Full",
+    "gameTier": 2,
+    "value": 59,
+    "weight": 5,
+    "recipes": [
+      {
+        "inputs": {
+          "Stainless Bottle": 1,
+          "Ethanol": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Mag-Plasma Bottle": {
+    "category": "Gathering · Bottles Full",
+    "gameTier": 5,
+    "value": 397,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Confinement Bottle": 1,
+          "Mag-Plasma": 50
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Bottling Plant",
+        "machineTime": "25s",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Mercury Bottle": {
+    "category": "Gathering · Bottles Full",
+    "gameTier": 5,
+    "value": 94,
+    "weight": 5,
+    "recipes": [
+      {
+        "inputs": {
+          "Stainless Bottle": 1,
+          "Mercury": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Sulphuric Acid Bottle": {
+    "category": "Gathering · Bottles Full",
+    "gameTier": 3,
+    "value": 39.4,
+    "weight": 5,
+    "recipes": [
+      {
+        "inputs": {
+          "Stainless Bottle": 1,
+          "Sulphuric Acid": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Thermal Paste Bottle": {
+    "category": "Gathering · Bottles Full",
+    "gameTier": 2,
+    "value": 64,
+    "weight": 5,
+    "recipes": [
+      {
+        "inputs": {
+          "Stainless Bottle": 1,
+          "Thermal Paste": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Water Bottle": {
+    "category": "Gathering · Bottles Full",
+    "gameTier": 2,
+    "value": 38,
+    "weight": 5,
+    "recipes": [
+      {
+        "inputs": {
+          "Stainless Bottle": 1,
+          "Water": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Xenic Oil Bottle": {
+    "category": "Gathering · Bottles Full",
+    "gameTier": 2,
+    "value": 194,
+    "weight": 5,
+    "recipes": [
+      {
+        "inputs": {
+          "Stainless Bottle": 1,
+          "Xenic Oil": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Battery Patch: Overload I": {
+    "category": "Consumables · Patch",
+    "gameTier": 3,
+    "value": 25.3,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Nut and Bolt": 6,
+          "Magnetic Coil": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Battery Patch: Overload II": {
+    "category": "Consumables · Patch",
+    "gameTier": 5,
+    "value": 232,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Battery Patch: Overload I": 4,
+          "Chemical Battery": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "Battery Patch: Overload III": {
+    "category": "Consumables · Patch",
+    "gameTier": 7,
+    "value": 2410,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Battery Patch: Overload II": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "FTL Patch: Charted Skies I": {
+    "category": "Consumables · Patch",
+    "gameTier": 3,
+    "value": 29.4,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Monomagnetic Sheet": 2,
+          "Wire": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "FTL Patch: Charted Skies II": {
+    "category": "Consumables · Patch",
+    "gameTier": 5,
+    "value": 296,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "FTL Patch: Charted Skies I": 4,
+          "Quantum Beacon": 1,
+          "Graphite Crystal": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "FTL Patch: Charted Skies III": {
+    "category": "Consumables · Patch",
+    "gameTier": 7,
+    "value": 4260,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "FTL Patch: Charted Skies II": 10,
+          "Hyper Lens": 3,
+          "Quantic Graphenoid": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "FTL Patch: Edge Explorer I": {
+    "category": "Consumables · Patch",
+    "gameTier": 5,
+    "value": 349,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Quantic Graphenoid": 1,
+          "Graphite Crystal": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "FTL Patch: Edge Explorer II": {
+    "category": "Consumables · Patch",
+    "gameTier": 8,
+    "value": 3620,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "FTL Patch: Edge Explorer I": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "FTL Patch: Light Dodging I": {
+    "category": "Consumables · Patch",
+    "gameTier": 3,
+    "value": 26.6,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Elmerium Core": 1,
+          "Graphene": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "FTL Patch: Light Dodging II": {
+    "category": "Consumables · Patch",
+    "gameTier": 5,
+    "value": 282,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "FTL Patch: Light Dodging I": 4,
+          "Hall Alternator": 2,
+          "Graphite Crystal": 5
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "FTL Patch: Light Dodging III": {
+    "category": "Consumables · Patch",
+    "gameTier": 7,
+    "value": 4220,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "FTL Patch: Light Dodging II": 10,
+          "Elmerium Engine": 3,
+          "Quantic Graphenoid": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "FTL Patch: Mag-Plasma I": {
+    "category": "Consumables · Patch",
+    "gameTier": 3,
+    "value": 31.7,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Monomagnetic Sheet": 2,
+          "Watertight Pipe": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "FTL Patch: Mag-Plasma II": {
+    "category": "Consumables · Patch",
+    "gameTier": 5,
+    "value": 354,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "FTL Patch: Mag-Plasma I": 4,
+          "Hyper Lens": 1,
+          "Graphite Crystal": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "FTL Patch: Mag-Plasma III": {
+    "category": "Consumables · Patch",
+    "gameTier": 7,
+    "value": 4780,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "FTL Patch: Mag-Plasma II": 10,
+          "Quantic Graphenoid": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Generator Patch: Power I": {
+    "category": "Consumables · Patch",
+    "gameTier": 3,
+    "value": 25,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Magnetic Coil": 2,
+          "Wire": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Generator Patch: Power II": {
+    "category": "Consumables · Patch",
+    "gameTier": 5,
+    "value": 248,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Generator Patch: Power I": 4,
+          "Motor": 1,
+          "Solar Cell": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "Generator Patch: Power III": {
+    "category": "Consumables · Patch",
+    "gameTier": 7,
+    "value": 2570,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Generator Patch: Power II": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Laser Patch: Increased Output I": {
+    "category": "Consumables · Patch",
+    "gameTier": 3,
+    "value": 28.2,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Crystalline Focuser": 1,
+          "Metal Sheet": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Laser Patch: Increased Output II": {
+    "category": "Consumables · Patch",
+    "gameTier": 5,
+    "value": 266,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Laser Patch: Increased Output I": 4,
+          "Aquamarine": 5,
+          "Strong Metal Sheet": 8
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "Laser Patch: Increased Output III": {
+    "category": "Consumables · Patch",
+    "gameTier": 7,
+    "value": 3420,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Laser Patch: Increased Output II": 10,
+          "Hyper Lens": 2,
+          "Thermal Sheet": 5
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Laser Patch: Last Yield I": {
+    "category": "Consumables · Patch",
+    "gameTier": 6,
+    "value": 336,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Hyper Lens": 1,
+          "Solid Explosive": 50,
+          "Pyrite": 5
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "Laser Patch: Mining Power I": {
+    "category": "Consumables · Patch",
+    "gameTier": 3,
+    "value": 27.3,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Nut and Bolt": 3,
+          "Crystalline Focuser": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Laser Patch: Mining Power II": {
+    "category": "Consumables · Patch",
+    "gameTier": 5,
+    "value": 311,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Laser Patch: Mining Power I": 4,
+          "Hyper Lens": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "Laser Patch: Mining Power III": {
+    "category": "Consumables · Patch",
+    "gameTier": 7,
+    "value": 3230,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Laser Patch: Mining Power II": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Laser Patch: Mining Tier I": {
+    "category": "Consumables · Patch",
+    "gameTier": 6,
+    "value": 334,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Emerald": 1,
+          "Hyper Lens": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "Laser Patch: Mining Tier II": {
+    "category": "Consumables · Patch",
+    "gameTier": 8,
+    "value": 3470,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Laser Patch: Mining Tier I": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Laser Patch: Rare Find I": {
+    "category": "Consumables · Patch",
+    "gameTier": 3,
+    "value": 23,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Magnetic Coil": 2,
+          "Graphene": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Laser Patch: Rare Find II": {
+    "category": "Consumables · Patch",
+    "gameTier": 5,
+    "value": 238,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Laser Patch: Rare Find I": 4,
+          "Diffraction Grating": 8,
+          "Crystalline Focuser": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "Laser Patch: Rare Find III": {
+    "category": "Consumables · Patch",
+    "gameTier": 7,
+    "value": 3730,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Laser Patch: Rare Find II": 10,
+          "Hyper Lens": 3,
+          "Diamond": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Module Patch: Fuel Efficiency I": {
+    "category": "Consumables · Patch",
+    "gameTier": 3,
+    "value": 24.8,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Watertight Pipe": 2,
+          "Stainless Plate": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Module Patch: Fuel Efficiency II": {
+    "category": "Consumables · Patch",
+    "gameTier": 5,
+    "value": 103,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Patch: Fuel Efficiency I": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "Module Patch: Fuel Efficiency III": {
+    "category": "Consumables · Patch",
+    "gameTier": 7,
+    "value": 1070,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Patch: Fuel Efficiency II": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Module Patch: Heat Absorber I": {
+    "category": "Consumables · Patch",
+    "gameTier": 3,
+    "value": 24.1,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Metal Sheet": 4,
+          "Thermal Wool": 6
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Module Patch: Heat Absorber II": {
+    "category": "Consumables · Patch",
+    "gameTier": 5,
+    "value": 237,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Patch: Heat Absorber I": 4,
+          "Thermal Sheet": 12,
+          "Malachite Stone": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "Module Patch: Heat Absorber III": {
+    "category": "Consumables · Patch",
+    "gameTier": 7,
+    "value": 2460,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Patch: Heat Absorber II": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Module Patch: Power Efficiency I": {
+    "category": "Consumables · Patch",
+    "gameTier": 3,
+    "value": 26.1,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Magnetic Coil": 2,
+          "Semiconductor Substrate": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Module Patch: Power Efficiency II": {
+    "category": "Consumables · Patch",
+    "gameTier": 5,
+    "value": 256,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Patch: Power Efficiency I": 4,
+          "Motor": 2,
+          "Silicone Gel": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "Module Patch: Power Efficiency III": {
+    "category": "Consumables · Patch",
+    "gameTier": 7,
+    "value": 2660,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Patch: Power Efficiency II": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Module Patch: System I": {
+    "category": "Consumables · Patch",
+    "gameTier": 3,
+    "value": 25,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Nut and Bolt": 4,
+          "Microchip": 2,
+          "Wire": 8
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Module Patch: System II": {
+    "category": "Consumables · Patch",
+    "gameTier": 5,
+    "value": 247,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Patch: System I": 4,
+          "Pyrite": 8,
+          "Elmerium Core": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "Module Patch: System III": {
+    "category": "Consumables · Patch",
+    "gameTier": 7,
+    "value": 2560,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Patch: System II": 10
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Radar Patch: Range I": {
+    "category": "Consumables · Patch",
+    "gameTier": 2,
+    "value": 22.9,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Magnetic Coil": 2,
+          "Nut and Bolt": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Radar Patch: Range II": {
+    "category": "Consumables · Patch",
+    "gameTier": 4,
+    "value": 221,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Radar Patch: Range I": 4,
+          "Crystalline Focuser": 2,
+          "Stainless Plate": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "Radar Patch: Range III": {
+    "category": "Consumables · Patch",
+    "gameTier": 6,
+    "value": 3240,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Radar Patch: Range II": 10,
+          "Diffraction Grating": 20,
+          "Quartz": 50
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Shield Patch: Tough I": {
+    "category": "Consumables · Patch",
+    "gameTier": 3,
+    "value": 31.9,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Magnetic Coil": 2,
+          "Steel Ingot": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Shield Patch: Tough II": {
+    "category": "Consumables · Patch",
+    "gameTier": 5,
+    "value": 356,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Shield Patch: Tough I": 4,
+          "Hyper Lens": 1,
+          "Wire": 5
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      }
+    ]
+  },
+  "Shield Patch: Tough III": {
+    "category": "Consumables · Patch",
+    "gameTier": 7,
+    "value": 4560,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Shield Patch: Tough II": 10,
+          "Elmerium Engine": 1,
+          "Chemical Battery": 5
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Stainless Plate": {
+    "category": "Components · Simple Factored Material",
+    "gameTier": 2,
+    "value": 14.7,
+    "weight": 2,
+    "recipes": [
+      {
+        "inputs": {
+          "Aluminum Ingot": 2,
+          "Copper Ingot": 1
+        },
+        "output": 2,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "6m",
+        "handTime": "4s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Aluminum Ingot": 3,
+          "Iron Ingot": 2
+        },
+        "output": 3,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "9m",
+        "handTime": "6s",
+        "power": null
+      },
+      {
+        "inputs": {
+          "Steel Ingot": 3,
+          "Silicon Ingot": 1
+        },
+        "output": 5,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "12m",
+        "handTime": "8s",
+        "power": null
+      }
+    ]
+  },
+  "Titanium Part Casing": {
+    "category": "Components · Casings",
+    "gameTier": null,
+    "value": 3200,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Titanium Part Casing": 4,
+          "Heavy-Duty Beam": 12
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Factory Factory",
+        "machineTime": "24m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Alloy X 4x3x1": {
+    "category": "Ship Parts · Hull_Alloy X",
+    "gameTier": null,
+    "value": 61,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Alloy X Part Casing": 2,
+          "Support Hardware": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Alloy X 4x3x2": {
+    "category": "Ship Parts · Hull_Alloy X",
+    "gameTier": null,
+    "value": 122,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Alloy X Part Casing": 2,
+          "Support Hardware": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Alloy X 6x3x1": {
+    "category": "Ship Parts · Hull_Alloy X",
+    "gameTier": null,
+    "value": 92,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Alloy X Part Casing": 3,
+          "Support Hardware": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Alloy X 6x3x2": {
+    "category": "Ship Parts · Hull_Alloy X",
+    "gameTier": null,
+    "value": 184,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Alloy X Part Casing": 3,
+          "Support Hardware": 6
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Alloy X 8x3x1": {
+    "category": "Ship Parts · Hull_Alloy X",
+    "gameTier": null,
+    "value": 122,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Alloy X Part Casing": 4,
+          "Support Hardware": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Alloy X 8x3x2": {
+    "category": "Ship Parts · Hull_Alloy X",
+    "gameTier": null,
+    "value": 245,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Alloy X Part Casing": 4,
+          "Support Hardware": 8
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Alloy X 8x6x2": {
+    "category": "Ship Parts · Hull_Alloy X",
+    "gameTier": null,
+    "value": 245,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Alloy X Part Casing": 2,
+          "Support Hardware": 8
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Alloy X 12x6x2": {
+    "category": "Ship Parts · Hull_Alloy X",
+    "gameTier": null,
+    "value": 368,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Alloy X Part Casing": 3,
+          "Support Hardware": 12
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Alloy X 16x6x2": {
+    "category": "Ship Parts · Hull_Alloy X",
+    "gameTier": null,
+    "value": 491,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Alloy X Part Casing": 4,
+          "Support Hardware": 16
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Levinium 4x3x2": {
+    "category": "Ship Parts · Hull_Levinium",
+    "gameTier": null,
+    "value": 3710,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Levinium Part Casing": 2,
+          "Support Hardware": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Levinium 6x3x2": {
+    "category": "Ship Parts · Hull_Levinium",
+    "gameTier": null,
+    "value": 5500,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Levinium Part Casing": 3,
+          "Support Hardware": 6
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Levinium 8x3x2": {
+    "category": "Ship Parts · Hull_Levinium",
+    "gameTier": null,
+    "value": 7400,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Levinium Part Casing": 4,
+          "Support Hardware": 8
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Solid Frame 4x3x1": {
+    "category": "Ship Parts · Hull_Platinum",
+    "gameTier": null,
+    "value": 6400,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Solid Frame Casing": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Solid Frame 6x3x1": {
+    "category": "Ship Parts · Hull_Platinum",
+    "gameTier": null,
+    "value": 9600,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Solid Frame Casing": 6
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "45m",
+        "handTime": "30s",
+        "power": null
+      }
+    ]
+  },
+  "Solid Frame 8x3x1": {
+    "category": "Ship Parts · Hull_Platinum",
+    "gameTier": null,
+    "value": 12800,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Solid Frame Casing": 8
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "1h",
+        "handTime": "40s",
+        "power": null
+      }
+    ]
+  },
+  "Solid Frame 8x6x2": {
+    "category": "Ship Parts · Hull_Platinum",
+    "gameTier": null,
+    "value": 33200,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Solid Frame Casing": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "1h",
+        "handTime": "40s",
+        "power": null
+      }
+    ]
+  },
+  "Solid Frame 12x6x2": {
+    "category": "Ship Parts · Hull_Platinum",
+    "gameTier": null,
+    "value": 49900,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Solid Frame Casing": 6
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "1h 30m",
+        "handTime": "1m",
+        "power": null
+      }
+    ]
+  },
+  "Solid Frame 16x6x2": {
+    "category": "Ship Parts · Hull_Platinum",
+    "gameTier": null,
+    "value": 66000,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Solid Frame Casing": 8
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "2h",
+        "handTime": "1m 20s",
+        "power": null
+      }
+    ]
+  },
+  "Steel 4x3x1": {
+    "category": "Ship Parts · Hull_Steel",
+    "gameTier": null,
+    "value": 800,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Steel Part Casing": 2,
+          "Support Hardware": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Steel 4x3x2": {
+    "category": "Ship Parts · Hull_Steel",
+    "gameTier": null,
+    "value": 870,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Steel Part Casing": 2,
+          "Support Hardware": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Steel 6x3x1": {
+    "category": "Ship Parts · Hull_Steel",
+    "gameTier": null,
+    "value": 1210,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Steel Part Casing": 3,
+          "Support Hardware": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "45m",
+        "handTime": "30s",
+        "power": null
+      }
+    ]
+  },
+  "Steel 6x3x2": {
+    "category": "Ship Parts · Hull_Steel",
+    "gameTier": null,
+    "value": 1300,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Steel Part Casing": 3,
+          "Support Hardware": 6
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "45m",
+        "handTime": "30s",
+        "power": null
+      }
+    ]
+  },
+  "Steel 8x3x1": {
+    "category": "Ship Parts · Hull_Steel",
+    "gameTier": null,
+    "value": 1610,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Steel Part Casing": 4,
+          "Support Hardware": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "1h",
+        "handTime": "40s",
+        "power": null
+      }
+    ]
+  },
+  "Steel 8x3x2": {
+    "category": "Ship Parts · Hull_Steel",
+    "gameTier": null,
+    "value": 1740,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Steel Part Casing": 4,
+          "Support Hardware": 8
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "1h",
+        "handTime": "40s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal Steel 4x3x1": {
+    "category": "Ship Parts · Hull_Steel_Alu K",
+    "gameTier": null,
+    "value": 890,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Steel 4x3x1": 1,
+          "Thermal Sheet": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal Steel 4x3x2": {
+    "category": "Ship Parts · Hull_Steel_Alu K",
+    "gameTier": null,
+    "value": 980,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Steel 4x3x2": 1,
+          "Thermal Sheet": 6
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal Steel 6x3x1": {
+    "category": "Ship Parts · Hull_Steel_Alu K",
+    "gameTier": null,
+    "value": 1340,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Steel 6x3x1": 1,
+          "Thermal Sheet": 6
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "45m",
+        "handTime": "30s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal Steel 6x3x2": {
+    "category": "Ship Parts · Hull_Steel_Alu K",
+    "gameTier": null,
+    "value": 1460,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Steel 6x3x2": 1,
+          "Thermal Sheet": 9
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "45m",
+        "handTime": "30s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal Steel 8x3x1": {
+    "category": "Ship Parts · Hull_Steel_Alu K",
+    "gameTier": null,
+    "value": 1790,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Steel 8x3x1": 1,
+          "Thermal Sheet": 8
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "1h",
+        "handTime": "40s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal Steel 8x3x2": {
+    "category": "Ship Parts · Hull_Steel_Alu K",
+    "gameTier": null,
+    "value": 1960,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Steel 8x3x2": 1,
+          "Thermal Sheet": 12
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "1h",
+        "handTime": "40s",
+        "power": null
+      }
+    ]
+  },
+  "Titanium 4x3x1": {
+    "category": "Ship Parts · Hull_Titanium",
+    "gameTier": null,
+    "value": 1810,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Titanium Part Casing": 2,
+          "Support Hardware": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Titanium 4x3x2": {
+    "category": "Ship Parts · Hull_Titanium",
+    "gameTier": null,
+    "value": 1870,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Titanium Part Casing": 2,
+          "Support Hardware": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Titanium 6x3x1": {
+    "category": "Ship Parts · Hull_Titanium",
+    "gameTier": null,
+    "value": 2720,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Titanium Part Casing": 3,
+          "Support Hardware": 3
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "45m",
+        "handTime": "30s",
+        "power": null
+      }
+    ]
+  },
+  "Titanium 6x3x2": {
+    "category": "Ship Parts · Hull_Titanium",
+    "gameTier": null,
+    "value": 2090,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Titanium Part Casing": 3,
+          "Support Hardware": 6
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "45m",
+        "handTime": "30s",
+        "power": null
+      }
+    ]
+  },
+  "Titanium 8x3x1": {
+    "category": "Ship Parts · Hull_Titanium",
+    "gameTier": null,
+    "value": 3620,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Titanium Part Casing": 4,
+          "Support Hardware": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "1h",
+        "handTime": "40s",
+        "power": null
+      }
+    ]
+  },
+  "Titanium 8x3x2": {
+    "category": "Ship Parts · Hull_Titanium",
+    "gameTier": null,
+    "value": 3750,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Titanium Part Casing": 4,
+          "Support Hardware": 8
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "1h",
+        "handTime": "40s",
+        "power": null
+      }
+    ]
+  },
+  "Titanium 8x6x2": {
+    "category": "Ship Parts · Hull_Titanium",
+    "gameTier": null,
+    "value": 9200,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium Part Casing": 2,
+          "Support Hardware": 8
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "1h",
+        "handTime": "40s",
+        "power": null
+      }
+    ]
+  },
+  "Titanium 12x6x2": {
+    "category": "Ship Parts · Hull_Titanium",
+    "gameTier": null,
+    "value": 13800,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium Part Casing": 3,
+          "Support Hardware": 12
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "1h 30m",
+        "handTime": "1m",
+        "power": null
+      }
+    ]
+  },
+  "Titanium 16x6x2": {
+    "category": "Ship Parts · Hull_Titanium",
+    "gameTier": null,
+    "value": 18400,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium Part Casing": 4,
+          "Support Hardware": 16
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "2h",
+        "handTime": "1m 20s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal Titanium 4x3x1": {
+    "category": "Ship Parts · Hull_Titanium_Alu K",
+    "gameTier": null,
+    "value": 1980,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium 4x3x1": 1,
+          "Thermal Sheet": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal Titanium 4x3x2": {
+    "category": "Ship Parts · Hull_Titanium_Alu K",
+    "gameTier": null,
+    "value": 2060,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium 4x3x2": 1,
+          "Thermal Sheet": 6
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "30m",
+        "handTime": "20s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal Titanium 6x3x1": {
+    "category": "Ship Parts · Hull_Titanium_Alu K",
+    "gameTier": null,
+    "value": 2980,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium 6x3x1": 1,
+          "Thermal Sheet": 6
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "45m",
+        "handTime": "30s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal Titanium 6x3x2": {
+    "category": "Ship Parts · Hull_Titanium_Alu K",
+    "gameTier": null,
+    "value": 3090,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium 6x3x2": 1,
+          "Thermal Sheet": 9
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "45m",
+        "handTime": "30s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal Titanium 8x3x1": {
+    "category": "Ship Parts · Hull_Titanium_Alu K",
+    "gameTier": null,
+    "value": 3960,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium 8x3x1": 1,
+          "Thermal Sheet": 8
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "1h",
+        "handTime": "40s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal Titanium 8x3x2": {
+    "category": "Ship Parts · Hull_Titanium_Alu K",
+    "gameTier": null,
+    "value": 4130,
+    "weight": 20,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium 8x3x2": 1,
+          "Thermal Sheet": 12
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "1h",
+        "handTime": "40s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal Titanium 8x6x2": {
+    "category": "Ship Parts · Hull_Titanium_Alu K",
+    "gameTier": null,
+    "value": 10000,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium 8x6x2": 1,
+          "Thermal Sheet": 16
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "1h",
+        "handTime": "40s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal Titanium 12x6x2": {
+    "category": "Ship Parts · Hull_Titanium_Alu K",
+    "gameTier": null,
+    "value": 15000,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium 12x6x2": 1,
+          "Thermal Sheet": 24
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "1h 30m",
+        "handTime": "1m",
+        "power": null
+      }
+    ]
+  },
+  "Thermal Titanium 16x6x2": {
+    "category": "Ship Parts · Hull_Titanium_Alu K",
+    "gameTier": null,
+    "value": 20100,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium 16x6x2": 1,
+          "Thermal Sheet": 32
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "2h",
+        "handTime": "1m 20s",
+        "power": null
+      }
+    ]
+  },
+  "\"Catfin\" Spoiler": {
+    "category": "Ship Parts · Wing",
+    "gameTier": null,
+    "value": 126,
+    "weight": 5,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Steel Part Casing": 1,
+          "Support Hardware": 1
+        },
+        "output": 2,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "15m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "\"Nimbus\" Spoiler": {
+    "category": "Ship Parts · Wing",
+    "gameTier": null,
+    "value": 202,
+    "weight": 5,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Steel Part Casing": 1,
+          "Support Hardware": 1
+        },
+        "output": 2,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "15m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "\"Warden\" Wing": {
+    "category": "Ship Parts · Wing",
+    "gameTier": null,
+    "value": 404,
+    "weight": 10,
+    "recipes": [
+      {
+        "inputs": {
+          "Small Steel Part Casing": 1,
+          "Support Hardware": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "15m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "\"Condor\" Wing": {
+    "category": "Ship Parts · Wing",
+    "gameTier": null,
+    "value": 9200,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "Titanium Part Casing": 2,
+          "Support Hardware": 8
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "1h",
+        "handTime": "40s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal \"Catfin\" Spoiler": {
+    "category": "Ship Parts · Wing",
+    "gameTier": null,
+    "value": 142,
+    "weight": 5,
+    "recipes": [
+      {
+        "inputs": {
+          "\"Catfin\" Spoiler": 1,
+          "Thermal Sheet": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "7m 30s",
+        "handTime": "5s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal \"Nimbus\" Spoiler": {
+    "category": "Ship Parts · Wing",
+    "gameTier": null,
+    "value": 142,
+    "weight": 5,
+    "recipes": [
+      {
+        "inputs": {
+          "\"Nimbus\" Spoiler": 1,
+          "Thermal Sheet": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "7m 30s",
+        "handTime": "5s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal \"Warden\" Spoiler": {
+    "category": "Ship Parts · Wing",
+    "gameTier": null,
+    "value": 285,
+    "weight": 5,
+    "recipes": [
+      {
+        "inputs": {
+          "\"Warden\" Wing": 1,
+          "Thermal Sheet": 2
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "15m",
+        "handTime": "10s",
+        "power": null
+      }
+    ]
+  },
+  "Thermal \"Condor\" Wing": {
+    "category": "Ship Parts · Wing",
+    "gameTier": null,
+    "value": 7700,
+    "weight": 50,
+    "recipes": [
+      {
+        "inputs": {
+          "\"Condor\" Wing": 1,
+          "Thermal Sheet": 16
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "1h",
+        "handTime": "40s",
+        "power": null
+      }
+    ]
+  },
+  "Aquamarine": {
+    "category": "Gathering · Crystal",
+    "gameTier": 3,
+    "value": 12,
+    "weight": 0.5,
+    "minedFrom": [
+      {
+        "node": "Aquamarine (node)",
+        "rarity": "Primary",
+        "qty": "1"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Silicon Ingot": 32,
+          "Aluminum Ingot": 16,
+          "h-Crystal Matrix": 1
+        },
+        "output": 40,
+        "byproducts": {},
+        "machine": "Crystallizer",
+        "machineTime": "1h",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Azurite Stone": {
+    "category": "Gathering · Crystal",
+    "gameTier": 5,
+    "value": 45,
+    "weight": 0.5,
+    "minedFrom": [
+      {
+        "node": "Azurite (node)",
+        "rarity": "Primary",
+        "qty": "1"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Copper Ingot": 50,
+          "m-Crystal Matrix": 1
+        },
+        "output": 2,
+        "byproducts": {
+          "Malachite Stone": 8
+        },
+        "machine": "Crystallizer",
+        "machineTime": "1h",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Diamond": {
+    "category": "Gathering · Crystal",
+    "gameTier": 8,
+    "value": 400,
+    "weight": 0.5,
+    "minedFrom": [
+      {
+        "node": "Gigantic Diamonds",
+        "rarity": "Primary",
+        "qty": "2-3"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "a-Carbon": 100,
+          "c-Crystal Matrix": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Crystallizer",
+        "machineTime": "12h",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Emerald": {
+    "category": "Gathering · Crystal",
+    "gameTier": 7,
+    "value": 130,
+    "weight": 0.5,
+    "minedFrom": [
+      {
+        "node": "Emerald (node)",
+        "rarity": "Primary",
+        "qty": "1"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Aluminum Ingot": 25,
+          "Silicon Ingot": 50,
+          "h-Crystal Matrix": 1
+        },
+        "output": 6,
+        "byproducts": {},
+        "machine": "Crystallizer",
+        "machineTime": "3h",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Graphite Crystal": {
+    "category": "Gathering · Crystal",
+    "gameTier": 3,
+    "value": 9,
+    "weight": 0.5,
+    "minedFrom": [
+      {
+        "node": "Graphite",
+        "rarity": "Primary",
+        "qty": "2-3"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "a-Carbon": 50,
+          "h-Crystal Matrix": 1
+        },
+        "output": 12,
+        "byproducts": {},
+        "machine": "Crystallizer",
+        "machineTime": "30m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Hematite": {
+    "category": "Gathering · Crystal",
+    "gameTier": 3,
+    "value": 7,
+    "weight": 0.5,
+    "minedFrom": [
+      {
+        "node": "Iron Spherule",
+        "rarity": "Shell",
+        "qty": "3-6"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Iron Ingot": 50,
+          "h-Crystal Matrix": 1
+        },
+        "output": 40,
+        "byproducts": {},
+        "machine": "Crystallizer",
+        "machineTime": "1h",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Malachite Stone": {
+    "category": "Gathering · Crystal",
+    "gameTier": 5,
+    "value": 40,
+    "weight": 0.5,
+    "minedFrom": [
+      {
+        "node": "Malachite (node)",
+        "rarity": "Primary",
+        "qty": "1"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Copper Ingot": 50,
+          "m-Crystal Matrix": 1
+        },
+        "output": 8,
+        "byproducts": {
+          "Azurite Stone": 2
+        },
+        "machine": "Crystallizer",
+        "machineTime": "1h",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Pyrite": {
+    "category": "Gathering · Crystal",
+    "gameTier": 3,
+    "value": 10,
+    "weight": 0.5,
+    "minedFrom": [
+      {
+        "node": "Pyrite Formation",
+        "rarity": "Primary",
+        "qty": "1"
+      },
+      {
+        "node": "Pyrite Deposit",
+        "rarity": "Deposit",
+        "qty": "288/h"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Sulfur": 200,
+          "Iron Ingot": 50,
+          "c-Crystal Matrix": 1
+        },
+        "output": 40,
+        "byproducts": {},
+        "machine": "Crystallizer",
+        "machineTime": "1h",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Quartz": {
+    "category": "Gathering · Crystal",
+    "gameTier": 3,
+    "value": 11,
+    "weight": 0.5,
+    "minedFrom": [
+      {
+        "node": "Gray Quartz",
+        "rarity": "Primary",
+        "qty": "1"
+      },
+      {
+        "node": "Red Quartz",
+        "rarity": "Primary",
+        "qty": "2-5"
+      },
+      {
+        "node": "White Quartz",
+        "rarity": "Primary",
+        "qty": "2-3"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Silicon Ingot": 32,
+          "h-Crystal Matrix": 1
+        },
+        "output": 25,
+        "byproducts": {
+          "Quartz Powder": 140
+        },
+        "machine": "Crystallizer",
+        "machineTime": "1h",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Spacekorn Seed": {
+    "category": "Gathering · Biological Fruit",
+    "gameTier": null,
+    "value": 0,
+    "weight": 0.1,
+    "minedFrom": [
+      {
+        "node": "Spacekorn Root",
+        "rarity": "Primary",
+        "qty": "1"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Wooly Korn": 1
+        },
+        "output": 1,
+        "byproducts": {
+          "Thermal Wool": 1
+        },
+        "machine": "Seed Extractor",
+        "machineTime": "2s",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Confinement Bottle": {
+    "category": "Gathering · Bottles",
+    "gameTier": null,
+    "value": 387,
+    "weight": 25,
+    "recipes": [
+      {
+        "inputs": {
+          "Mag-Plasma Bottle": 1
+        },
+        "output": 1,
+        "byproducts": {
+          "Mag-Plasma": 50
+        },
+        "machine": "Bottling Plant",
+        "machineTime": "25s",
+        "handTime": null,
+        "power": null
+      },
+      {
+        "inputs": {
+          "Stainless Plate": 10,
+          "Confinement Chamber": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Stainless Bottle": {
+    "category": "Gathering · Bottles",
+    "gameTier": null,
+    "value": 34,
+    "weight": 5,
+    "recipes": [
+      {
+        "inputs": {
+          "Brine Water Bottle": 1
+        },
+        "output": 1,
+        "byproducts": {
+          "Brine Water": 10
+        },
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      },
+      {
+        "inputs": {
+          "Ethanol Bottle": 1
+        },
+        "output": 1,
+        "byproducts": {
+          "Ethanol": 10
+        },
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      },
+      {
+        "inputs": {
+          "Mercury Bottle": 1
+        },
+        "output": 1,
+        "byproducts": {
+          "Mercury": 10
+        },
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      },
+      {
+        "inputs": {
+          "Sulphuric Acid Bottle": 1
+        },
+        "output": 1,
+        "byproducts": {
+          "Sulphuric Acid": 10
+        },
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      },
+      {
+        "inputs": {
+          "Thermal Paste Bottle": 1
+        },
+        "output": 1,
+        "byproducts": {
+          "Thermal Paste": 10
+        },
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      },
+      {
+        "inputs": {
+          "Water Bottle": 1
+        },
+        "output": 1,
+        "byproducts": {
+          "Water": 10
+        },
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      },
+      {
+        "inputs": {
+          "Xenic Oil Bottle": 1
+        },
+        "output": 1,
+        "byproducts": {
+          "Xenic Oil": 10
+        },
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      },
+      {
+        "inputs": {
+          "Stainless Plate": 2,
+          "Silicone Gel": 4
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Workshop",
+        "machineTime": "3m",
+        "handTime": "2s",
+        "power": null
+      }
+    ]
+  },
+  "Brine Water": {
+    "category": "Gathering · Liquid",
+    "gameTier": null,
+    "value": 0.3,
+    "weight": 1,
+    "minedFrom": [
+      {
+        "node": "Brine Water Geyser",
+        "rarity": "Geyser",
+        "qty": "—"
+      },
+      {
+        "node": "Brine Pool",
+        "rarity": "Deposit",
+        "qty": "9/h"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Brine Water Bottle": 1
+        },
+        "output": 10,
+        "byproducts": {
+          "Stainless Bottle": 1
+        },
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Ethanol": {
+    "category": "Gathering · Liquid",
+    "gameTier": null,
+    "value": 2.5,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Ethanol Bottle": 1
+        },
+        "output": 10,
+        "byproducts": {
+          "Stainless Bottle": 1
+        },
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      },
+      {
+        "inputs": {
+          "Sour Pulp": 1
+        },
+        "output": 6,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "3m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Mercury": {
+    "category": "Gathering · Liquid",
+    "gameTier": null,
+    "value": 6,
+    "weight": 1,
+    "minedFrom": [
+      {
+        "node": "Mercury Geyser",
+        "rarity": "Geyser",
+        "qty": "—"
+      },
+      {
+        "node": "Mercury Pool",
+        "rarity": "Deposit",
+        "qty": "9/h"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Mercury Bottle": 1
+        },
+        "output": 10,
+        "byproducts": {
+          "Stainless Bottle": 1
+        },
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      },
+      {
+        "inputs": {
+          "Brine Water": 40
+        },
+        "output": 2,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "12m",
+        "handTime": null,
+        "power": null
+      },
+      {
+        "inputs": {
+          "Cinnabar": 1
+        },
+        "output": 4,
+        "byproducts": {
+          "Sulfur": 4
+        },
+        "machine": "Chemical Factory",
+        "machineTime": "4.8m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Sulphuric Acid": {
+    "category": "Gathering · Liquid",
+    "gameTier": null,
+    "value": 0.54,
+    "weight": 1,
+    "minedFrom": [
+      {
+        "node": "Vitriol Geyser",
+        "rarity": "Geyser",
+        "qty": "—"
+      },
+      {
+        "node": "Vitriol Pool",
+        "rarity": "Deposit",
+        "qty": "9/h"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Sulphuric Acid Bottle": 1
+        },
+        "output": 10,
+        "byproducts": {
+          "Stainless Bottle": 1
+        },
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      },
+      {
+        "inputs": {
+          "Water": 1,
+          "Sulfur": 1
+        },
+        "output": 2,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "18s",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Thermal Paste": {
+    "category": "Gathering · Liquid",
+    "gameTier": null,
+    "value": 3,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Thermal Paste Bottle": 1
+        },
+        "output": 10,
+        "byproducts": {
+          "Stainless Bottle": 1
+        },
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      },
+      {
+        "inputs": {
+          "Frost Pulp": 1,
+          "Water": 5
+        },
+        "output": 4,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "3m",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Water": {
+    "category": "Gathering · Liquid",
+    "gameTier": null,
+    "value": 0.4,
+    "weight": 1,
+    "minedFrom": [
+      {
+        "node": "Water Geyser",
+        "rarity": "Geyser",
+        "qty": "—"
+      }
+    ],
+    "recipes": [
+      {
+        "inputs": {
+          "Water Bottle": 1
+        },
+        "output": 10,
+        "byproducts": {
+          "Stainless Bottle": 1
+        },
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      },
+      {
+        "inputs": {
+          "Brine Water": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "18s",
+        "handTime": null,
+        "power": null
+      },
+      {
+        "inputs": {
+          "Sulphuric Acid": 2
+        },
+        "output": 1,
+        "byproducts": {
+          "Sulfur": 1
+        },
+        "machine": "Chemical Factory",
+        "machineTime": "18s",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Xenic Oil": {
+    "category": "Gathering · Liquid",
+    "gameTier": null,
+    "value": 16,
+    "weight": 1,
+    "recipes": [
+      {
+        "inputs": {
+          "Xenic Oil Bottle": 1
+        },
+        "output": 10,
+        "byproducts": {
+          "Stainless Bottle": 1
+        },
+        "machine": "Bottling Plant",
+        "machineTime": "5s",
+        "handTime": null,
+        "power": null
+      },
+      {
+        "inputs": {
+          "Spacekorn Seed": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Chemical Factory",
+        "machineTime": "18s",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Xenic Protein": {
+    "category": "Components · Simple Factored Material",
+    "gameTier": null,
+    "value": 1,
+    "weight": 0.1,
+    "recipes": [
+      {
+        "inputs": {
+          "Plain Pulp": 1
+        },
+        "output": 5,
+        "byproducts": {},
+        "machine": "Seed Extractor",
+        "machineTime": "2s",
+        "handTime": null,
+        "power": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,608 @@
+{
+  "Titanium Ore": {
+    "category": "Gathering · Ore",
+    "value": 3.36,
+    "weight": 5,
+    "pending": false
+  },
+  "Titanium Nugget": {
+    "category": "Gathering · Nugget",
+    "value": 1.8,
+    "weight": 1,
+    "pending": false
+  },
+  "Vanadium Ore": {
+    "category": "Gathering · Ore",
+    "value": 5.6,
+    "weight": 5,
+    "pending": false
+  },
+  "Iron Ore": {
+    "category": "Gathering · Ore",
+    "value": 2.16,
+    "weight": 5,
+    "pending": false
+  },
+  "Iron Nugget": {
+    "category": "Gathering · Nugget",
+    "value": 1.14,
+    "weight": 1,
+    "pending": false
+  },
+  "Sulfur": {
+    "category": "Gathering · Mineral Ore",
+    "value": 0.7,
+    "weight": 0.1,
+    "pending": false
+  },
+  "Copper Ore": {
+    "category": "Gathering · Ore",
+    "value": 3,
+    "weight": 5,
+    "pending": false
+  },
+  "Copper Nugget": {
+    "category": "Gathering · Nugget",
+    "value": 1.6,
+    "weight": 1,
+    "pending": false
+  },
+  "Aluminum Ore": {
+    "category": "Gathering · Ore",
+    "value": 3.58,
+    "weight": 5,
+    "pending": false
+  },
+  "Aluminum Nugget": {
+    "category": "Gathering · Nugget",
+    "value": 1.92,
+    "weight": 1,
+    "pending": false
+  },
+  "Kaolinite": {
+    "category": "Gathering · Nugget",
+    "value": 5,
+    "weight": 1,
+    "pending": false
+  },
+  "Elmerium Nugget": {
+    "category": "Gathering · Nugget",
+    "value": 5.3,
+    "weight": 1,
+    "pending": false
+  },
+  "Elmerium Dust": {
+    "category": "Gathering · Shaving",
+    "value": 0.3,
+    "weight": 0.1,
+    "pending": false
+  },
+  "a-Carbon": {
+    "category": "Gathering · Mineral Ore",
+    "value": 1.5,
+    "weight": 1,
+    "pending": false
+  },
+  "Quartz Powder": {
+    "category": "Gathering · Shaving",
+    "value": 0.37,
+    "weight": 0.1,
+    "pending": false
+  },
+  "Silicate": {
+    "category": "Gathering · Ore",
+    "value": 0.62,
+    "weight": 5,
+    "pending": false
+  },
+  "Silver Nugget": {
+    "category": "Gathering · Nugget",
+    "value": 4,
+    "weight": 1,
+    "pending": false
+  },
+  "Tungsten Ore": {
+    "category": "Gathering · Ore",
+    "value": 6,
+    "weight": 5,
+    "pending": false
+  },
+  "Tungsten Nugget": {
+    "category": "Gathering · Nugget",
+    "value": 3.2,
+    "weight": 1,
+    "pending": false
+  },
+  "Zirconium Ore": {
+    "category": "Gathering · Ore",
+    "value": 10.5,
+    "weight": 5,
+    "pending": false
+  },
+  "Zirconium Nugget": {
+    "category": "Gathering · Nugget",
+    "value": 5.6,
+    "weight": 1,
+    "pending": false
+  },
+  "Aluminum Powder": {
+    "category": "Components · Uncraftable",
+    "value": 0.5,
+    "weight": 0.1,
+    "pending": false
+  },
+  "Base Core Drive": {
+    "category": "Components · Uncraftable",
+    "value": 100,
+    "weight": 5,
+    "pending": false
+  },
+  "Calcite": {
+    "category": "Gathering · Mineral Ore",
+    "value": 3.74,
+    "weight": 5,
+    "pending": false
+  },
+  "Antimatter Core (empty)": {
+    "category": "Gathering · Bottles",
+    "value": 19.7,
+    "weight": 2,
+    "pending": false
+  },
+  "Antimatter Core (full)": {
+    "category": "Gathering · Bottles",
+    "value": 20.4,
+    "weight": 2,
+    "pending": false
+  },
+  "Shield Patch: Fast I": {
+    "category": "Consumables · Patch (Non-Craftable)",
+    "value": 10,
+    "weight": 1,
+    "pending": false
+  },
+  "Shield Patch: Fast II": {
+    "category": "Consumables · Patch (Non-Craftable)",
+    "value": 10,
+    "weight": 1,
+    "pending": false
+  },
+  "Shield Patch: Fast III": {
+    "category": "Consumables · Patch (Non-Craftable)",
+    "value": 10,
+    "weight": 1,
+    "pending": false
+  },
+  "Shield Patch: Heavy I": {
+    "category": "Consumables · Patch (Non-Craftable)",
+    "value": 10,
+    "weight": 1,
+    "pending": false
+  },
+  "Shield Patch: Heavy II": {
+    "category": "Consumables · Patch (Non-Craftable)",
+    "value": 10,
+    "weight": 1,
+    "pending": false
+  },
+  "Shield Patch: Heavy III": {
+    "category": "Consumables · Patch (Non-Craftable)",
+    "value": 10,
+    "weight": 1,
+    "pending": false
+  },
+  "Weapon Patch: Precision I": {
+    "category": "Consumables · Patch (Non-Craftable)",
+    "value": 10,
+    "weight": 1,
+    "pending": false
+  },
+  "Weapon Patch: Precision II": {
+    "category": "Consumables · Patch (Non-Craftable)",
+    "value": 10,
+    "weight": 1,
+    "pending": false
+  },
+  "Weapon Patch: Precision III": {
+    "category": "Consumables · Patch (Non-Craftable)",
+    "value": 10,
+    "weight": 1,
+    "pending": false
+  },
+  "Weapon Patch: Sure Shot I": {
+    "category": "Consumables · Patch (Non-Craftable)",
+    "value": 10,
+    "weight": 1,
+    "pending": false
+  },
+  "Weapon Patch: Sure Shot II": {
+    "category": "Consumables · Patch (Non-Craftable)",
+    "value": 10,
+    "weight": 1,
+    "pending": false
+  },
+  "Weapon Patch: Sure Shot III": {
+    "category": "Consumables · Patch (Non-Craftable)",
+    "value": 10,
+    "weight": 1,
+    "pending": false
+  },
+  "Weapon Patch: Wild Shot I": {
+    "category": "Consumables · Patch (Non-Craftable)",
+    "value": 10,
+    "weight": 1,
+    "pending": false
+  },
+  "Weapon Patch: Wild Shot II": {
+    "category": "Consumables · Patch (Non-Craftable)",
+    "value": 10,
+    "weight": 1,
+    "pending": false
+  },
+  "Weapon Patch: Wild Shot III": {
+    "category": "Consumables · Patch (Non-Craftable)",
+    "value": 10,
+    "weight": 1,
+    "pending": false
+  },
+  "Nitro Capsule": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 1,
+    "pending": false
+  },
+  "Crude Battery": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 65,
+    "weight": 10,
+    "pending": false
+  },
+  "Advanced FTL Engine - Solo": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 10,
+    "pending": false
+  },
+  "Advanced FTL Engine - Support": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 50,
+    "pending": false
+  },
+  "Heat Condenser": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 1390,
+    "weight": 10,
+    "pending": false
+  },
+  "Large Pressure Chamber": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 10,
+    "pending": false
+  },
+  "Medium Pressure Chamber": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 10,
+    "pending": false
+  },
+  "Large Fuel Generator": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 25,
+    "pending": false
+  },
+  "LR Nitrogenerator": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 10,
+    "pending": false
+  },
+  "Large Solar Panel": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 15600,
+    "weight": 50,
+    "pending": false
+  },
+  "Crude Resource Detector": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 50,
+    "weight": 10,
+    "pending": false
+  },
+  "Calcified Invariant": {
+    "category": "Gathering · Mineral Ore",
+    "value": 100,
+    "weight": 2,
+    "pending": false
+  },
+  "8-Tube Missile Launcher": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 10,
+    "pending": false
+  },
+  "Gun Turret": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 10,
+    "pending": false
+  },
+  "Magnetokinetic Shield Generator": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 1,
+    "pending": false
+  },
+  "\"Reality\" Cockpit": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 50,
+    "pending": false
+  },
+  "DA \"PlaceholderName\" Deck": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 1,
+    "pending": false
+  },
+  "Alloy X 12x6x4": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 1,
+    "pending": false
+  },
+  "Alloy X 16x6x4": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 1,
+    "pending": false
+  },
+  "Levinium 4x3x1 [DEPRECATED BUT STILL USED IN SHIPWRECK]": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 20,
+    "pending": false
+  },
+  "Levinium 6x3x1 [DEPRECATED BUT STILL USED IN SHIPWRECK]": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 1,
+    "pending": false
+  },
+  "Levinium 8x3x1 [DEPRECATED BUT STILL USED IN SHIPWRECK]": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 1,
+    "pending": false
+  },
+  "Platinium 4x3x2 [DEPRECATED BUT STILL USED IN SHIPWRECK]": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 1,
+    "pending": false
+  },
+  "Platinium 6x3x2 [DEPRECATED BUT STILL USED IN SHIPWRECK]": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 1,
+    "pending": false
+  },
+  "Platinium 8x3x2 [DEPRECATED BUT STILL USED IN SHIPWRECK]": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 1,
+    "pending": false
+  },
+  "Platinium 8x6x4 [DEPRECATED BUT STILL USED IN SHIPWRECK]": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 1,
+    "pending": false
+  },
+  "Platinium 12x6x4 [DEPRECATED BUT STILL USED IN SHIPWRECK]": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 1,
+    "pending": false
+  },
+  "Platinium 16x6x4 [DEPRECATED BUT STILL USED IN SHIPWRECK]": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 1,
+    "pending": false
+  },
+  "Big Intake Vent": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 0,
+    "pending": false
+  },
+  "Intake Vent": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 0,
+    "pending": false
+  },
+  "Round Hatch": {
+    "category": "Ship Parts · Non-Craftable",
+    "value": 0,
+    "weight": 0,
+    "pending": false
+  },
+  "Platinum Ore": {
+    "category": "Gathering · Ore",
+    "value": 6,
+    "weight": 5,
+    "pending": false
+  },
+  "Platinum Nugget": {
+    "category": "Gathering · Nugget",
+    "value": 3.2,
+    "weight": 1,
+    "pending": false
+  },
+  "Uranium Nugget": {
+    "category": "Gathering · Nugget",
+    "value": 1,
+    "weight": 1,
+    "pending": false
+  },
+  "Cinnabar": {
+    "category": "Gathering · Nugget",
+    "value": 21.4,
+    "weight": 1,
+    "pending": false
+  },
+  "Turquoise": {
+    "category": "Gathering · Nugget",
+    "value": 15,
+    "weight": 1,
+    "pending": false
+  },
+  "Frost Pulp": {
+    "category": "Gathering · Biological Extra",
+    "value": 7.6,
+    "weight": 1,
+    "pending": false
+  },
+  "Plain Pulp": {
+    "category": "Gathering · Biological Extra",
+    "value": 4,
+    "weight": 1,
+    "pending": false
+  },
+  "Rough Bark": {
+    "category": "Gathering · Biological Extra",
+    "value": 0,
+    "weight": 1,
+    "pending": false
+  },
+  "Sour Pulp": {
+    "category": "Gathering · Biological Extra",
+    "value": 12,
+    "weight": 1,
+    "pending": false
+  },
+  "Dream Sporule": {
+    "category": "Gathering · Biological Fruit",
+    "value": 5.5,
+    "weight": 0.1,
+    "pending": false
+  },
+  "Glowing Nodule": {
+    "category": "Gathering · Biological Fruit",
+    "value": 0,
+    "weight": 0.1,
+    "pending": false
+  },
+  "Rockwood Nut": {
+    "category": "Gathering · Biological Fruit",
+    "value": 0,
+    "weight": 0.1,
+    "pending": false
+  },
+  "Wooly Korn": {
+    "category": "Gathering · Biological Fruit",
+    "value": 0,
+    "weight": 0.1,
+    "pending": false
+  },
+  "Helium": {
+    "category": "Gathering · Gas",
+    "value": 0,
+    "weight": 1,
+    "pending": false
+  },
+  "Radon": {
+    "category": "Gathering · Gas",
+    "value": 0,
+    "weight": 1,
+    "pending": false
+  },
+  "Polluted Water": {
+    "category": "Gathering · Liquid",
+    "value": 0.2,
+    "weight": 1,
+    "pending": false
+  },
+  "Beautiful Gemstone": {
+    "category": "Gathering · Luxuries",
+    "value": 35,
+    "weight": 0.1,
+    "pending": false
+  },
+  "Cloudy Gemstone": {
+    "category": "Gathering · Luxuries",
+    "value": 3,
+    "weight": 0.1,
+    "pending": false
+  },
+  "Fair Gemstone": {
+    "category": "Gathering · Luxuries",
+    "value": 10,
+    "weight": 0.1,
+    "pending": false
+  },
+  "Marvelous Gemstone": {
+    "category": "Gathering · Luxuries",
+    "value": 100,
+    "weight": 0.1,
+    "pending": false
+  },
+  "Turquoise Bead": {
+    "category": "Gathering · Luxuries",
+    "value": 5,
+    "weight": 0.1,
+    "pending": false
+  },
+  "Mag-Plasma": {
+    "category": "Gathering · Plasma",
+    "value": 0.2,
+    "weight": 1,
+    "pending": false
+  },
+  "Aluminum Scraps": {
+    "category": "Gathering · Scrap",
+    "value": 7.2,
+    "weight": 5,
+    "pending": false
+  },
+  "Huge Electronics Scraps": {
+    "category": "Gathering · Scrap",
+    "value": 8.1,
+    "weight": 5,
+    "pending": false
+  },
+  "Industrial Rubble": {
+    "category": "Gathering · Scrap",
+    "value": 5.3,
+    "weight": 5,
+    "pending": false
+  },
+  "Iron Scraps": {
+    "category": "Gathering · Scrap",
+    "value": 4.34,
+    "weight": 5,
+    "pending": false
+  },
+  "Steel Scraps": {
+    "category": "Gathering · Scrap",
+    "value": 7.8,
+    "weight": 5,
+    "pending": false
+  },
+  "Titanium Scraps": {
+    "category": "Gathering · Scrap",
+    "value": 6.7,
+    "weight": 5,
+    "pending": false
+  },
+  "Wrecked Hull": {
+    "category": "Gathering · Scrap",
+    "value": 7.8,
+    "weight": 5,
+    "pending": false
+  }
+}
