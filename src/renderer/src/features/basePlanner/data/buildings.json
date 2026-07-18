@@ -1,0 +1,562 @@
+[
+  {
+    "key": "base_hub",
+    "name": "Base HUB",
+    "category": "Command",
+    "w": 1,
+    "h": 1,
+    "overlay": false,
+    "power": -50,
+    "footprint": -60,
+    "icon": "B_ControlBase",
+    "mats": {
+      "Base Deploy Kit": 1
+    }
+  },
+  {
+    "key": "command_tower",
+    "name": "Command Tower",
+    "category": "Command",
+    "w": 1,
+    "h": 1,
+    "overlay": false,
+    "power": 0,
+    "icon": "B_ControlBase2",
+    "mats": {
+      "Concrete": 250,
+      "Stainless Plate": 50,
+      "Structural Beam": 25,
+      "Magnetic Coil": 80
+    },
+    "footprint": -50
+  },
+  {
+    "key": "pathway_stand",
+    "name": "Pathway Stand",
+    "category": "Base Building",
+    "w": 2,
+    "h": 2,
+    "overlay": false,
+    "power": 15,
+    "icon": "B_PathwayHolder",
+    "mats": {
+      "Concrete": 90,
+      "Stainless Plate": 30,
+      "Structural Beam": 12,
+      "Quantum Beacon": 1
+    },
+    "footprint": 3
+  },
+  {
+    "key": "landing_pad",
+    "name": "Landing Pad",
+    "category": "Logistics",
+    "w": 3,
+    "h": 3,
+    "overlay": false,
+    "power": 0,
+    "icon": "B_LandingPad",
+    "mats": {
+      "Concrete": 40,
+      "Stainless Plate": 8
+    },
+    "footprint": 1
+  },
+  {
+    "key": "shipyard",
+    "name": "Shipyard",
+    "category": "Logistics",
+    "w": 4,
+    "h": 2,
+    "overlay": false,
+    "power": 0,
+    "icon": "B_Shipyard",
+    "mats": {
+      "Concrete": 90,
+      "Stainless Plate": 30,
+      "Structural Beam": 12
+    },
+    "footprint": 3
+  },
+  {
+    "key": "warehouse",
+    "name": "Warehouse",
+    "category": "Storage",
+    "w": 1,
+    "h": 1,
+    "overlay": false,
+    "power": 0,
+    "icon": "B_Warehouse",
+    "mats": {
+      "Concrete": 20,
+      "Stainless Plate": 4,
+      "Metal Sheet": 50,
+      "Structural Beam": 4
+    },
+    "footprint": 3
+  },
+  {
+    "key": "drone_dispatcher",
+    "name": "Drone Dispatcher",
+    "category": "Logistics",
+    "w": 1,
+    "h": 1,
+    "overlay": true,
+    "power": 0,
+    "icon": "B_Organiser",
+    "mats": {
+      "Stainless Plate": 1,
+      "Metal Sheet": 1
+    },
+    "footprint": 1
+  },
+  {
+    "key": "shuttle_landing_pad",
+    "name": "Shuttle Landing Pad",
+    "category": "Logistics",
+    "w": 2,
+    "h": 2,
+    "overlay": false,
+    "power": 0,
+    "icon": "B_ShuttlePad",
+    "mats": {
+      "Concrete": 20,
+      "Stainless Plate": 4,
+      "Metal Sheet": 25,
+      "Structural Beam": 2,
+      "Quantum Beacon": 1
+    },
+    "footprint": 5
+  },
+  {
+    "key": "extractor",
+    "name": "Extractor",
+    "category": "Extraction",
+    "w": 1,
+    "h": 1,
+    "overlay": false,
+    "power": 20,
+    "icon": "B_Extractor",
+    "mats": {
+      "Motor": 1,
+      "Concrete": 4
+    },
+    "footprint": 5
+  },
+  {
+    "key": "liquid_extractor",
+    "name": "Liquid Extractor",
+    "category": "Extraction",
+    "w": 1,
+    "h": 1,
+    "overlay": false,
+    "power": 0,
+    "icon": "B_LiquidExtractor",
+    "mats": {
+      "Concrete": 10,
+      "Stainless Plate": 40,
+      "Structural Beam": 4,
+      "Watertight Pipe": 80,
+      "Pump": 20
+    },
+    "footprint": 5
+  },
+  {
+    "key": "smelter",
+    "name": "Smelter",
+    "category": "Crafting",
+    "w": 1,
+    "h": 1,
+    "overlay": false,
+    "power": 8,
+    "icon": "B_Smelter",
+    "mats": {
+      "Concrete": 10,
+      "Stainless Plate": 1
+    },
+    "footprint": 3,
+    "config": {
+      "type": "variant",
+      "field": "type",
+      "label": "Type",
+      "default": "Ore",
+      "options": {
+        "Ore": {
+          "power": 8,
+          "mats": {
+            "Concrete": 10,
+            "Stainless Plate": 1
+          },
+          "icon": "Mat_Ore",
+          "materials": {
+            "Aluminum Ore": "MatSub_AluminumOre",
+            "Copper Ore": "MatSub_CopperOre",
+            "Iron Ore": "Mat_Ore",
+            "Platinum Ore": "MatSub_PlatinumOre",
+            "Titanium Ore": "MatSub_TitaniumOre",
+            "Tungsten Ore": "MatSub_TungstenOre",
+            "Vanadium Ore": "MatSub_VanadiumOre",
+            "Zirconium Ore": "MatSub_ZirconiumOre",
+            "Silicate": "MatSub_Silicate",
+            "Quartz Powder + Silicate": "MatSub_QuartzPowder"
+          }
+        },
+        "Nuggets": {
+          "power": 5,
+          "mats": {
+            "Concrete": 10,
+            "Stainless Plate": 1
+          },
+          "icon": "Mat_Nuggets",
+          "materials": {
+            "Aluminum Nugget": "MatSub_AluminumNugget",
+            "Copper Nugget": "MatSub_CopperNugget",
+            "Iron Nugget": "Mat_Nuggets",
+            "Platinum Nugget": "MatSub_PlatinumNugget",
+            "Silver Nugget": "MatSub_SilverNugget",
+            "Titanium Nugget": "MatSub_TitaniumNugget",
+            "Tungsten Nugget": "MatSub_TungstenNugget",
+            "Zirconium Nugget": "MatSub_ZirconiumNugget",
+            "Elmerium Nugget": "MatSub_ElmeriumNugget"
+          }
+        },
+        "Alloys": {
+          "power": 12,
+          "mats": {
+            "Concrete": 10,
+            "Stainless Plate": 1
+          },
+          "icon": "Mat_Alloys",
+          "materials": {
+            "Alu-K Ingot": "MatSub_AluK",
+            "B-Titanium Ingot": "Mat_Alloys",
+            "Steel Ingot": "MatSub_Steel",
+            "Unbendinium Ingot": "MatSub_Unbendinium"
+          }
+        },
+        "Crystals": {
+          "power": 4,
+          "mats": {
+            "Concrete": 10,
+            "Stainless Plate": 1
+          },
+          "icon": "Mat_Crystals",
+          "materials": {
+            "Emerald": "MatSub_Emerald",
+            "Azurite Stone": "MatSub_AzuriteStone",
+            "Malachite Stone": "MatSub_MalachiteStone",
+            "Hematite": "MatSub_Hematite",
+            "Calcite": "MatSub_Calcite",
+            "Aquamarine": "MatSub_Aquamarine",
+            "Quartz": "MatSub_Quartz",
+            "Silicate": "MatSub_Silicate",
+            "Quartz Powder": "MatSub_QuartzPowder",
+            "Pyrite": "MatSub_Pyrite",
+            "Elmerium Dust": "MatSub_ElmeriumDust"
+          }
+        }
+      }
+    }
+  },
+  {
+    "key": "micro_furnace",
+    "name": "Micro-Furnace",
+    "category": "Crafting",
+    "w": 1,
+    "h": 1,
+    "overlay": true,
+    "power": 5,
+    "icon": "B_SmelterSA",
+    "mats": {
+      "Concrete": 5,
+      "Stainless Plate": 2,
+      "Calcite": 1
+    },
+    "footprint": 1
+  },
+  {
+    "key": "pylon",
+    "name": "Pylon",
+    "category": "Pylon",
+    "w": 1,
+    "h": 1,
+    "overlay": true,
+    "power": 0,
+    "icon": "B_ElectricPillar",
+    "mats": {
+      "Magnetic Coil": 1
+    },
+    "footprint": 0
+  },
+  {
+    "key": "solar_plant",
+    "name": "Solar Plant",
+    "category": "Power",
+    "w": 1,
+    "h": 1,
+    "overlay": false,
+    "power": -10,
+    "icon": "B_SolarPanel",
+    "mats": {
+      "Stainless Plate": 9,
+      "Structural Beam": 1,
+      "Solar Cell": 36
+    },
+    "footprint": 4
+  },
+  {
+    "key": "fuel_power_plant",
+    "name": "Fuel Power Plant",
+    "category": "Power",
+    "w": 1,
+    "h": 1,
+    "overlay": false,
+    "power": -40,
+    "icon": "B_Generator",
+    "mats": {
+      "Motor": 10,
+      "Concrete": 5,
+      "Stainless Plate": 1,
+      "Structural Beam": 5
+    },
+    "footprint": 3
+  },
+  {
+    "key": "battery_array",
+    "name": "Battery Array",
+    "category": "Power",
+    "w": 1,
+    "h": 1,
+    "overlay": false,
+    "power": 0,
+    "icon": "B_Battery",
+    "mats": {
+      "Stainless Plate": 4,
+      "Structural Beam": 4,
+      "Magnetic Coil": 4,
+      "Chemical Battery": 100
+    },
+    "footprint": 1
+  },
+  {
+    "key": "power_transmitter",
+    "name": "Power Transmitter",
+    "category": "Power",
+    "w": 1,
+    "h": 1,
+    "overlay": false,
+    "power": 0,
+    "icon": "B_PowerTransmitter",
+    "mats": {
+      "Concrete": 25,
+      "Stainless Plate": 5,
+      "Structural Beam": 2,
+      "c-Crystal Matrix": 2,
+      "Quantic Graphenoid": 1
+    },
+    "footprint": 5,
+    "config": {
+      "type": "customPower",
+      "default": 0
+    }
+  },
+  {
+    "key": "xenic_farm",
+    "name": "Xenic Farm",
+    "category": "Crafting",
+    "w": 3,
+    "h": 2,
+    "overlay": false,
+    "power": 10,
+    "icon": "B_Farm",
+    "mats": {
+      "Structural Beam": 10,
+      "Stainless Plate": 10,
+      "Concrete": 50,
+      "Pump": 4,
+      "Watertight Pipe": 60
+    },
+    "footprint": 5,
+    "config": {
+      "type": "options",
+      "fields": [
+        {
+          "key": "temperature",
+          "label": "Temp",
+          "default": "Temperate",
+          "options": {
+            "Temperate": 10,
+            "Cold": 40,
+            "Warm": 40,
+            "Hot": 70
+          }
+        },
+        {
+          "key": "lighting",
+          "label": "Light",
+          "default": "Natural Light",
+          "options": {
+            "Natural Light": 0,
+            "Dark": 0,
+            "UV Lights": 20
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "assembler",
+    "name": "Assembler",
+    "category": "Crafting",
+    "w": 1,
+    "h": 1,
+    "overlay": false,
+    "power": 4,
+    "icon": "B_Factory1",
+    "mats": {
+      "Motor": 3,
+      "Concrete": 40,
+      "Stainless Plate": 8,
+      "Structural Beam": 4
+    },
+    "footprint": 3
+  },
+  {
+    "key": "factory",
+    "name": "Factory",
+    "category": "Crafting",
+    "w": 2,
+    "h": 2,
+    "overlay": false,
+    "power": 10,
+    "icon": "B_Factory2",
+    "mats": {
+      "Motor": 10,
+      "Concrete": 200,
+      "Stainless Plate": 40,
+      "Structural Beam": 40,
+      "Microchip": 10,
+      "Hydraulic Actuator": 4
+    },
+    "footprint": 10
+  },
+  {
+    "key": "chemical_factory",
+    "name": "Chemical Factory",
+    "category": "Crafting",
+    "w": 2,
+    "h": 1,
+    "overlay": false,
+    "power": 5,
+    "icon": "B_Chemical",
+    "mats": {
+      "Concrete": 40,
+      "Stainless Plate": 80,
+      "Structural Beam": 8,
+      "Watertight Pipe": 120,
+      "Pump": 5
+    },
+    "footprint": 3
+  },
+  {
+    "key": "crystallizer",
+    "name": "Crystallizer",
+    "category": "Crafting",
+    "w": 1,
+    "h": 1,
+    "overlay": false,
+    "power": 0,
+    "icon": "B_Crystaliser",
+    "mats": {
+      "Concrete": 10,
+      "Stainless Plate": 10,
+      "Structural Beam": 2,
+      "Watertight Pipe": 10
+    },
+    "footprint": 5
+  },
+  {
+    "key": "cistern",
+    "name": "Cistern",
+    "category": "Storage",
+    "w": 1,
+    "h": 1,
+    "overlay": false,
+    "power": 0,
+    "icon": "B_Cistern",
+    "mats": {
+      "Watertight Pipe": 80,
+      "Pump": 10,
+      "Silicone Gel": 80
+    },
+    "footprint": 3
+  },
+  {
+    "key": "mag_plasma_cistern",
+    "name": "Mag-Plasma Cistern",
+    "category": "Storage",
+    "w": 1,
+    "h": 1,
+    "overlay": false,
+    "power": 0,
+    "icon": "B_FTLCistern",
+    "mats": {
+      "Concrete": 20,
+      "Stainless Plate": 4,
+      "Confinement Chamber": 10,
+      "Monomagnetic Sheet": 10
+    },
+    "footprint": 5
+  },
+  {
+    "key": "recycling_plant",
+    "name": "Recycling Plant",
+    "category": "Crafting",
+    "w": 1,
+    "h": 1,
+    "overlay": false,
+    "power": 5,
+    "icon": "B_RecyclingPlant",
+    "mats": {
+      "Structural Beam": 8,
+      "Stainless Plate": 20,
+      "Concrete": 50,
+      "Motor": 5
+    },
+    "footprint": 3
+  },
+  {
+    "key": "bottling_plant",
+    "name": "Bottling Plant",
+    "category": "Crafting",
+    "w": 1,
+    "h": 1,
+    "overlay": false,
+    "power": 1,
+    "icon": "B_BottlingPlant",
+    "mats": {
+      "Pump": 1,
+      "Stainless Plate": 10,
+      "Watertight Pipe": 10,
+      "Strong Metal Sheet": 5,
+      "Concrete": 5
+    },
+    "footprint": 1
+  },
+  {
+    "key": "laboratory",
+    "name": "Laboratory",
+    "category": "Base Building",
+    "w": 1,
+    "h": 1,
+    "overlay": false,
+    "power": 0,
+    "icon": "B_LaboPH",
+    "mats": {
+      "Ciliary Lens": 1,
+      "Stainless Plate": 2,
+      "Motor": 2
+    },
+    "footprint": 1
+  }
+]
