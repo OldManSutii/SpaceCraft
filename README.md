@@ -1,0 +1,51 @@
+# SpaceCraft Tools
+
+A desktop app (Electron + React + TypeScript) consolidating three previously-separate
+browser tools for the game SpaceCraft:
+
+- **Base Planner** — grid-based base-building layout editor
+- **Crafting Calculator** — recipe database + crafting-plan aggregator
+- **Corp Requests** — weekly/repeatable contract tracker across 5 locations
+
+The original standalone HTML tools live under `legacy/` for reference. See
+`docs/TOOLS-HANDOVER.md` for the full background on how these tools work and why
+various design decisions were made.
+
+## Running it
+
+```sh
+npm install
+npm run dev
+```
+
+This starts Electron with hot-reload. On first run it seeds each tool's data file
+under your OS's app-data directory (e.g. `~/.config/spacecraft-tools/spacecraft-data/`
+on Linux) — see `src/main/store.ts`.
+
+## Other commands
+
+```sh
+npm run typecheck   # tsc, no emit
+npm run test         # vitest
+npm run build        # production build to out/
+```
+
+Packaging into a distributable installer (electron-builder) isn't wired up yet —
+`npm run build` produces `out/main`, `out/preload`, `out/renderer` but no installer.
+
+## Notes for whoever picks this up next
+
+- **This was built in a sandboxed session that could not launch real Electron**
+  (GitHub release downloads and the base planner's original icon CDN were both
+  blocked by the environment's egress policy). Everything was verified instead via
+  `npm run typecheck`, `npm run test`, `npm run build`, and a Chromium-based smoke
+  harness that mocks the `window.store` preload API. **Please do a real `npm run dev`
+  pass before trusting this in anger** — that's the one thing that genuinely
+  couldn't be checked here.
+- All building icons for the Base Planner are bundled locally (`src/renderer/src/features/basePlanner/assets/icons/`,
+  decoded from the legacy file's embedded base64 data) — the app works fully offline.
+- The cross-tool hand-off (Base Planner / Corp Requests → Crafting Calculator) is a
+  direct in-memory call (`src/renderer/src/store/appShell.ts`) rather than the old
+  base64-URL-param/popup mechanism.
+- Each tool's state persists to its own JSON file via the main process
+  (`src/main/store.ts`) instead of `localStorage`.
