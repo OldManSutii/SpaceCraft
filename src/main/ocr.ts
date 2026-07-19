@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { gunzipSync } from 'node:zlib'
 import { app } from 'electron'
 import Tesseract from 'tesseract.js'
 
@@ -15,10 +16,37 @@ const ENG_LANG_PATH = join(dirname(nodeRequire.resolve('@tesseract.js-data/eng/p
 
 let workerPromise: ReturnType<typeof createWorker> | null = null
 
+/**
+ * tesseract.js's `is-electron`-based environment detection reports this
+ * process (Electron's main process, which is genuine Node.js) as
+ * `'electron'` rather than `'node'` — and its language-loading code only
+ * special-cases `'node'` for "read langPath as a local filesystem path",
+ * treating anything else (including our real Windows/Mac/Linux absolute
+ * path) as a URL to `fetch()` instead. That surfaces as `TypeError: Only
+ * absolute URLs are supported` the moment recognize() is first called.
+ *
+ * Rather than patching a third-party dependency, this sidesteps the buggy
+ * branch entirely: tesseract.js always checks its own decompressed-data
+ * cache *before* attempting to resolve langPath at all, so pre-seeding
+ * that cache here means the buggy code path is simply never reached.
+ */
+async function ensureCachedTrainedData(cachePath: string): Promise<void> {
+  const cacheFile = join(cachePath, 'eng.traineddata')
+  try {
+    await readFile(cacheFile)
+    return
+  } catch {
+    // not cached yet — fall through and seed it
+  }
+  const gz = await readFile(join(ENG_LANG_PATH, 'eng.traineddata.gz'))
+  await writeFile(cacheFile, gunzipSync(gz))
+}
+
 async function getWorker(): ReturnType<typeof createWorker> {
   if (!workerPromise) {
     const cachePath = join(app.getPath('userData'), 'ocr-cache')
     await mkdir(cachePath, { recursive: true })
+    await ensureCachedTrainedData(cachePath)
     workerPromise = createWorker('eng', OEM.LSTM_ONLY, { langPath: ENG_LANG_PATH, cachePath, gzip: true })
   }
   return workerPromise
