@@ -31,6 +31,16 @@
   height: 100%;
 }
 
+.app-tabbar-author {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 .app-tab {
   font-family: var(--font-mono);
   font-size: 12px;

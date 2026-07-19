@@ -17,7 +17,7 @@ export default function App(): React.JSX.Element {
   return (
     <div className="app-shell">
       <nav className="app-tabbar">
-        <div className="app-tabbar-brand">SpaceCraft Tools</div>
+        <div className="app-tabbar-brand">Space Craft Toolbox</div>
         <div className="app-tabbar-tabs">
           {TABS.map((tab) => (
             <button
@@ -30,6 +30,7 @@ export default function App(): React.JSX.Element {
             </button>
           ))}
         </div>
+        <div className="app-tabbar-author">by OldManSutii</div>
       </nav>
       <main className="app-content">
         <div style={{ display: activeTab === 'base-planner' ? 'contents' : 'none' }}>

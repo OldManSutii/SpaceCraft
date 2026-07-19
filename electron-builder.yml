@@ -1,5 +1,5 @@
 appId: com.spacecraft.tools
-productName: SpaceCraft Tools
+productName: Space Craft Toolbox
 directories:
   buildResources: build
   output: dist
@@ -20,7 +20,7 @@ asarUnpack:
 npmRebuild: false
 
 win:
-  executableName: SpaceCraft Tools
+  executableName: Space Craft Toolbox
   icon: build/icon.ico
 nsis:
   artifactName: ${name}-${version}-setup.${ext}

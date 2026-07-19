@@ -54,7 +54,7 @@ export function PowerBreakdownPanel({ layout }: { layout: LayoutData }): React.J
   const entries = Object.entries(summary.powerByType)
     .filter(([, pw]) => pw !== 0)
     .map(([key, pw]) => [BMAP[key]?.name || key, pw] as [string, number])
-    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]) || a[0].localeCompare(b[0]))
+    .sort((a, b) => (a[1] < 0 ? 0 : 1) - (b[1] < 0 ? 0 : 1) || a[0].localeCompare(b[0]))
 
   return (
     <div className={`power-panel${collapsed ? ' collapsed' : ''}`}>
@@ -100,7 +100,7 @@ export function CountsPanel({ layout }: { layout: LayoutData }): React.JSX.Eleme
   const entries = Object.entries(summary.counts)
     .filter(([, q]) => q > 0)
     .map(([key, q]) => [BMAP[key]?.name || key, q] as [string, number])
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .sort((a, b) => a[0].localeCompare(b[0]))
   const total = entries.reduce((sum, [, q]) => sum + q, 0)
 
   return (
