@@ -24,8 +24,11 @@
     "@fontsource/barlow-condensed": "^5.2.8",
     "@fontsource/inter": "^5.2.8",
     "@fontsource/jetbrains-mono": "^5.2.8",
+    "@tesseract.js-data/eng": "^1.0.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
+    "tesseract.js": "^5.1.1",
+    "tesseract.js-core": "^5.1.1",
     "zustand": "^5.0.14"
   },
   "devDependencies": {

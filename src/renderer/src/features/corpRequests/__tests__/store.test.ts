@@ -10,7 +10,7 @@ import { useCorpRequestsStore } from '../store'
 beforeEach(async () => {
   await useCorpRequestsStore.persist.rehydrate()
   useCorpRequestsStore.setState({
-    state: { deadline: Date.now() + 1000, delivered: {}, active: {}, location: {}, uiCollapsed: {} },
+    state: { deadline: Date.now() + 1000, delivered: {}, active: {}, location: {}, uiCollapsed: {}, customRequests: [] },
     hydrated: true,
     flashMessage: ''
   })
@@ -62,6 +62,85 @@ describe('requestStatus', () => {
 
     useCorpRequestsStore.getState().setDelivered('b', 10)
     expect(useCorpRequestsStore.getState().requestStatus(req)).toBe('full')
+  })
+})
+
+describe('importRequests', () => {
+  const brandNewReq = {
+    id: 'imp-brand-new',
+    title: 'Brand New Request',
+    color: 'var(--teal)',
+    active: true,
+    locations: ['helicon'],
+    items: [{ id: 'imp-brand-new-item', name: 'Some Widget', needed: 42 }]
+  }
+
+  it('adds a genuinely new request, active in the chosen location', () => {
+    const result = useCorpRequestsStore.getState().importRequests([brandNewReq], 'helicon')
+    expect(result.added.map((r) => r.id)).toEqual(['imp-brand-new'])
+    expect(result.merged).toEqual([])
+    expect(result.skipped).toEqual([])
+
+    const s = useCorpRequestsStore.getState()
+    expect(s.state.customRequests.some((r) => r.id === 'imp-brand-new')).toBe(true)
+    expect(s.isActive('imp-brand-new')).toBe(true)
+    expect(s.getLocations('imp-brand-new')).toEqual(['helicon'])
+  })
+
+  it('skips a request that already matches a bundled request already active in that location', () => {
+    // Mirrors the real 'mechbatteries' bundled request exactly (repeatable/level/items) —
+    // signature-matches it regardless of title/id/color, per requestSignature's contract.
+    const draft = {
+      id: 'whatever-id',
+      title: 'Some Other Title For The Same Thing',
+      color: 'red',
+      active: true,
+      locations: ['helicon'],
+      level: 2,
+      rewards: { currency: 14657, tokens: 60, xp: 26 },
+      items: [
+        { id: 'x1', name: 'Flywheel Battery', needed: 50 },
+        { id: 'x2', name: 'Motor', needed: 300 },
+        { id: 'x3', name: 'Concrete', needed: 1000 }
+      ]
+    }
+    const result = useCorpRequestsStore.getState().importRequests([draft], 'helicon')
+    expect(result.added).toEqual([])
+    expect(result.merged).toEqual([])
+    expect(result.skipped.map((r) => r.id)).toEqual(['mechbatteries'])
+    expect(useCorpRequestsStore.getState().state.customRequests).toEqual([])
+  })
+
+  it('merges into an existing request\'s locations instead of creating a duplicate row, when the match is for a new location', () => {
+    const draft = {
+      id: 'whatever-id-2',
+      title: 'Mechanical Batteries But Elsewhere',
+      color: 'red',
+      active: true,
+      locations: ['nemea'],
+      level: 2,
+      rewards: { currency: 14657, tokens: 60, xp: 26 },
+      items: [
+        { id: 'y1', name: 'Flywheel Battery', needed: 50 },
+        { id: 'y2', name: 'Motor', needed: 300 },
+        { id: 'y3', name: 'Concrete', needed: 1000 }
+      ]
+    }
+    const result = useCorpRequestsStore.getState().importRequests([draft], 'nemea')
+    expect(result.added).toEqual([])
+    expect(result.merged).toEqual([{ req: expect.objectContaining({ id: 'mechbatteries' }), location: 'nemea' }])
+    expect(result.skipped).toEqual([])
+    expect(useCorpRequestsStore.getState().state.customRequests).toEqual([])
+    expect(useCorpRequestsStore.getState().getLocations('mechbatteries')).toEqual(
+      expect.arrayContaining(['helicon', 'nemea'])
+    )
+  })
+
+  it('recognizes a previously-imported custom request as a duplicate on a later import', () => {
+    useCorpRequestsStore.getState().importRequests([brandNewReq], 'helicon')
+    const secondResult = useCorpRequestsStore.getState().importRequests([{ ...brandNewReq, id: 'a-different-id' }], 'helicon')
+    expect(secondResult.added).toEqual([])
+    expect(secondResult.skipped.map((r) => r.id)).toEqual(['imp-brand-new'])
   })
 })
 

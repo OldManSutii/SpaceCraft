@@ -1,5 +1,5 @@
-import { REQUESTS, LOCATIONS } from '../data'
-import { useCorpRequestsStore } from '../store'
+import { LOCATIONS } from '../data'
+import { useCorpRequestsStore, useAllRequests } from '../store'
 import type { CorpRequestDef } from '../types'
 
 function ManageRow({ req }: { req: CorpRequestDef }): React.JSX.Element {
@@ -8,9 +8,12 @@ function ManageRow({ req }: { req: CorpRequestDef }): React.JSX.Element {
   const toggleActive = useCorpRequestsStore((s) => s.toggleActive)
   const toggleLocation = useCorpRequestsStore((s) => s.toggleLocation)
   const flash = useCorpRequestsStore((s) => s.flash)
+  const isCustomRequest = useCorpRequestsStore((s) => s.isCustomRequest)
+  const removeCustomRequest = useCorpRequestsStore((s) => s.removeCustomRequest)
 
   const active = isActive(req.id)
   const currentLocs = getLocations(req.id)
+  const custom = isCustomRequest(req.id)
 
   return (
     <div className="modal-row">
@@ -21,14 +24,30 @@ function ManageRow({ req }: { req: CorpRequestDef }): React.JSX.Element {
           <span className={`modal-row-status ${active ? 'active' : 'inactive'}`}>
             {active ? 'Active' : 'Inactive'}
           </span>
+          {custom && <span className="modal-row-status imported">Imported</span>}
         </div>
-        <button
-          className={`toggle-btn ${active ? 'to-inactive' : 'to-active'}`}
-          type="button"
-          onClick={() => toggleActive(req.id)}
-        >
-          {active ? 'Deactivate' : 'Activate'}
-        </button>
+        <div className="modal-row-actions">
+          {custom && (
+            <button
+              className="toggle-btn to-inactive"
+              type="button"
+              onClick={() => {
+                if (window.confirm(`Remove the imported request "${req.title}"? This can't be undone.`)) {
+                  removeCustomRequest(req.id)
+                }
+              }}
+            >
+              Remove
+            </button>
+          )}
+          <button
+            className={`toggle-btn ${active ? 'to-inactive' : 'to-active'}`}
+            type="button"
+            onClick={() => toggleActive(req.id)}
+          >
+            {active ? 'Deactivate' : 'Activate'}
+          </button>
+        </div>
       </div>
       <div className="modal-row-locations">
         {LOCATIONS.map((loc) => (
@@ -50,8 +69,9 @@ function ManageRow({ req }: { req: CorpRequestDef }): React.JSX.Element {
 }
 
 export default function ManageModal({ open, onClose }: { open: boolean; onClose: () => void }): React.JSX.Element {
-  const weekly = REQUESTS.filter((r) => !r.repeatable)
-  const repeatable = REQUESTS.filter((r) => r.repeatable)
+  const requests = useAllRequests()
+  const weekly = requests.filter((r) => !r.repeatable)
+  const repeatable = requests.filter((r) => r.repeatable)
 
   return (
     <div

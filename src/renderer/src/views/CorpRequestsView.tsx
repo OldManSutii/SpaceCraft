@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { REQUESTS, LOCATIONS } from '../features/corpRequests/data'
-import { useCorpRequestsStore } from '../features/corpRequests/store'
+import { LOCATIONS } from '../features/corpRequests/data'
+import { useCorpRequestsStore, useAllRequests } from '../features/corpRequests/store'
 import LocationSection from '../features/corpRequests/components/LocationSection'
 import Countdown from '../features/corpRequests/components/Countdown'
 import ManageModal from '../features/corpRequests/components/ManageModal'
+import ImportRequestsModal from '../features/corpRequests/components/ImportRequestsModal'
 import '../features/corpRequests/corpRequests.css'
 
 export default function CorpRequestsView(): React.JSX.Element {
   const hydrated = useCorpRequestsStore((s) => s.hydrated)
+  const requests = useAllRequests()
   const isActive = useCorpRequestsStore((s) => s.isActive)
   const getDelivered = useCorpRequestsStore((s) => s.getDelivered)
   const requestStatus = useCorpRequestsStore((s) => s.requestStatus)
@@ -17,6 +19,7 @@ export default function CorpRequestsView(): React.JSX.Element {
 
   const [searchQuery, setSearchQuery] = useState('')
   const [manageOpen, setManageOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({})
   const toggleUiCollapsed = useCorpRequestsStore((s) => s.toggleUiCollapsed)
   const uiCollapsed = useCorpRequestsStore((s) => s.state.uiCollapsed)
@@ -28,12 +31,12 @@ export default function CorpRequestsView(): React.JSX.Element {
   }, [flashMessage, flash])
 
   const { activeReqCount, itemsDone, itemsTotal, reqsDone } = useMemo(() => {
-    const activeReqs = REQUESTS.filter((r) => isActive(r.id) && !r.repeatable)
+    const activeReqs = requests.filter((r) => isActive(r.id) && !r.repeatable)
     const items = activeReqs.flatMap((r) => r.items)
     const done = items.filter((i) => getDelivered(i.id, i.needed) >= i.needed).length
     const reqsDoneCount = activeReqs.filter((r) => requestStatus(r) === 'full').length
     return { activeReqCount: activeReqs.length, itemsDone: done, itemsTotal: items.length, reqsDone: reqsDoneCount }
-  }, [isActive, getDelivered, requestStatus])
+  }, [requests, isActive, getDelivered, requestStatus])
 
   function jumpToLocation(locationId: string): void {
     if (uiCollapsed[locationId]) toggleUiCollapsed(locationId)
@@ -83,6 +86,9 @@ export default function CorpRequestsView(): React.JSX.Element {
         <button className="manage-btn" type="button" onClick={() => setManageOpen(true)}>
           Manage requests
         </button>
+        <button className="manage-btn" type="button" onClick={() => setImportOpen(true)}>
+          Import from screenshot…
+        </button>
         <button className="reset-btn" type="button" onClick={handleResetWeek}>
           Start new week (reset all progress)
         </button>
@@ -121,6 +127,7 @@ export default function CorpRequestsView(): React.JSX.Element {
       </div>
 
       <ManageModal open={manageOpen} onClose={() => setManageOpen(false)} />
+      <ImportRequestsModal open={importOpen} onClose={() => setImportOpen(false)} />
     </div>
   )
 }

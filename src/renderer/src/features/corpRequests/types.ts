@@ -42,4 +42,7 @@ export interface CorpRequestsState {
   location: Record<string, string[]>
   /** locationId -> collapsed state. */
   uiCollapsed: Record<string, boolean>
+  /** User-imported requests (e.g. via the screenshot-import tool) — kept separate from the
+   *  bundled, hand-curated REQUESTS list in data.ts since that's static source code. */
+  customRequests: CorpRequestDef[]
 }

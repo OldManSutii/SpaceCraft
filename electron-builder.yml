@@ -17,6 +17,13 @@ files:
   - '!README.md'
 asarUnpack:
   - resources/**
+  # OCR (screenshot-import) deps: spawns a worker_threads Worker and reads
+  # large binary assets (wasm core, gzipped trained-data) via plain fs reads
+  # — unpacked rather than relying on asar's fs-read passthrough, since
+  # worker_threads spawning from inside an asar archive is a known rough edge.
+  - node_modules/tesseract.js/**
+  - node_modules/tesseract.js-core/**
+  - node_modules/@tesseract.js-data/**
 npmRebuild: false
 
 win:

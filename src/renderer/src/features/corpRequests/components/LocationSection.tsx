@@ -1,6 +1,5 @@
 import { forwardRef } from 'react'
-import { REQUESTS } from '../data'
-import { useCorpRequestsStore } from '../store'
+import { useCorpRequestsStore, useAllRequests } from '../store'
 import type { LocationDef } from '../types'
 import RequestCard from './RequestCard'
 import RepeatableCard from './RepeatableCard'
@@ -13,15 +12,16 @@ function matchesSearch(title: string, itemNames: string[], query: string): boole
 
 const LocationSection = forwardRef<HTMLDivElement, { location: LocationDef; searchQuery: string }>(
   ({ location, searchQuery }, ref) => {
+    const requests = useAllRequests()
     const isActive = useCorpRequestsStore((s) => s.isActive)
     const getLocations = useCorpRequestsStore((s) => s.getLocations)
     const toggleUiCollapsed = useCorpRequestsStore((s) => s.toggleUiCollapsed)
     const collapsed = useCorpRequestsStore((s) => !!s.state.uiCollapsed[location.id])
 
-    const weeklyRequests = REQUESTS.filter(
+    const weeklyRequests = requests.filter(
       (r) => isActive(r.id) && !r.repeatable && getLocations(r.id).includes(location.id)
     )
-    const repeatableRequests = REQUESTS.filter(
+    const repeatableRequests = requests.filter(
       (r) => isActive(r.id) && r.repeatable && getLocations(r.id).includes(location.id)
     )
 
@@ -43,7 +43,7 @@ const LocationSection = forwardRef<HTMLDivElement, { location: LocationDef; sear
     const anyMatch = weeklyVisible.length > 0 || repeatableVisible.length > 0
     const forceOpen = searching && anyMatch
 
-    const activeCount = REQUESTS.filter((r) => getLocations(r.id).includes(location.id) && isActive(r.id)).length
+    const activeCount = requests.filter((r) => getLocations(r.id).includes(location.id) && isActive(r.id)).length
 
     return (
       <div

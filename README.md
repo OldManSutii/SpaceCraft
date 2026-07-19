@@ -70,3 +70,14 @@ needs a real run to confirm, alongside `npm run dev` above.
   base64-URL-param/popup mechanism.
 - Each tool's state persists to its own JSON file via the main process
   (`src/main/store.ts`) instead of `localStorage`.
+- Corp Requests has an "Import from screenshot" flow (`src/main/ocr.ts`,
+  `src/renderer/src/features/corpRequests/{importParsing.ts,components/ImportRequestsModal.tsx}`)
+  that OCRs screenshots of in-game request cards entirely offline via `tesseract.js`,
+  running in the **main process** (not a renderer Web Worker — avoids both a CDN
+  fetch of the trained-data/wasm core and `file://` fetch/CORS uncertainty in a
+  packaged build) using the locally-bundled `@tesseract.js-data/eng` package as
+  its language data. Parsed cards go through a review step (editable fields,
+  Weekly/Repeatable toggle — the screenshot itself doesn't indicate which) before
+  import; duplicate detection matches on repeatable+level+items only, deliberately
+  ignoring title text, since the game's own UI isn't internally consistent about it
+  (see the comment above `requestSignature` in `importParsing.ts`).
