@@ -146,6 +146,71 @@ describe('computePlanSummary', () => {
   })
 })
 
+describe('handcraft + machine hybrid time', () => {
+  // Mirrors the real bug report: "Big" (machine-only, no hand option — like Large Module Kit in a
+  // Factory) requires "Small" (hand OR machine — like Module Kit in an Assembler) as an ingredient.
+  // The old implementation picked all-hand for Small whenever a hand option existed at all, ignoring
+  // a perfectly idle Assembler sitting there the whole time; it should now split Small's own batches
+  // between hand-crafting and the Assembler to finish that stage sooner, then still add Big's own
+  // (unavoidable, machine-only) stage on top.
+  const HYBRID_ITEMS: ItemsMap = {
+    Big: {
+      category: 'Test · Big',
+      gameTier: 1,
+      value: 100,
+      weight: 1,
+      recipes: [
+        { inputs: { Small: 1 }, output: 1, byproducts: {}, machine: 'Factory', machineTime: '1440s', handTime: null, power: null }
+      ]
+    },
+    Small: {
+      category: 'Test · Small',
+      gameTier: 1,
+      value: 5,
+      weight: 1,
+      recipes: [{ inputs: {}, output: 1, byproducts: {}, machine: 'Assembler', machineTime: '9s', handTime: '1s', power: null }]
+    }
+  }
+
+  function hybridState(overrides: Partial<PlanState> = {}): PlanState {
+    return {
+      flagged: ['Big'],
+      selectedRecipe: {},
+      machineCounts: {},
+      breakdownEnabled: ['Big'],
+      craftOverride: {},
+      stock: {},
+      qty: { Big: 100 },
+      ...overrides
+    }
+  }
+
+  it('uses idle machine capacity for the hand-craftable ingredient instead of hand-crafting all of it', async () => {
+    vi.doMock('../data', () => ({ ITEMS: HYBRID_ITEMS, RAW_INFO: {} }))
+    vi.resetModules()
+    const { computePlanSummary: compute } = await import('../planSummary')
+    const summary = compute(hybridState())
+
+    // Big: 100 batches * 1440s, no hand option, 1 Factory owned -> 144000s, unaffected by this fix.
+    // Small: 100 batches needed (1 per Big); optimal split sends 90 to hand (90s) and 10 to the
+    // Assembler (10 * 9s / 1 machine = 90s), both finishing at 90s — down from 100s doing it all by
+    // hand, which is what the old "hand-craft where possible" logic produced.
+    expect(summary.totalHybridSeconds).toBeCloseTo(144000 + 90)
+    // The pure hand-craft total is unaffected — it's still "what if everything hand-craftable were
+    // done entirely by hand", a different, deliberately machine-count-blind metric.
+    expect(summary.totalHandSeconds).toBeCloseTo(100)
+  })
+
+  it('shortens further as more of the ingredient machine is owned', async () => {
+    vi.doMock('../data', () => ({ ITEMS: HYBRID_ITEMS, RAW_INFO: {} }))
+    vi.resetModules()
+    const { computePlanSummary: compute } = await import('../planSummary')
+    const summary = compute(hybridState({ machineCounts: { Assembler: 3 } }))
+    // 3 Assemblers: balance point at 75 batches by hand (75s) / 25 by machine (25*9s/3 = 75s).
+    expect(summary.totalHybridSeconds).toBeCloseTo(144000 + 75)
+  })
+})
+
 describe('machine bottleneck detection', () => {
   // Widget (breakdown on, qty 10) needs Workshop for itself (10 batches *
   // 10s = 100s) plus Workshop again for its Gear input (20 batches * 5s =

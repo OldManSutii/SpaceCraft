@@ -67,7 +67,7 @@ ITEMS.Part = {
 
 vi.mock('../data', () => ({ ITEMS, RAW_INFO }))
 
-const { buildCraftsRequired, resolveCraftTree, getStock, shouldCraftNode } = await import('../craftLogic')
+const { buildCraftsRequired, resolveCraftTree, getStock, shouldCraftNode, optimalStageSeconds } = await import('../craftLogic')
 const { bestRecipeIndex } = await import('../dataAccess')
 
 function blankCtx() {
@@ -150,6 +150,30 @@ describe('buildCraftsRequired', () => {
     vi.resetModules()
     const { buildCraftsRequired: build } = await import('../craftLogic')
     expect(() => build(blankCtx(), { A: 2 })).not.toThrow()
+  })
+})
+
+describe('optimalStageSeconds', () => {
+  it('splits batches between hand-crafting and one owned machine so both finish together', () => {
+    // 100 batches, 9s/batch by machine, 1s/batch by hand, 1 machine owned: the balance point sends
+    // 90 batches to hand (90s) and 10 to the machine (10 * 9s / 1 machine = 90s) — both finish at 90s,
+    // faster than either "all by hand" (100s) or "all by machine" (900s).
+    expect(optimalStageSeconds(100, 9, 1, 1)).toBeCloseTo(90)
+  })
+
+  it('sends more batches to machine time as owned machine count rises', () => {
+    // Same recipe, 3 machines owned this time: budget scales with machine count, so more batches can
+    // go to machine before it stops paying off — balance point at 75 batches by hand (75s), 25 by
+    // machine (25 * 9s / 3 machines = 75s).
+    expect(optimalStageSeconds(100, 9, 1, 3)).toBeCloseTo(75)
+  })
+
+  it('falls back to plain machine-time/count when there is no hand-craft option at all', () => {
+    expect(optimalStageSeconds(10, 20, null, 2)).toBe(100)
+  })
+
+  it('returns 0 for zero batches', () => {
+    expect(optimalStageSeconds(0, 9, 1, 1)).toBe(0)
   })
 })
 

@@ -295,7 +295,8 @@ export default function PlanSummaryPanel({ onJump }: { onJump: (name: string) =>
           </div>
           <div className="plan-overall plan-overall-time">
             <span className="plan-overall-label">
-              Total crafting time — handcraft + machine <span className="plan-overall-sub">(hand-craft where possible, machine time otherwise)</span>
+              Total crafting time — handcraft + machine{' '}
+              <span className="plan-overall-sub">(splits each step between hand-crafting and idle machine time to finish it sooner)</span>
             </span>
             <span className="plan-overall-value">{formatDuration(summary.totalHybridSeconds)}</span>
           </div>

@@ -1,7 +1,7 @@
 import { ITEMS, RAW_INFO } from './data'
 import { bestRecipeIndex, byCategoryThenName, materialInfo } from './dataAccess'
 import { parseDuration } from './format'
-import { buildCraftsRequired, getMachineCount, getStock, resolveCraftTree, type CraftContext } from './craftLogic'
+import { buildCraftsRequired, getMachineCount, getStock, optimalStageSeconds, resolveCraftTree, type CraftContext } from './craftLogic'
 import type { BreakdownNode, CraftRequiredRow, CraftsRequiredResult, PlanState } from './types'
 
 export interface PlanItemRow {
@@ -145,9 +145,11 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
       totalCraftedWeight += craftedWeight
       totalGainLoss += gainLoss
 
-      machineSeconds[recipe.machine] = (machineSeconds[recipe.machine] || 0) + multCraft * parseDuration(recipe.machineTime)
-      if (recipe.handTime) totalHandSeconds += multCraft * parseDuration(recipe.handTime)
-      totalHybridSeconds += recipe.handTime ? multCraft * parseDuration(recipe.handTime) : multCraft * parseDuration(recipe.machineTime)
+      const machineTimeSeconds = parseDuration(recipe.machineTime)
+      const handTimeSeconds = recipe.handTime ? parseDuration(recipe.handTime) : null
+      machineSeconds[recipe.machine] = (machineSeconds[recipe.machine] || 0) + multCraft * machineTimeSeconds
+      if (handTimeSeconds) totalHandSeconds += multCraft * handTimeSeconds
+      totalHybridSeconds += optimalStageSeconds(multCraft, machineTimeSeconds, handTimeSeconds, getMachineCount(ctx, recipe.machine))
       Object.entries(recipe.byproducts).forEach(([b, amt]) => {
         const producedQty = amt * multCraft
         byproducts[b] = (byproducts[b] || 0) + producedQty

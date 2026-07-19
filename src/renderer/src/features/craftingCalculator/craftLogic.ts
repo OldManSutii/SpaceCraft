@@ -28,6 +28,29 @@ export function getMachineCount(ctx: Pick<CraftContext, 'machineCounts'>, machin
 }
 
 /**
+ * The fastest one stage (one recipe's batches) can finish when both a hand-craft option and machine
+ * time are available: splits the batches between hand-crafting (done one at a time, serially) and the
+ * owned machines of that recipe's type (running in parallel, `machineCount` at once) so the two
+ * finish at the same moment, rather than doing every batch by hand and leaving the machine idle for
+ * the whole stage. `batches * machineTimeSeconds / (handTimeSeconds * machineCount + machineTimeSeconds)`
+ * is the number of batches sent to hand-crafting at that balance point; multiplying back by
+ * handTimeSeconds gives the (equal) time each side takes. This value always lands strictly between
+ * "every batch by hand" and "every batch by machine" — the two extremes this same formula reduces to
+ * when handTimeSeconds is 0 or machineTimeSeconds is 0.
+ */
+export function optimalStageSeconds(
+  batches: number,
+  machineTimeSeconds: number,
+  handTimeSeconds: number | null,
+  machineCount: number
+): number {
+  if (batches <= 0) return 0
+  if (handTimeSeconds === null) return (batches * machineTimeSeconds) / machineCount
+  const handBatches = (batches * machineTimeSeconds) / (handTimeSeconds * machineCount + machineTimeSeconds)
+  return handBatches * handTimeSeconds
+}
+
+/**
  * Recursively builds the illustrative "full breakdown" tree structure — this
  * is purely structural/visual (what depends on what, and roughly how much,
  * per branch) and is NOT the source of truth for any totals, because the
@@ -152,9 +175,11 @@ export function buildCraftsRequired(ctx: CraftContext, combinedDemand: Record<st
 
     craftsRequired.push({ name, needed, have, toCraft, batches, excess, recipe })
 
-    machineSeconds[recipe.machine] = (machineSeconds[recipe.machine] || 0) + batches * parseDuration(recipe.machineTime)
-    if (recipe.handTime) totalHandSeconds += batches * parseDuration(recipe.handTime)
-    totalHybridSeconds += recipe.handTime ? batches * parseDuration(recipe.handTime) : batches * parseDuration(recipe.machineTime)
+    const machineTimeSeconds = parseDuration(recipe.machineTime)
+    const handTimeSeconds = recipe.handTime ? parseDuration(recipe.handTime) : null
+    machineSeconds[recipe.machine] = (machineSeconds[recipe.machine] || 0) + batches * machineTimeSeconds
+    if (handTimeSeconds) totalHandSeconds += batches * handTimeSeconds
+    totalHybridSeconds += optimalStageSeconds(batches, machineTimeSeconds, handTimeSeconds, getMachineCount(ctx, recipe.machine))
     Object.entries(recipe.byproducts).forEach(([b, amt]) => {
       const producedQty = amt * batches
       byproducts[b] = (byproducts[b] || 0) + producedQty
