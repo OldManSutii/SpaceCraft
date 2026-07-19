@@ -28,7 +28,7 @@ export function SummaryPanel({ layout }: { layout: LayoutData }): React.JSX.Elem
 }
 
 export function MaterialsPanel({ layout }: { layout: LayoutData }): React.JSX.Element {
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(true)
   const summary = useMemo(() => computeSummary(layout), [layout])
   const matEntries = Object.entries(summary.materials).sort((a, b) => b[1] - a[1])
 
