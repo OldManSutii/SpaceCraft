@@ -28,7 +28,17 @@ interface BasePlannerStore {
   clearLayout: () => void
   importLayoutData: (data: LayoutData) => void
 
-  placeBuilding: (key: string, col: number, row: number, w: number, h: number, rot: boolean, variant?: string, material?: string) => void
+  placeBuilding: (
+    key: string,
+    col: number,
+    row: number,
+    w: number,
+    h: number,
+    rot: boolean,
+    variant?: string,
+    material?: string,
+    optionsChoice?: Record<string, string>
+  ) => void
   moveBuilding: (id: number, col: number, row: number) => boolean
   deleteBuilding: (id: number) => void
   deleteBuildings: (ids: number[]) => void
@@ -111,7 +121,7 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
 
       importLayoutData: (data) => updateActiveData(set, get, () => data),
 
-      placeBuilding: (key, col, row, w, h, rot, variant, material) => {
+      placeBuilding: (key, col, row, w, h, rot, variant, material, optionsChoice) => {
         const def = BMAP[key]
         if (!def) return
         const layout = get().activeLayout()
@@ -121,7 +131,7 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
         if (def.config) {
           if (def.config.type === 'options') {
             placedObj.settings = {}
-            for (const f of def.config.fields) placedObj.settings[f.key] = f.default
+            for (const f of def.config.fields) placedObj.settings[f.key] = optionsChoice?.[f.key] || f.default
           } else if (def.config.type === 'customPower') {
             placedObj.customPower = def.config.default || 0
           } else if (def.config.type === 'variant') {

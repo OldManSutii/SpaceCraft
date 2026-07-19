@@ -381,24 +381,24 @@
       "type": "options",
       "fields": [
         {
-          "key": "temperature",
-          "label": "Temp",
-          "default": "Temperate",
+          "key": "lighting",
+          "label": "Lighting",
+          "default": "None",
           "options": {
-            "Temperate": 10,
-            "Cold": 40,
-            "Warm": 40,
-            "Hot": 70
+            "None": 0,
+            "Dark": 0,
+            "UV": 20
           }
         },
         {
-          "key": "lighting",
-          "label": "Light",
-          "default": "Natural Light",
+          "key": "temperature",
+          "label": "Temperature",
+          "default": "Temperate",
           "options": {
-            "Natural Light": 0,
-            "Dark": 0,
-            "UV Lights": 20
+            "Temperate": 0,
+            "Cold": 30,
+            "Warm": 30,
+            "Hot": 60
           }
         }
       ]

@@ -17,16 +17,20 @@ export default function Palette({
   armedKey,
   armedVariantChoice,
   armedMaterialChoice,
+  armedOptionsChoice,
   onArm,
   onSetVariant,
-  onSetMaterial
+  onSetMaterial,
+  onSetOption
 }: {
   armedKey: string | null
   armedVariantChoice: Record<string, string>
   armedMaterialChoice: Record<string, string>
+  armedOptionsChoice: Record<string, Record<string, string>>
   onArm: (key: string) => void
   onSetVariant: (key: string, value: string) => void
   onSetMaterial: (key: string, value: string) => void
+  onSetOption: (key: string, fieldKey: string, value: string) => void
 }): React.JSX.Element {
   return (
     <div id="palette" className="palette">
@@ -89,6 +93,23 @@ export default function Palette({
                       )}
                     </>
                   )}
+                  {b.config?.type === 'options' &&
+                    b.config.fields.map((f) => (
+                      <select
+                        key={f.key}
+                        className="prep-variant"
+                        title={f.label}
+                        value={armedOptionsChoice[b.key]?.[f.key] || f.default}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => onSetOption(b.key, f.key, e.target.value)}
+                      >
+                        {Object.keys(f.options).map((optKey) => (
+                          <option key={optKey} value={optKey}>
+                            {f.label}: {optKey}
+                          </option>
+                        ))}
+                      </select>
+                    ))}
                 </div>
               )
             })}

@@ -26,6 +26,7 @@ export default function BasePlannerView(): React.JSX.Element {
   const [armedRot, setArmedRot] = useState(false)
   const [armedVariantChoice, setArmedVariantChoice] = useState<Record<string, string>>({})
   const [armedMaterialChoice, setArmedMaterialChoice] = useState<Record<string, string>>({})
+  const [armedOptionsChoice, setArmedOptionsChoice] = useState<Record<string, Record<string, string>>>({})
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [multiSelectIds, setMultiSelectIds] = useState<Set<number>>(new Set())
   const [zoomMode, setZoomMode] = useState<'auto' | 'manual'>('auto')
@@ -84,7 +85,7 @@ export default function BasePlannerView(): React.JSX.Element {
     if (!def) return
     const w = armedRot ? def.h : def.w
     const h = armedRot ? def.w : def.h
-    placeBuilding(armedKey, col, row, w, h, armedRot, armedVariantChoice[armedKey], armedMaterialChoice[armedKey])
+    placeBuilding(armedKey, col, row, w, h, armedRot, armedVariantChoice[armedKey], armedMaterialChoice[armedKey], armedOptionsChoice[armedKey])
   }
 
   function handleRotateSelected(): void {
@@ -151,12 +152,16 @@ export default function BasePlannerView(): React.JSX.Element {
           armedKey={armedKey}
           armedVariantChoice={armedVariantChoice}
           armedMaterialChoice={armedMaterialChoice}
+          armedOptionsChoice={armedOptionsChoice}
           onArm={handleArm}
           onSetVariant={(key, value) => {
             setArmedVariantChoice((c) => ({ ...c, [key]: value }))
             setArmedMaterialChoice((c) => ({ ...c, [key]: '' }))
           }}
           onSetMaterial={(key, value) => setArmedMaterialChoice((c) => ({ ...c, [key]: value }))}
+          onSetOption={(key, fieldKey, value) =>
+            setArmedOptionsChoice((c) => ({ ...c, [key]: { ...c[key], [fieldKey]: value } }))
+          }
         />
 
         <div className={`canvas-wrap${armedKey ? ' armed' : ''}`} ref={canvasWrapRef}>

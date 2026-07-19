@@ -52,7 +52,10 @@ export function instancePower(p: PlacedBuilding, def: BuildingDef): number {
   const config = def.config
   if (!config) return def.power
   if (config.type === 'options') {
-    let total = 0
+    // Each field's option value is an additive delta on top of the
+    // building's own base power draw (e.g. Xenic Farm: 10 base + Lighting +
+    // Temperature) — not a replacement for it.
+    let total = def.power
     for (const f of config.fields) {
       const val = p.settings?.[f.key] || f.default
       total += f.options[val] !== undefined ? f.options[val] : 0

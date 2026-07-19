@@ -51,8 +51,8 @@ const BUILDINGS: BuildingDef[] = [
     config: {
       type: 'options',
       fields: [
-        { key: 'temperature', label: 'Temp', default: 'Temperate', options: { Temperate: 10, Cold: 40, Hot: 70 } },
-        { key: 'lighting', label: 'Light', default: 'Natural Light', options: { 'Natural Light': 0, 'UV Lights': 20 } }
+        { key: 'temperature', label: 'Temp', default: 'Temperate', options: { Temperate: 0, Cold: 30, Hot: 60 } },
+        { key: 'lighting', label: 'Light', default: 'None', options: { None: 0, UV: 20 } }
       ]
     }
   },
@@ -111,7 +111,7 @@ describe('instancePower / instanceMats', () => {
     expect(instancePower(unset, BMAP.transmitter)).toBe(0)
   })
 
-  it('options: sums every field\'s selected option value', () => {
+  it('options: adds every field\'s selected delta on top of the building\'s base power', () => {
     const p: PlacedBuilding = {
       id: 1,
       key: 'farm',
@@ -120,12 +120,12 @@ describe('instancePower / instanceMats', () => {
       w: 3,
       h: 2,
       rot: false,
-      settings: { temperature: 'Hot', lighting: 'UV Lights' }
+      settings: { temperature: 'Hot', lighting: 'UV' }
     }
-    expect(instancePower(p, BMAP.farm)).toBe(90) // 70 + 20
+    expect(instancePower(p, BMAP.farm)).toBe(90) // base(10) + Hot(60) + UV(20)
 
     const defaults: PlacedBuilding = { id: 2, key: 'farm', col: 0, row: 0, w: 3, h: 2, rot: false }
-    expect(instancePower(defaults, BMAP.farm)).toBe(10) // Temperate(10) + Natural Light(0)
+    expect(instancePower(defaults, BMAP.farm)).toBe(10) // base(10) + Temperate(0) + None(0)
   })
 })
 
