@@ -55,6 +55,10 @@ interface MatchInfo {
   isExact: boolean
 }
 
+/** Sentinel for the "Compare against" dropdown's explicit "— none —" option — distinct from an
+ *  untouched draft.compareId ('') so picking it can't be confused with "no choice made yet". */
+const NONE_COMPARE = '__none__'
+
 let draftKeyCounter = 0
 function nextKey(prefix: string): string {
   draftKeyCounter += 1
@@ -297,7 +301,12 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
         <div className="modal-list import-draft-list">
           {drafts.map((draft) => {
             const info = matchInfoFor(draft)
-            const compareTarget = draft.compareId ? allRequests().find((r) => r.id === draft.compareId) : info.match
+            // draft.compareId: '' means "untouched, use the auto-detected match if any" — once the
+            // user explicitly picks anything from the dropdown, including "— none —" (represented
+            // by the NONE_COMPARE sentinel, distinct from ''), that choice sticks regardless of
+            // what auto-detection finds.
+            const effectiveCompareId = draft.compareId || (info.match ? info.match.id : NONE_COMPARE)
+            const compareTarget = effectiveCompareId === NONE_COMPARE ? undefined : allRequests().find((r) => r.id === effectiveCompareId)
             const compareIsAuto = !draft.compareId && !!info.match
             return (
               <div key={draft.key} className={`import-draft-row status-${info.kind}`}>
@@ -338,11 +347,8 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
                     </div>
                     <label className="import-compare-picker">
                       Compare against
-                      <select
-                        value={draft.compareId || info.match?.id || ''}
-                        onChange={(e) => updateDraft(draft.key, { compareId: e.target.value })}
-                      >
-                        <option value="">— none —</option>
+                      <select value={effectiveCompareId} onChange={(e) => updateDraft(draft.key, { compareId: e.target.value })}>
+                        <option value={NONE_COMPARE}>— none —</option>
                         {allRequests()
                           .slice()
                           .sort((a, b) => a.title.localeCompare(b.title))
