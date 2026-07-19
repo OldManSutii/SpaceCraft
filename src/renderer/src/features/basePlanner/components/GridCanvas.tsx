@@ -149,7 +149,11 @@ export default function GridCanvas({
       id="grid"
       ref={gridRef}
       className={armedKey ? 'armed-hover' : ''}
-      style={{ width: layout.cols * layout.cell, height: layout.rows * layout.cell }}
+      style={{
+        width: layout.cols * layout.cell,
+        height: layout.rows * layout.cell,
+        backgroundSize: `${layout.cell}px ${layout.cell}px`
+      }}
       onMouseMove={handleGridMouseMove}
       onMouseLeave={() => {
         if (!dragRef.current) setGhost(null)

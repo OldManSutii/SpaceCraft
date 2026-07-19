@@ -159,7 +159,11 @@ export default function BasePlannerView(): React.JSX.Element {
           onSetMaterial={(key, value) => setArmedMaterialChoice((c) => ({ ...c, [key]: value }))}
         />
 
-        <div className={`canvas-wrap${armedKey ? ' armed' : ''}`} ref={canvasWrapRef} style={{ backgroundSize: `${layout.cell * currentZoom}px ${layout.cell * currentZoom}px` }}>
+        <div className={`canvas-wrap${armedKey ? ' armed' : ''}`} ref={canvasWrapRef}>
+          {/* Sized to the natural grid dimensions scaled by zoom, and centered via
+              margin:auto in the flex canvas-wrap (see CSS) — margin:auto rather than
+              justify-content/align-items on the parent, since the latter has a known
+              Chromium bug that clips scrollable overflow when zoomed in past "fit". */}
           <div className="grid-scaler" style={{ width: layout.cols * layout.cell * currentZoom, height: layout.rows * layout.cell * currentZoom }}>
             <div style={{ transform: `scale(${currentZoom})`, transformOrigin: 'top left' }}>
               <GridCanvas
@@ -191,11 +195,14 @@ export default function BasePlannerView(): React.JSX.Element {
                 gridRef={gridRef}
               />
             </div>
+            {/* These are children of grid-scaler (not the transform-scaled inner div, so
+                their own text/controls don't get scaled) so their col/row*cell*zoom-based
+                positioning stays correct regardless of how grid-scaler is centered above. */}
+            {selectedId !== null && (
+              <FloatToolbar layout={layout} selectedId={selectedId} zoom={currentZoom} onRotate={handleRotateSelected} onDelete={handleDeleteSelected} />
+            )}
+            <BulkToolbar layout={layout} multiSelectIds={multiSelectIds} onClear={() => setMultiSelectIds(new Set())} />
           </div>
-          {selectedId !== null && (
-            <FloatToolbar layout={layout} selectedId={selectedId} zoom={currentZoom} onRotate={handleRotateSelected} onDelete={handleDeleteSelected} />
-          )}
-          <BulkToolbar layout={layout} multiSelectIds={multiSelectIds} onClear={() => setMultiSelectIds(new Set())} />
         </div>
 
         <div className="bp-side">

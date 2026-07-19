@@ -250,9 +250,9 @@
 /* ---- canvas ---- */
 .base-planner-view .canvas-wrap {
   position: relative;
+  display: flex;
   overflow: auto;
   background-color: var(--panel);
-  background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
   border: 1px solid var(--border);
   border-radius: 10px;
 }
@@ -261,9 +261,21 @@
 }
 .base-planner-view .grid-scaler {
   position: relative;
+  flex-shrink: 0;
+  /* Centers the grid within canvas-wrap when it's smaller than the available
+     space (the common case — "Fit" zoom sizes it to fit exactly, so on a wide
+     window there's room left over on the sides). margin:auto in a flex
+     container centers gracefully AND still scrolls correctly to every edge if
+     the grid is ever bigger than the viewport (e.g. zoomed in past "fit") —
+     unlike justify-content/align-items on the parent, which has a long-
+     standing Chromium bug that clips the "before" side of scrollable overflow
+     when centering flex items. */
+  margin: auto;
 }
 .base-planner-view #grid {
   position: relative;
+  background-color: var(--panel-alt);
+  background-image: linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
 }
 .base-planner-view .bld {
   position: absolute;
