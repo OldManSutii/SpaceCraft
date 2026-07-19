@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useCraftingPlansStore } from '../store'
 import PromptDialog from '../../../components/PromptDialog'
 
-type PromptAction = 'create' | 'saveAs' | 'rename'
+type PromptAction = 'create' | 'duplicate' | 'rename'
 
 export default function PlanSelectorBar(): React.JSX.Element {
   const registry = useCraftingPlansStore((s) => s.registry)
@@ -18,7 +18,7 @@ export default function PlanSelectorBar(): React.JSX.Element {
 
   function handlePromptSubmit(name: string): void {
     if (promptAction === 'create') createPlan(name)
-    else if (promptAction === 'saveAs') saveCurrentPlanAs(name)
+    else if (promptAction === 'duplicate') saveCurrentPlanAs(name)
     else if (promptAction === 'rename') renamePlan(name)
     setPromptAction(null)
   }
@@ -55,8 +55,8 @@ export default function PlanSelectorBar(): React.JSX.Element {
       <button type="button" className="btn" onClick={() => setPromptAction('create')}>
         + New
       </button>
-      <button type="button" className="btn" onClick={() => setPromptAction('saveAs')}>
-        Save as…
+      <button type="button" className="btn" onClick={() => setPromptAction('duplicate')}>
+        Duplicate
       </button>
       <button type="button" className="btn" onClick={() => setPromptAction('rename')}>
         Rename
@@ -77,10 +77,10 @@ export default function PlanSelectorBar(): React.JSX.Element {
           onCancel={() => setPromptAction(null)}
         />
       )}
-      {promptAction === 'saveAs' && (
+      {promptAction === 'duplicate' && (
         <PromptDialog
-          title="Save as new plan"
-          confirmLabel="Save"
+          title="Duplicate crafting plan"
+          confirmLabel="Duplicate"
           defaultValue={activePlan.name + ' (copy)'}
           onSubmit={handlePromptSubmit}
           onCancel={() => setPromptAction(null)}
