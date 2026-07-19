@@ -355,7 +355,8 @@
 }
 .base-planner-view .summary-panel,
 .base-planner-view .counts-panel,
-.base-planner-view .power-panel {
+.base-planner-view .power-panel,
+.base-planner-view .materials-panel {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -371,6 +372,9 @@
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 1px;
+}
+.base-planner-view .panel-toggle--static {
+  cursor: default;
 }
 .base-planner-view .panel-toggle-main {
   display: flex;
@@ -400,14 +404,6 @@
 }
 .base-planner-view .panel-body {
   padding: 0 12px 12px;
-}
-.base-planner-view .panel-body h4 {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin: 12px 0 4px;
 }
 .base-planner-view .row {
   display: flex;

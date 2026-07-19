@@ -6,7 +6,7 @@ import FloatToolbar from '../features/basePlanner/components/FloatToolbar'
 import BulkToolbar from '../features/basePlanner/components/BulkToolbar'
 import LayoutBar from '../features/basePlanner/components/LayoutBar'
 import GridControls from '../features/basePlanner/components/GridControls'
-import { SummaryPanel, CountsPanel, PowerBreakdownPanel } from '../features/basePlanner/components/SidePanels'
+import { SummaryPanel, MaterialsPanel, CountsPanel, PowerBreakdownPanel } from '../features/basePlanner/components/SidePanels'
 import { BMAP } from '../features/basePlanner/data'
 import '../features/basePlanner/basePlanner.css'
 
@@ -212,6 +212,7 @@ export default function BasePlannerView(): React.JSX.Element {
 
         <div className="bp-side">
           <SummaryPanel layout={layout} />
+          <MaterialsPanel layout={layout} />
           <PowerBreakdownPanel layout={layout} />
           <CountsPanel layout={layout} />
         </div>

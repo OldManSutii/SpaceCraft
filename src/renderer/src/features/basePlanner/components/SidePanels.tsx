@@ -4,15 +4,12 @@ import { computeSummary } from '../layoutLogic'
 import type { LayoutData } from '../types'
 
 export function SummaryPanel({ layout }: { layout: LayoutData }): React.JSX.Element {
-  const [collapsed, setCollapsed] = useState(false)
   const summary = useMemo(() => computeSummary(layout), [layout])
-  const matEntries = Object.entries(summary.materials).sort((a, b) => b[1] - a[1])
 
   return (
-    <div className={`summary-panel${collapsed ? ' collapsed' : ''}`}>
-      <div className="panel-toggle" onClick={() => setCollapsed((c) => !c)}>
+    <div className="summary-panel">
+      <div className="panel-toggle panel-toggle--static">
         <div className="panel-toggle-main">
-          <span className="chevron">{collapsed ? '▸' : '▾'}</span>
           <span>Summary</span>
         </div>
         <div className="panel-toggle-stats">
@@ -26,9 +23,25 @@ export function SummaryPanel({ layout }: { layout: LayoutData }): React.JSX.Elem
           </span>
         </div>
       </div>
+    </div>
+  )
+}
+
+export function MaterialsPanel({ layout }: { layout: LayoutData }): React.JSX.Element {
+  const [collapsed, setCollapsed] = useState(false)
+  const summary = useMemo(() => computeSummary(layout), [layout])
+  const matEntries = Object.entries(summary.materials).sort((a, b) => b[1] - a[1])
+
+  return (
+    <div className={`materials-panel${collapsed ? ' collapsed' : ''}`}>
+      <div className="panel-toggle" onClick={() => setCollapsed((c) => !c)}>
+        <div className="panel-toggle-main">
+          <span className="chevron">{collapsed ? '▸' : '▾'}</span>
+          <span>Materials required</span>
+        </div>
+      </div>
       {!collapsed && (
         <div className="panel-body">
-          <h4>Materials required</h4>
           {matEntries.length === 0 ? (
             <div className="row">
               <span>—</span>
