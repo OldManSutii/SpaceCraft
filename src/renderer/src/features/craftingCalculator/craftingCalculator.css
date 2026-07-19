@@ -122,16 +122,6 @@
 .crafting-calculator-view .plan-mats-table .plan-row {
   grid-template-columns: 2fr repeat(3, minmax(70px, 1fr));
 }
-.crafting-calculator-view .plan-mats-table .plan-cell.name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.crafting-calculator-view .plan-mats-table .mat-dot-slot {
-  width: 7px;
-  height: 7px;
-  flex-shrink: 0;
-}
 .crafting-calculator-view .plan-machines-table .plan-row {
   grid-template-columns: 2fr repeat(3, minmax(80px, 1fr));
 }
