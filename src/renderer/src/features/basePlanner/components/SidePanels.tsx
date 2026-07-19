@@ -17,29 +17,17 @@ export function SummaryPanel({ layout }: { layout: LayoutData }): React.JSX.Elem
         </div>
         <div className="panel-toggle-stats">
           <span className={summary.powerUsed <= summary.powerAvail ? 'pos' : 'neg'}>
-            Power {summary.powerUsed}/{summary.powerAvail}
+            Power {summary.powerUsed}/{summary.powerAvail} ({summary.netPower >= 0 ? '+' : ''}
+            {summary.netPower})
           </span>
           <span className={summary.fpUsed <= summary.fpAvail ? 'pos' : 'neg'}>
-            Footprint {summary.fpUsed}/{summary.fpAvail}
+            Footprint {summary.fpUsed}/{summary.fpAvail} ({summary.netFootprint >= 0 ? '+' : ''}
+            {summary.netFootprint})
           </span>
         </div>
       </div>
       {!collapsed && (
         <div className="panel-body">
-          <div className="row">
-            <span>Net power balance</span>
-            <span>
-              {summary.netPower >= 0 ? '+' : ''}
-              {summary.netPower}
-            </span>
-          </div>
-          <div className="row">
-            <span>Net footprint balance</span>
-            <span>
-              {summary.netFootprint >= 0 ? '+' : ''}
-              {summary.netFootprint}
-            </span>
-          </div>
           <h4>Materials required</h4>
           {matEntries.length === 0 ? (
             <div className="row">
@@ -72,8 +60,10 @@ export function CountsPanel({ layout }: { layout: LayoutData }): React.JSX.Eleme
   return (
     <div className={`counts-panel${collapsed ? ' collapsed' : ''}`}>
       <div className="panel-toggle" onClick={() => setCollapsed((c) => !c)}>
-        <span className="chevron">{collapsed ? '▸' : '▾'}</span>
-        <span>Building counts</span>
+        <div className="panel-toggle-main">
+          <span className="chevron">{collapsed ? '▸' : '▾'}</span>
+          <span>Building counts</span>
+        </div>
       </div>
       {!collapsed && (
         <div className="panel-body">

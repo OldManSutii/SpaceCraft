@@ -382,7 +382,8 @@
 }
 .base-planner-view .panel-toggle-stats {
   display: flex;
-  gap: 14px;
+  flex-direction: column;
+  gap: 3px;
   padding-left: 18px;
 }
 .base-planner-view .panel-toggle-stats .pos,
