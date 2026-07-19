@@ -1,4 +1,4 @@
-# SpaceCraft Tools
+# Space Craft Toolbox
 
 A desktop app (Electron + React + TypeScript) consolidating three previously-separate
 browser tools for the game SpaceCraft:
@@ -19,7 +19,7 @@ npm run dev
 ```
 
 This starts Electron with hot-reload. On first run it seeds each tool's data file
-under your OS's app-data directory (e.g. `~/.config/spacecraft-tools/spacecraft-data/`
+under your OS's app-data directory (e.g. `~/.config/space-craft-toolbox/spacecraft-data/`
 on Linux) — see `src/main/store.ts`.
 
 ## Other commands

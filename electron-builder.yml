@@ -1,4 +1,4 @@
-appId: com.spacecraft.tools
+appId: com.spacecraft.toolbox
 productName: Space Craft Toolbox
 directories:
   buildResources: build

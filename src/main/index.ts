@@ -44,7 +44,7 @@ async function createWindow(): Promise<void> {
 }
 
 app.whenReady().then(() => {
-  electronApp.setAppUserModelId('com.spacecraft.tools')
+  electronApp.setAppUserModelId('com.spacecraft.toolbox')
 
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
