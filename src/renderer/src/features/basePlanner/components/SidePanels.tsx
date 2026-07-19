@@ -48,6 +48,52 @@ export function SummaryPanel({ layout }: { layout: LayoutData }): React.JSX.Elem
   )
 }
 
+export function PowerBreakdownPanel({ layout }: { layout: LayoutData }): React.JSX.Element {
+  const [collapsed, setCollapsed] = useState(true)
+  const summary = useMemo(() => computeSummary(layout), [layout])
+  const entries = Object.entries(summary.powerByType)
+    .filter(([, pw]) => pw !== 0)
+    .map(([key, pw]) => [BMAP[key]?.name || key, pw] as [string, number])
+    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]) || a[0].localeCompare(b[0]))
+
+  return (
+    <div className={`power-panel${collapsed ? ' collapsed' : ''}`}>
+      <div className="panel-toggle" onClick={() => setCollapsed((c) => !c)}>
+        <div className="panel-toggle-main">
+          <span className="chevron">{collapsed ? '▸' : '▾'}</span>
+          <span>Power breakdown</span>
+        </div>
+      </div>
+      {!collapsed && (
+        <div className="panel-body">
+          {entries.length === 0 ? (
+            <div className="row">
+              <span>—</span>
+              <span>place buildings to see power usage</span>
+            </div>
+          ) : (
+            <>
+              {entries.map(([name, pw]) => (
+                <div className="row" key={name}>
+                  <span>{name}</span>
+                  <span className={pw < 0 ? 'gen' : 'use'}>{pw < 0 ? `+${-pw}` : `-${pw}`}</span>
+                </div>
+              ))}
+              <div className="row total">
+                <span>Net power</span>
+                <span className={summary.netPower >= 0 ? 'gen' : 'use'}>
+                  {summary.netPower >= 0 ? '+' : ''}
+                  {summary.netPower}
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function CountsPanel({ layout }: { layout: LayoutData }): React.JSX.Element {
   const [collapsed, setCollapsed] = useState(true)
   const summary = useMemo(() => computeSummary(layout), [layout])

@@ -123,6 +123,7 @@ export interface SummaryTotals {
   fpAvail: number
   materials: Record<string, number>
   counts: Record<string, number>
+  powerByType: Record<string, number>
 }
 
 export function computeSummary(layout: LayoutData): SummaryTotals {
@@ -134,6 +135,7 @@ export function computeSummary(layout: LayoutData): SummaryTotals {
   let fpAvail = 0
   const materials: Record<string, number> = {}
   const counts: Record<string, number> = {}
+  const powerByType: Record<string, number> = {}
 
   function tally(def: BuildingDef, qty: number, powerOverride?: number): void {
     const pw = powerOverride !== undefined ? powerOverride : def.power
@@ -143,6 +145,7 @@ export function computeSummary(layout: LayoutData): SummaryTotals {
     else if (pw < 0) powerAvail += -pw * qty
     if (def.footprint > 0) fpUsed += def.footprint * qty
     else if (def.footprint < 0) fpAvail += -def.footprint * qty
+    powerByType[def.key] = (powerByType[def.key] || 0) + pw * qty
   }
 
   for (const p of layout.placed) {
@@ -161,5 +164,5 @@ export function computeSummary(layout: LayoutData): SummaryTotals {
     counts[key] = (counts[key] || 0) + qty
   }
 
-  return { netPower: -totalPower, powerUsed, powerAvail, netFootprint: -totalFootprint, fpUsed, fpAvail, materials, counts }
+  return { netPower: -totalPower, powerUsed, powerAvail, netFootprint: -totalFootprint, fpUsed, fpAvail, materials, counts, powerByType }
 }

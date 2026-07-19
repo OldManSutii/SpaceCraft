@@ -354,7 +354,8 @@
   overflow-y: auto;
 }
 .base-planner-view .summary-panel,
-.base-planner-view .counts-panel {
+.base-planner-view .counts-panel,
+.base-planner-view .power-panel {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -423,6 +424,12 @@
   border-top: 1px solid var(--border);
   margin-top: 4px;
   padding-top: 6px;
+}
+.base-planner-view .row .gen {
+  color: var(--green);
+}
+.base-planner-view .row .use {
+  color: var(--amber);
 }
 
 /* ---- reorder modal ---- */
