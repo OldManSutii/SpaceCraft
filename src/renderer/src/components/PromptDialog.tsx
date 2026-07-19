@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react'
  * Replaces window.prompt(), which Electron doesn't implement — calling it is
  * a silent no-op (returns immediately without ever showing a dialog), which
  * is why buttons wired straight to window.prompt() looked completely dead.
- * window.alert()/window.confirm() are fine and don't need this.
+ * window.alert()/window.confirm() do show a real dialog and don't need
+ * replacing outright — see lib/nativeDialogs.ts for the focus-loss wrapper
+ * those two still need on Windows.
  */
 export default function PromptDialog({
   title,

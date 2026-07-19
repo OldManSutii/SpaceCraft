@@ -8,6 +8,7 @@ import LayoutBar from '../features/basePlanner/components/LayoutBar'
 import GridControls from '../features/basePlanner/components/GridControls'
 import { SummaryPanel, MaterialsPanel, CountsPanel, PowerBreakdownPanel } from '../features/basePlanner/components/SidePanels'
 import { BMAP } from '../features/basePlanner/data'
+import { alertDialog } from '../lib/nativeDialogs'
 import '../features/basePlanner/basePlanner.css'
 
 export default function BasePlannerView(): React.JSX.Element {
@@ -90,7 +91,7 @@ export default function BasePlannerView(): React.JSX.Element {
 
   function handleRotateSelected(): void {
     if (selectedId === null) return
-    if (!rotateBuilding(selectedId)) window.alert('Not enough clear space to rotate here.')
+    if (!rotateBuilding(selectedId)) alertDialog('Not enough clear space to rotate here.')
   }
 
   function handleDeleteSelected(): void {

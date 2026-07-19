@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useBasePlannerStore } from '../store'
 import { useSendToCraftingPlan } from '../handoff'
 import type { LayoutData } from '../types'
+import { alertDialog, confirmDialog } from '../../../lib/nativeDialogs'
 
 export default function GridControls({
   layout,
@@ -54,7 +55,7 @@ export default function GridControls({
         const parsed = JSON.parse(reader.result as string)
         importLayoutData({ ...layout, ...parsed })
       } catch (err) {
-        window.alert(`Could not read that file: ${(err as Error).message}`)
+        alertDialog(`Could not read that file: ${(err as Error).message}`)
       }
     }
     reader.readAsText(file)
@@ -122,7 +123,7 @@ export default function GridControls({
         type="button"
         className="danger"
         onClick={() => {
-          if (window.confirm('Clear the entire base layout?')) clearLayout()
+          if (confirmDialog('Clear the entire base layout?')) clearLayout()
         }}
       >
         Clear
@@ -134,7 +135,7 @@ export default function GridControls({
         Import
       </button>
       <input ref={fileInputRef} type="file" accept="application/json" hidden onChange={handleImportFile} />
-      <button type="button" className="primary" onClick={sendToCraftingPlan}>
+      <button type="button" className="action" onClick={sendToCraftingPlan}>
         📦 Send to Crafting Plan
       </button>
     </div>

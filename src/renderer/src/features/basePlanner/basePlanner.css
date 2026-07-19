@@ -54,6 +54,16 @@
   color: var(--teal);
   border-color: var(--teal);
 }
+.base-planner-view button.action {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: var(--bg);
+  font-weight: 700;
+}
+.base-planner-view button.action:hover {
+  color: var(--bg);
+  border-color: var(--teal);
+}
 .base-planner-view button.danger:hover {
   color: var(--red-warn);
   border-color: var(--red-warn);

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useCraftingPlansStore } from '../store'
 import PromptDialog from '../../../components/PromptDialog'
+import { confirmDialog } from '../../../lib/nativeDialogs'
 
 type PromptAction = 'create' | 'duplicate' | 'rename'
 
@@ -28,14 +29,14 @@ export default function PlanSelectorBar(): React.JSX.Element {
     const message = isOnlyPlan
       ? `Delete "${activePlan.name}"? It's your only crafting plan — a fresh blank one will be created in its place.`
       : `Delete the crafting plan "${activePlan.name}"? This can't be undone.`
-    if (window.confirm(message)) deletePlan()
+    if (confirmDialog(message)) deletePlan()
   }
 
   function handleClear(): void {
     const s = activePlan.state
     if (s.flagged.length === 0 && Object.keys(s.stock).length === 0 && Object.keys(s.qty).length === 0) return
     if (
-      window.confirm(
+      confirmDialog(
         'Clear the entire crafting plan? This unflags every item and resets quantities, breakdown selections, and stock entries.'
       )
     ) {

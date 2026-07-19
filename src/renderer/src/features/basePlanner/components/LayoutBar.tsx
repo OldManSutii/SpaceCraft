@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useBasePlannerStore } from '../store'
 import PromptDialog from '../../../components/PromptDialog'
+import { alertDialog, confirmDialog } from '../../../lib/nativeDialogs'
 
 function ReorderModal({ onClose }: { onClose: () => void }): React.JSX.Element {
   const layouts = useBasePlannerStore((s) => s.layoutsState.layouts)
@@ -87,11 +88,11 @@ export default function LayoutBar(): React.JSX.Element {
   }
   function handleDelete(): void {
     if (layouts.length <= 1) {
-      window.alert("At least one layout has to stick around — use Clear All instead if you want to empty it out.")
+      alertDialog("At least one layout has to stick around — use Clear All instead if you want to empty it out.")
       return
     }
     if (!current) return
-    if (window.confirm(`Delete layout "${current.name}"? This can't be undone.`)) deleteLayout()
+    if (confirmDialog(`Delete layout "${current.name}"? This can't be undone.`)) deleteLayout()
   }
 
   return (

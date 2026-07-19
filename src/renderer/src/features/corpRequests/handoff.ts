@@ -1,6 +1,7 @@
 import { useAppShell } from '../../store/appShell'
 import type { CorpRequestDef } from './types'
 import { useCorpRequestsStore } from './store'
+import { alertDialog } from '../../lib/nativeDialogs'
 
 /**
  * Hands a request's item list off to the Crafting Calculator as a new plan.
@@ -27,7 +28,7 @@ export function useSendRequestToCraftingPlan(): (req: CorpRequestDef) => void {
     })
 
     if (Object.keys(mats).length === 0) {
-      window.alert(
+      alertDialog(
         req.repeatable
           ? 'This request has no items to craft.'
           : 'Everything on this request has already been delivered — nothing left to craft.'

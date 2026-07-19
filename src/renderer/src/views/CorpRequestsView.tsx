@@ -5,6 +5,7 @@ import LocationSection from '../features/corpRequests/components/LocationSection
 import Countdown from '../features/corpRequests/components/Countdown'
 import ManageModal from '../features/corpRequests/components/ManageModal'
 import ImportRequestsModal from '../features/corpRequests/components/ImportRequestsModal'
+import { confirmDialog } from '../lib/nativeDialogs'
 import '../features/corpRequests/corpRequests.css'
 
 export default function CorpRequestsView(): React.JSX.Element {
@@ -46,7 +47,7 @@ export default function CorpRequestsView(): React.JSX.Element {
   }
 
   async function handleResetWeek(): Promise<void> {
-    if (!window.confirm('Start a new week? This clears all delivered quantities and resets the countdown.')) return
+    if (!confirmDialog('Start a new week? This clears all delivered quantities and resets the countdown.')) return
     resetWeek()
   }
 

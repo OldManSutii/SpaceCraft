@@ -1,6 +1,7 @@
 import { LOCATIONS } from '../data'
 import { useCorpRequestsStore, useAllRequests, useIsActive, useLocationsFor } from '../store'
 import type { CorpRequestDef } from '../types'
+import { confirmDialog } from '../../../lib/nativeDialogs'
 
 function ManageRow({ req }: { req: CorpRequestDef }): React.JSX.Element {
   const toggleActive = useCorpRequestsStore((s) => s.toggleActive)
@@ -29,7 +30,7 @@ function ManageRow({ req }: { req: CorpRequestDef }): React.JSX.Element {
               className="toggle-btn to-inactive"
               type="button"
               onClick={() => {
-                if (window.confirm(`Remove the imported request "${req.title}"? This can't be undone.`)) {
+                if (confirmDialog(`Remove the imported request "${req.title}"? This can't be undone.`)) {
                   removeCustomRequest(req.id)
                 }
               }}

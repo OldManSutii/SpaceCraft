@@ -6,6 +6,7 @@ import CraftedLegend from '../features/craftingCalculator/components/CraftedLege
 import RawMaterialsLegend from '../features/craftingCalculator/components/RawMaterialsLegend'
 import PlanSummaryPanel from '../features/craftingCalculator/components/PlanSummaryPanel'
 import PlanSelectorBar from '../features/craftingCalculator/components/PlanSelectorBar'
+import { alertDialog } from '../lib/nativeDialogs'
 import '../features/craftingCalculator/craftingCalculator.css'
 
 export default function CraftingCalculatorView(): React.JSX.Element {
@@ -28,7 +29,7 @@ export default function CraftingCalculatorView(): React.JSX.Element {
     if (!pending) return
     const { skipped } = importPlanFromMaterials(pending.name, pending.materials)
     if (skipped.length) {
-      window.alert(
+      alertDialog(
         `Plan imported as "${pending.name}", but ${skipped.length} item(s) had no matching recipe-database entry and were skipped:\n${skipped.join(', ')}`
       )
     }
