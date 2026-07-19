@@ -175,7 +175,6 @@ export default function PlanSummaryPanel({ onJump }: { onJump: (name: string) =>
       <div className="plan-mats-table">
         {summary.materialRows.length > 0 && (
           <div className="plan-row plan-header-row">
-            <span className="plan-cell dotcell" />
             <span className="plan-cell name" />
             <span className="plan-cell qty">Qty</span>
             <span className="plan-cell val">Value</span>
@@ -187,10 +186,8 @@ export default function PlanSummaryPanel({ onJump }: { onJump: (name: string) =>
         ) : (
           summary.materialRows.map((r) => (
             <div className="plan-row" key={r.name}>
-              <span className="plan-cell dotcell">
-                <MatDot name={r.name} />
-              </span>
               <span className="plan-cell name">
+                <MatDot name={r.name} />
                 <JumpableName name={r.name} onJump={onJump} />
               </span>
               <span className="plan-cell qty">{fmt(r.qty)}×</span>
@@ -201,8 +198,10 @@ export default function PlanSummaryPanel({ onJump }: { onJump: (name: string) =>
         )}
         {summary.materialRows.length > 0 && (
           <div className="plan-row plan-total-row">
-            <span className="plan-cell dotcell" />
-            <span className="plan-cell name">Total</span>
+            <span className="plan-cell name">
+              <span className="mat-dot-slot" />
+              Total
+            </span>
             <span className="plan-cell qty" />
             <span className="plan-cell val">₵{fmt(summary.totalMatValue)}</span>
             <span className="plan-cell wt">{fmt(summary.totalMatWeight)} SU</span>
@@ -215,7 +214,6 @@ export default function PlanSummaryPanel({ onJump }: { onJump: (name: string) =>
           <div className="plan-section-label">Byproducts produced</div>
           <div className="plan-mats-table">
             <div className="plan-row plan-header-row">
-              <span className="plan-cell dotcell" />
               <span className="plan-cell name" />
               <span className="plan-cell qty">Qty</span>
               <span className="plan-cell val">Value</span>
@@ -223,18 +221,20 @@ export default function PlanSummaryPanel({ onJump }: { onJump: (name: string) =>
             </div>
             {summary.byproductRows.map((r) => (
               <div className="plan-row" key={r.name}>
-                <span className="plan-cell dotcell">
+                <span className="plan-cell name">
                   <MatDot name={r.name} />
+                  {r.name}
                 </span>
-                <span className="plan-cell name">{r.name}</span>
                 <span className="plan-cell qty">{fmt(r.qty)}×</span>
                 <span className="plan-cell val">₵{fmt(r.value)}</span>
                 <span className="plan-cell wt">{fmt(r.weight)} SU</span>
               </div>
             ))}
             <div className="plan-row plan-total-row">
-              <span className="plan-cell dotcell" />
-              <span className="plan-cell name">Total</span>
+              <span className="plan-cell name">
+                <span className="mat-dot-slot" />
+                Total
+              </span>
               <span className="plan-cell qty" />
               <span className="plan-cell val">₵{fmt(summary.totalBypValue)}</span>
               <span className="plan-cell wt">{fmt(summary.totalBypWeight)} SU</span>
