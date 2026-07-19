@@ -92,11 +92,17 @@ export default function RequestCard({
                     setDelivered(item.id, val)
                   }}
                 />
+                <button className="btn" type="button" onClick={() => setDelivered(item.id, Math.min(item.needed, delivered + 1))}>
+                  +1
+                </button>
                 <button className="btn" type="button" onClick={() => setDelivered(item.id, Math.min(item.needed, delivered + 10))}>
                   +10
                 </button>
                 <button className="btn" type="button" onClick={() => setDelivered(item.id, Math.min(item.needed, delivered + 100))}>
                   +100
+                </button>
+                <button className="btn" type="button" onClick={() => setDelivered(item.id, Math.min(item.needed, delivered + 1000))}>
+                  +1000
                 </button>
                 <button className="btn" type="button" onClick={() => setDelivered(item.id, item.needed)}>
                   Max

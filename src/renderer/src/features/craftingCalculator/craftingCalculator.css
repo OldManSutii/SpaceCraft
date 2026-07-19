@@ -125,6 +125,22 @@
 .crafting-calculator-view .plan-machines-table .plan-row {
   grid-template-columns: 2fr repeat(3, minmax(80px, 1fr));
 }
+.crafting-calculator-view .plan-machines-table .plan-row.bottleneck {
+  background: rgba(255, 182, 39, 0.07);
+}
+.crafting-calculator-view .bottleneck-tag {
+  display: inline-block;
+  margin-left: 8px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--amber);
+  border: 1px solid var(--amber);
+  border-radius: 10px;
+  padding: 1px 7px;
+  vertical-align: middle;
+}
 
 .crafting-calculator-view .plan-header-row {
   background: var(--panel-alt);

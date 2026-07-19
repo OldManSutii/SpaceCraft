@@ -21,7 +21,7 @@
   font-size: 18px;
   letter-spacing: 1px;
   text-transform: uppercase;
-  color: var(--amber);
+  color: var(--text);
   white-space: nowrap;
 }
 

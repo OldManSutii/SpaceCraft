@@ -254,8 +254,15 @@ export default function PlanSummaryPanel({ onJump }: { onJump: (name: string) =>
               <span className="plan-cell wt">Per machine</span>
             </div>
             {summary.machineRows.map((r) => (
-              <div className="plan-row" key={r.machine}>
-                <span className="plan-cell name">{r.machine}</span>
+              <div className={`plan-row${r.isBottleneck ? ' bottleneck' : ''}`} key={r.machine}>
+                <span className="plan-cell name">
+                  {r.machine}
+                  {r.isBottleneck && (
+                    <span className="bottleneck-tag" title="This machine is currently what's limiting the total crafting time below — raising its Owned count is the only thing that will speed it up.">
+                      ⏱ bottleneck
+                    </span>
+                  )}
+                </span>
                 <span className="plan-cell qty">
                   <input
                     type="number"

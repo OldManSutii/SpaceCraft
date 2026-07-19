@@ -23,6 +23,8 @@ export interface MachineRow {
   count: number
   raw: number
   adjusted: number
+  /** Whether this machine is currently the one gating "Total crafting time — via machine". */
+  isBottleneck: boolean
 }
 
 export interface MaterialRow {
@@ -188,14 +190,23 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
 
   const planRelevantNames = new Set<string>([...planState.flagged, ...Object.keys(flatMaterialDemand), ...craftsResult.allNames])
 
-  const machineRows: MachineRow[] = Object.keys(machineSeconds)
+  const machineRowsRaw = Object.keys(machineSeconds)
     .sort()
     .map((m) => {
       const count = getMachineCount(ctx, m)
       const raw = machineSeconds[m]
       return { machine: m, count, raw, adjusted: raw / count }
     })
-  const bottleneckSeconds = machineRows.length ? Math.max(...machineRows.map((r) => r.adjusted)) : 0
+  const bottleneckSeconds = machineRowsRaw.length ? Math.max(...machineRowsRaw.map((r) => r.adjusted)) : 0
+  // Marks whichever machine(s) are actually gating "Total crafting time — via
+  // machine" — with more than one machine type in a plan, bumping a
+  // non-bottleneck machine's owned count correctly leaves the total
+  // unchanged (it's still waiting on the slower one), which reads as "doesn't
+  // work" unless it's clear which machine is the one that matters.
+  const machineRows: MachineRow[] = machineRowsRaw.map((r) => ({
+    ...r,
+    isBottleneck: bottleneckSeconds > 0 && r.adjusted === bottleneckSeconds
+  }))
 
   const craftsRequiredSorted = craftsResult.craftsRequired.slice().sort((a, b) => byCategoryThenName(a.name, b.name))
 

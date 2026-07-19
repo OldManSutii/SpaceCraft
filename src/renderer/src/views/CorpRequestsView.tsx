@@ -49,7 +49,7 @@ export default function CorpRequestsView(): React.JSX.Element {
     return (
       <div className="corp-requests-view wrap">
         <div className="eyebrow">SPACE CRAFT // LOGISTICS DIVISION</div>
-        <h1>Corp Requisitions</h1>
+        <h1>Corp Requests</h1>
       </div>
     )
   }
@@ -57,9 +57,26 @@ export default function CorpRequestsView(): React.JSX.Element {
   return (
     <div className="corp-requests-view wrap">
       <div className="eyebrow">SPACE CRAFT // LOGISTICS DIVISION</div>
-      <h1>Corp Requisitions</h1>
+      <h1>Corp Requests</h1>
       <div className="subtitle">
         Weekly delivery manifest — {activeReqCount} open contract{activeReqCount === 1 ? '' : 's'}
+      </div>
+
+      <Countdown />
+
+      <div className="summary">
+        <div className="summary-chip">
+          <div className="num">
+            {reqsDone} / {activeReqCount}
+          </div>
+          <div className="lbl">Contracts fulfilled</div>
+        </div>
+        <div className="summary-chip">
+          <div className="num">
+            {itemsDone} / {itemsTotal}
+          </div>
+          <div className="lbl">Line items complete</div>
+        </div>
       </div>
 
       <div className="footer-row">
@@ -88,23 +105,6 @@ export default function CorpRequestsView(): React.JSX.Element {
             {loc.label}
           </button>
         ))}
-      </div>
-
-      <Countdown />
-
-      <div className="summary">
-        <div className="summary-chip">
-          <div className="num">
-            {reqsDone} / {activeReqCount}
-          </div>
-          <div className="lbl">Contracts fulfilled</div>
-        </div>
-        <div className="summary-chip">
-          <div className="num">
-            {itemsDone} / {itemsTotal}
-          </div>
-          <div className="lbl">Line items complete</div>
-        </div>
       </div>
 
       <div>

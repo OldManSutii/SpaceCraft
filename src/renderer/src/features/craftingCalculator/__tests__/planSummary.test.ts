@@ -35,6 +35,23 @@ const ITEMS: ItemsMap = {
         power: null
       }
     ]
+  },
+  Frame: {
+    category: 'Test · Frame',
+    gameTier: 1,
+    value: 20,
+    weight: 5,
+    recipes: [
+      {
+        inputs: { Bolt: 1 },
+        output: 1,
+        byproducts: {},
+        machine: 'Press',
+        machineTime: '500s',
+        handTime: null,
+        power: null
+      }
+    ]
   }
 }
 const RAW_INFO: RawInfoMap = {
@@ -99,5 +116,48 @@ describe('computePlanSummary', () => {
     // fully covered by stock -> toCraft=0 -> no materials needed -> overallGainLoss should be 0
     expect(summary.itemRows[0].toCraft).toBe(0)
     expect(summary.overallGainLoss).toBe(0)
+  })
+})
+
+describe('machine bottleneck detection', () => {
+  // Widget (breakdown on, qty 10) needs Workshop for itself (10 batches *
+  // 10s = 100s) plus Workshop again for its Gear input (20 batches * 5s =
+  // 100s) = 200s Workshop total. Frame (qty 1) needs Press for 500s. Press
+  // is the slower one at count=1, so it should be the marked bottleneck —
+  // mirrors the real "Wire needs Workshop, its Copper Ingot input needs a
+  // Smelter" case that looks broken if you only watch the total after
+  // bumping the machine that ISN'T the one actually gating it.
+  function twoMachineState(overrides: Partial<PlanState> = {}): PlanState {
+    return blankState({
+      flagged: ['Widget', 'Frame'],
+      breakdownEnabled: ['Widget'],
+      qty: { Widget: 10, Frame: 1 },
+      ...overrides
+    })
+  }
+
+  it('marks the slower machine as the bottleneck and sizes the total to it', () => {
+    const summary = computePlanSummary(twoMachineState())
+    const byName = Object.fromEntries(summary.machineRows.map((r) => [r.machine, r]))
+    expect(byName.Workshop).toMatchObject({ adjusted: 200, isBottleneck: false })
+    expect(byName.Press).toMatchObject({ adjusted: 500, isBottleneck: true })
+    expect(summary.bottleneckSeconds).toBe(500)
+  })
+
+  it('raising the non-bottleneck machine count leaves the total unchanged', () => {
+    const summary = computePlanSummary(twoMachineState({ machineCounts: { Workshop: 10 } }))
+    // Workshop's own per-machine time drops, but Press (untouched, still count 1) still gates the total.
+    const byName = Object.fromEntries(summary.machineRows.map((r) => [r.machine, r]))
+    expect(byName.Workshop.adjusted).toBe(20)
+    expect(summary.bottleneckSeconds).toBe(500)
+  })
+
+  it('raising the bottleneck machine count reduces the total and can hand the bottleneck to the other machine', () => {
+    const summary = computePlanSummary(twoMachineState({ machineCounts: { Press: 5 } }))
+    const byName = Object.fromEntries(summary.machineRows.map((r) => [r.machine, r]))
+    expect(byName.Press.adjusted).toBe(100)
+    expect(byName.Workshop).toMatchObject({ adjusted: 200, isBottleneck: true })
+    expect(byName.Press.isBottleneck).toBe(false)
+    expect(summary.bottleneckSeconds).toBe(200)
   })
 })
