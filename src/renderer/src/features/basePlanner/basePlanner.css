@@ -362,8 +362,8 @@
 }
 .base-planner-view .panel-toggle {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 6px;
   padding: 10px 12px;
   cursor: pointer;
   font-family: var(--font-mono);
@@ -371,19 +371,30 @@
   text-transform: uppercase;
   letter-spacing: 1px;
 }
+.base-planner-view .panel-toggle-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .base-planner-view .panel-toggle .chevron {
   color: var(--text-muted);
   width: 10px;
 }
-.base-planner-view .panel-toggle .pos {
-  color: var(--green);
-  margin-left: auto;
-  font-size: 10px;
+.base-planner-view .panel-toggle-stats {
+  display: flex;
+  gap: 14px;
+  padding-left: 18px;
 }
-.base-planner-view .panel-toggle .neg {
-  color: var(--red-warn);
-  margin-left: auto;
+.base-planner-view .panel-toggle-stats .pos,
+.base-planner-view .panel-toggle-stats .neg {
   font-size: 10px;
+  white-space: nowrap;
+}
+.base-planner-view .panel-toggle-stats .pos {
+  color: var(--green);
+}
+.base-planner-view .panel-toggle-stats .neg {
+  color: var(--red-warn);
 }
 .base-planner-view .panel-body {
   padding: 0 12px 12px;

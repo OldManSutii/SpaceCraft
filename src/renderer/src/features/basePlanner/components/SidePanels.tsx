@@ -11,14 +11,18 @@ export function SummaryPanel({ layout }: { layout: LayoutData }): React.JSX.Elem
   return (
     <div className={`summary-panel${collapsed ? ' collapsed' : ''}`}>
       <div className="panel-toggle" onClick={() => setCollapsed((c) => !c)}>
-        <span className="chevron">{collapsed ? '▸' : '▾'}</span>
-        <span>Summary</span>
-        <span className={summary.powerUsed <= summary.powerAvail ? 'pos' : 'neg'}>
-          Power: {summary.powerUsed} / {summary.powerAvail}
-        </span>
-        <span className={summary.fpUsed <= summary.fpAvail ? 'pos' : 'neg'}>
-          Footprint: {summary.fpUsed} / {summary.fpAvail}
-        </span>
+        <div className="panel-toggle-main">
+          <span className="chevron">{collapsed ? '▸' : '▾'}</span>
+          <span>Summary</span>
+        </div>
+        <div className="panel-toggle-stats">
+          <span className={summary.powerUsed <= summary.powerAvail ? 'pos' : 'neg'}>
+            Power {summary.powerUsed}/{summary.powerAvail}
+          </span>
+          <span className={summary.fpUsed <= summary.fpAvail ? 'pos' : 'neg'}>
+            Footprint {summary.fpUsed}/{summary.fpAvail}
+          </span>
+        </div>
       </div>
       {!collapsed && (
         <div className="panel-body">
