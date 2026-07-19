@@ -57,6 +57,28 @@ export default function GridCanvas({
   const dragRef = useRef<DragMove | null>(null)
   const armedDef = armedKey ? BMAP[armedKey] : null
 
+  // The ghost preview is only ever updated by mouse movement while a
+  // building is armed — disarming (Escape, re-clicking the palette item,
+  // placing it, etc.) doesn't itself touch `ghost`, so without this it would
+  // sit there stale until the mouse happened to physically leave the grid.
+  useEffect(() => {
+    if (!armedKey) setGhost(null)
+  }, [armedKey])
+
+  // Escape should also cancel an in-progress drag-to-move, matching the
+  // legacy tool's behavior — the drag-tracking state lives in dragRef here,
+  // not in BasePlannerView, so it needs its own listener rather than relying
+  // on the parent's Escape handler.
+  useEffect(() => {
+    function handleEscape(e: KeyboardEvent): void {
+      if (e.key !== 'Escape' || !dragRef.current) return
+      dragRef.current = null
+      setGhost(null)
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [])
+
   function cellFromEvent(e: { clientX: number; clientY: number }): { col: number; row: number } {
     const grid = gridRef.current
     if (!grid) return { col: 0, row: 0 }

@@ -8,7 +8,8 @@ import { join } from 'node:path'
 const STORE_FILES = {
   basePlanner: 'base-planner.json',
   craftingPlans: 'crafting-plans.json',
-  corpRequests: 'corp-requests.json'
+  corpRequests: 'corp-requests.json',
+  windowState: 'window-state.json'
 } as const
 
 export type StoreName = keyof typeof STORE_FILES

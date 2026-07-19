@@ -2,12 +2,17 @@ import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'node:path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { readStore, writeStore, type StoreName } from './store'
+import { loadWindowBounds, trackWindowBounds } from './windowState'
 import icon from '../../resources/icon.png?asset'
 
-function createWindow(): void {
+async function createWindow(): Promise<void> {
+  const bounds = await loadWindowBounds()
+
   const mainWindow = new BrowserWindow({
-    width: 1400,
-    height: 900,
+    x: bounds.x,
+    y: bounds.y,
+    width: bounds.width,
+    height: bounds.height,
     minWidth: 1000,
     minHeight: 700,
     show: false,
@@ -18,6 +23,9 @@ function createWindow(): void {
       sandbox: false
     }
   })
+
+  if (bounds.isMaximized) mainWindow.maximize()
+  trackWindowBounds(mainWindow)
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
