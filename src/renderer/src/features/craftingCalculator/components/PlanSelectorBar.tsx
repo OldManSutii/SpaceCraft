@@ -1,4 +1,8 @@
+import { useState } from 'react'
 import { useCraftingPlansStore } from '../store'
+import PromptDialog from '../../../components/PromptDialog'
+
+type PromptAction = 'create' | 'saveAs' | 'rename'
 
 export default function PlanSelectorBar(): React.JSX.Element {
   const registry = useCraftingPlansStore((s) => s.registry)
@@ -10,25 +14,13 @@ export default function PlanSelectorBar(): React.JSX.Element {
   const clearPlan = useCraftingPlansStore((s) => s.clearPlan)
   const activePlan = registry.plans[registry.activePlanId]
 
-  function handleCreate(): void {
-    const name = window.prompt('Name for the new crafting plan:', '')
-    if (name === null) return
-    const trimmed = name.trim()
-    if (trimmed) createPlan(trimmed)
-  }
+  const [promptAction, setPromptAction] = useState<PromptAction | null>(null)
 
-  function handleSaveAs(): void {
-    const name = window.prompt('Save the current plan as a new plan named:', activePlan.name + ' (copy)')
-    if (name === null) return
-    const trimmed = name.trim()
-    if (trimmed) saveCurrentPlanAs(trimmed)
-  }
-
-  function handleRename(): void {
-    const name = window.prompt('Rename this crafting plan:', activePlan.name)
-    if (name === null) return
-    const trimmed = name.trim()
-    if (trimmed) renamePlan(trimmed)
+  function handlePromptSubmit(name: string): void {
+    if (promptAction === 'create') createPlan(name)
+    else if (promptAction === 'saveAs') saveCurrentPlanAs(name)
+    else if (promptAction === 'rename') renamePlan(name)
+    setPromptAction(null)
   }
 
   function handleDelete(): void {
@@ -60,13 +52,13 @@ export default function PlanSelectorBar(): React.JSX.Element {
           </option>
         ))}
       </select>
-      <button type="button" className="btn" onClick={handleCreate}>
+      <button type="button" className="btn" onClick={() => setPromptAction('create')}>
         + New
       </button>
-      <button type="button" className="btn" onClick={handleSaveAs}>
+      <button type="button" className="btn" onClick={() => setPromptAction('saveAs')}>
         Save as…
       </button>
-      <button type="button" className="btn" onClick={handleRename}>
+      <button type="button" className="btn" onClick={() => setPromptAction('rename')}>
         Rename
       </button>
       <button type="button" className="btn" onClick={handleDelete}>
@@ -75,6 +67,34 @@ export default function PlanSelectorBar(): React.JSX.Element {
       <button type="button" className="btn" onClick={handleClear}>
         Clear plan
       </button>
+
+      {promptAction === 'create' && (
+        <PromptDialog
+          title="New crafting plan"
+          confirmLabel="Create"
+          defaultValue=""
+          onSubmit={handlePromptSubmit}
+          onCancel={() => setPromptAction(null)}
+        />
+      )}
+      {promptAction === 'saveAs' && (
+        <PromptDialog
+          title="Save as new plan"
+          confirmLabel="Save"
+          defaultValue={activePlan.name + ' (copy)'}
+          onSubmit={handlePromptSubmit}
+          onCancel={() => setPromptAction(null)}
+        />
+      )}
+      {promptAction === 'rename' && (
+        <PromptDialog
+          title="Rename crafting plan"
+          confirmLabel="Rename"
+          defaultValue={activePlan.name}
+          onSubmit={handlePromptSubmit}
+          onCancel={() => setPromptAction(null)}
+        />
+      )}
     </div>
   )
 }

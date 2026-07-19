@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useBasePlannerStore } from '../store'
+import PromptDialog from '../../../components/PromptDialog'
 
 function ReorderModal({ onClose }: { onClose: () => void }): React.JSX.Element {
   const layouts = useBasePlannerStore((s) => s.layoutsState.layouts)
@@ -63,6 +64,8 @@ function ReorderModal({ onClose }: { onClose: () => void }): React.JSX.Element {
   )
 }
 
+type PromptAction = 'new' | 'duplicate' | 'rename'
+
 export default function LayoutBar(): React.JSX.Element {
   const layouts = useBasePlannerStore((s) => s.layoutsState.layouts)
   const activeLayoutId = useBasePlannerStore((s) => s.layoutsState.activeLayoutId)
@@ -72,25 +75,15 @@ export default function LayoutBar(): React.JSX.Element {
   const renameLayout = useBasePlannerStore((s) => s.renameLayout)
   const deleteLayout = useBasePlannerStore((s) => s.deleteLayout)
   const [reorderOpen, setReorderOpen] = useState(false)
+  const [promptAction, setPromptAction] = useState<PromptAction | null>(null)
 
   const current = layouts.find((l) => l.id === activeLayoutId)
 
-  function handleNew(): void {
-    const name = window.prompt('Name for new layout:', `Layout ${layouts.length + 1}`)
-    if (name === null) return
-    newLayout(name.trim() || `Layout ${layouts.length + 1}`)
-  }
-  function handleDuplicate(): void {
-    if (!current) return
-    const name = window.prompt('Name for duplicated layout:', `${current.name} copy`)
-    if (name === null) return
-    duplicateLayout(name.trim() || `${current.name} copy`)
-  }
-  function handleRename(): void {
-    if (!current) return
-    const name = window.prompt('Rename layout:', current.name)
-    if (name === null || !name.trim()) return
-    renameLayout(name.trim())
+  function handlePromptSubmit(name: string): void {
+    if (promptAction === 'new') newLayout(name)
+    else if (promptAction === 'duplicate') duplicateLayout(name)
+    else if (promptAction === 'rename') renameLayout(name)
+    setPromptAction(null)
   }
   function handleDelete(): void {
     if (layouts.length <= 1) {
@@ -110,13 +103,13 @@ export default function LayoutBar(): React.JSX.Element {
           </option>
         ))}
       </select>
-      <button type="button" onClick={handleNew}>
+      <button type="button" onClick={() => setPromptAction('new')}>
         + New
       </button>
-      <button type="button" onClick={handleDuplicate}>
+      <button type="button" onClick={() => setPromptAction('duplicate')}>
         Duplicate
       </button>
-      <button type="button" onClick={handleRename}>
+      <button type="button" onClick={() => setPromptAction('rename')}>
         Rename
       </button>
       <button type="button" onClick={handleDelete}>
@@ -126,6 +119,34 @@ export default function LayoutBar(): React.JSX.Element {
         Reorder
       </button>
       {reorderOpen && <ReorderModal onClose={() => setReorderOpen(false)} />}
+
+      {promptAction === 'new' && (
+        <PromptDialog
+          title="New layout"
+          confirmLabel="Create"
+          defaultValue={`Layout ${layouts.length + 1}`}
+          onSubmit={handlePromptSubmit}
+          onCancel={() => setPromptAction(null)}
+        />
+      )}
+      {promptAction === 'duplicate' && current && (
+        <PromptDialog
+          title="Duplicate layout"
+          confirmLabel="Duplicate"
+          defaultValue={`${current.name} copy`}
+          onSubmit={handlePromptSubmit}
+          onCancel={() => setPromptAction(null)}
+        />
+      )}
+      {promptAction === 'rename' && current && (
+        <PromptDialog
+          title="Rename layout"
+          confirmLabel="Rename"
+          defaultValue={current.name}
+          onSubmit={handlePromptSubmit}
+          onCancel={() => setPromptAction(null)}
+        />
+      )}
     </div>
   )
 }

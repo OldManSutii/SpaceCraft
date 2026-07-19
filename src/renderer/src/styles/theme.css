@@ -68,3 +68,77 @@ select {
 .text-muted {
   color: var(--text-muted);
 }
+
+/* ---- shared prompt dialog (window.prompt replacement — see PromptDialog.tsx) ---- */
+.prompt-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 12, 15, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.prompt-dialog-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  width: 340px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.prompt-dialog-title {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.prompt-dialog-message {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: -6px;
+}
+.prompt-dialog-panel input[type='text'] {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.prompt-dialog-panel input[type='text']:focus {
+  outline: 1px solid var(--teal);
+}
+.prompt-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+.prompt-dialog-btn {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 6px 14px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.prompt-dialog-btn:hover {
+  border-color: var(--teal);
+}
+.prompt-dialog-btn--primary {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: var(--bg);
+  font-weight: 700;
+}
+.prompt-dialog-btn--primary:disabled {
+  background: var(--panel-alt);
+  border-color: var(--border);
+  color: var(--text-muted);
+  cursor: default;
+}
