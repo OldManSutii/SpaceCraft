@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
 import { app } from 'electron'
 import Tesseract from 'tesseract.js'
+import { Jimp, JimpMime } from 'jimp'
 
 // tesseract.js's own package.json has `export = Tesseract`, a CJS default
 // export — `createRequire` locates the bundled @tesseract.js-data/eng
@@ -52,9 +53,27 @@ async function getWorker(): ReturnType<typeof createWorker> {
   return workerPromise
 }
 
+// Tesseract's models are tuned for ~300 DPI scanned documents; a raw screen-resolution
+// screenshot's UI text is much smaller and denser than that, which is exactly the kind of input
+// that trips up digit recognition on tightly-kerned numbers next to icons. Upscaling (bilinear)
+// plus a mild contrast boost before recognition is a standard, well-documented mitigation for
+// exactly this — pure pixel-level preprocessing, no native image library required (jimp is pure
+// JS), which matters here since this runs in the packaged app's main process.
+const OCR_TARGET_WIDTH = 2400
+const OCR_MAX_SCALE = 4
+
+async function preprocessForOcr(imageBytes: Uint8Array): Promise<Buffer> {
+  const image = await Jimp.fromBuffer(Buffer.from(imageBytes))
+  const scale = Math.min(OCR_MAX_SCALE, Math.max(1, OCR_TARGET_WIDTH / image.bitmap.width))
+  if (scale > 1) image.scale(scale)
+  image.greyscale().contrast(0.2)
+  return image.getBuffer(JimpMime.png)
+}
+
 /** Runs OCR on raw image bytes (PNG/JPEG/etc.) and returns the recognized text. */
 export async function recognizeText(imageBytes: Uint8Array): Promise<string> {
   const worker = await getWorker()
-  const { data } = await worker.recognize(Buffer.from(imageBytes))
+  const preprocessed = await preprocessForOcr(imageBytes)
+  const { data } = await worker.recognize(preprocessed)
   return data.text
 }

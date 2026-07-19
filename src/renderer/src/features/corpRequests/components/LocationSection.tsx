@@ -63,7 +63,7 @@ const LocationSection = forwardRef<HTMLDivElement, { location: LocationDef; sear
             <button
               className="location-top-btn"
               type="button"
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              onClick={(e) => e.currentTarget.closest('.app-content')?.scrollTo({ top: 0, behavior: 'smooth' })}
             >
               ↑ Top
             </button>

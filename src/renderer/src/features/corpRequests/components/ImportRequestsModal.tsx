@@ -19,6 +19,7 @@ interface DraftItem {
 
 interface Draft {
   key: string
+  imageKey: string
   imageLabel: string
   imageUrl: string
   title: string
@@ -30,6 +31,10 @@ interface Draft {
   items: DraftItem[]
   checked: boolean
   sourceText: string
+  /** Manually-picked comparison target (see the "Compare against" dropdown) — overrides the
+   *  automatic exact/near match below when set, so a comparison is always reachable even if
+   *  OCR mangled a field badly enough that automatic matching can't find anything on its own. */
+  compareId: string
 }
 
 interface ImageEntry {
@@ -56,9 +61,10 @@ function nextKey(prefix: string): string {
   return `${prefix}-${draftKeyCounter}`
 }
 
-function draftFromParsed(parsed: ParsedCardDraft, imageLabel: string, imageUrl: string): Draft {
+function draftFromParsed(parsed: ParsedCardDraft, imageKey: string, imageLabel: string, imageUrl: string): Draft {
   return {
     key: nextKey('draft'),
+    imageKey,
     imageLabel,
     imageUrl,
     title: parsed.title ?? '',
@@ -69,7 +75,8 @@ function draftFromParsed(parsed: ParsedCardDraft, imageLabel: string, imageUrl: 
     repeatable: false,
     items: parsed.items.map((i) => ({ key: nextKey('item'), name: i.name, needed: String(i.needed) })),
     checked: true,
-    sourceText: parsed.sourceText
+    sourceText: parsed.sourceText,
+    compareId: ''
   }
 }
 
@@ -120,6 +127,7 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [locationId, setLocationId] = useState(LOCATIONS[0].id)
   const [resultSummary, setResultSummary] = useState<string | null>(null)
+  const [zoomedThumb, setZoomedThumb] = useState<string | null>(null)
   const objectUrls = useRef<string[]>([])
 
   // Object URLs are only ever freed on unmount (the modal fully unmounts on close, see `if
@@ -143,7 +151,7 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
         const bytes = new Uint8Array(await file.arrayBuffer())
         const text = await window.ocr.recognize(bytes)
         const blocks = splitIntoCardBlocks(text)
-        const parsedDrafts = blocks.map((b) => draftFromParsed(parseCardText(b), file.name, imageUrl))
+        const parsedDrafts = blocks.map((b) => draftFromParsed(parseCardText(b), imageKey, file.name, imageUrl))
         setDrafts((cur) => [...cur, ...parsedDrafts])
         setImages((cur) => cur.map((im) => (im.key === imageKey ? { ...im, status: 'done', cardCount: blocks.length } : im)))
       } catch (err) {
@@ -196,16 +204,28 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
 
   function handleImport(): void {
     const existingIds = new Set(allRequests().map((r) => r.id))
-    const toImport = drafts.filter((d) => d.checked && draftIsValid(d) && matchInfoFor(d).kind !== 'duplicate')
+    // "Resolved" = the user has confirmed this one and it's got enough info to act on — these all
+    // clear from the review list once Import is clicked, whether they actually produce a new
+    // request, a location merge, or turn out to already be fully tracked (nothing to do). Only
+    // unchecked or invalid (missing title/items) drafts are left behind for further attention.
+    const resolved = drafts.filter((d) => d.checked && draftIsValid(d))
+    const alreadyTracked = resolved.filter((d) => matchInfoFor(d).kind === 'duplicate')
+    const toImport = resolved.filter((d) => matchInfoFor(d).kind !== 'duplicate')
     const defs = toImport.map((d) => draftToRequestDef(d, locationId, existingIds))
     const result = importRequests(defs, locationId)
     const parts: string[] = []
     if (result.added.length) parts.push(`${result.added.length} new request${result.added.length === 1 ? '' : 's'} added`)
     if (result.merged.length) parts.push(`${result.merged.length} merged into an existing request's locations`)
-    if (result.skipped.length) parts.push(`${result.skipped.length} already tracked — skipped`)
+    if (alreadyTracked.length) parts.push(`${alreadyTracked.length} already tracked — skipped`)
     setResultSummary(parts.length ? parts.join(', ') + '.' : 'Nothing selected to import.')
-    setDrafts((cur) => cur.filter((d) => !toImport.includes(d)))
+    setDrafts((cur) => cur.filter((d) => !resolved.includes(d)))
   }
+
+  // Once every draft an image produced has been imported or manually removed, that image's
+  // status row ("N cards found") no longer refers to anything still on screen — drop it instead
+  // of leaving a stale line behind. Processing/error rows have no drafts to check against, so
+  // they always stay visible until they resolve.
+  const visibleImages = images.filter((im) => im.status !== 'done' || drafts.some((d) => d.imageKey === im.key))
 
   if (!open) return <></>
 
@@ -226,10 +246,10 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
         <div className="modal-hint">
           Add one or more screenshots of weekly or repeatable request cards (a screenshot may contain several
           stacked cards). Text is extracted locally on your machine — nothing is uploaded anywhere. Review each
-          parsed card below, fix anything OCR got wrong, mark it Weekly or Repeatable, and pick the location before
-          importing. Anything that already matches a tracked request is detected automatically and skipped or
-          merged rather than duplicated — and anything that looks similar but doesn't exactly match shows a
-          side-by-side comparison so you can tell why.
+          parsed card below against its source screenshot, fix anything OCR got wrong, mark it Weekly or Repeatable,
+          and pick the location before importing. Anything that already matches a tracked request is detected
+          automatically and skipped or merged rather than duplicated. Use &quot;Compare against&quot; to pull up any
+          tracked request side by side, whether or not it was auto-detected, to check your corrections against it.
         </div>
 
         <div className="import-controls">
@@ -257,9 +277,9 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
           </label>
         </div>
 
-        {images.length > 0 && (
+        {visibleImages.length > 0 && (
           <div className="import-image-list">
-            {images.map((im) => (
+            {visibleImages.map((im) => (
               <div key={im.key} className={`import-image-row ${im.status}`}>
                 <span>{im.name}</span>
                 <span>
@@ -277,10 +297,18 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
         <div className="modal-list import-draft-list">
           {drafts.map((draft) => {
             const info = matchInfoFor(draft)
+            const compareTarget = draft.compareId ? allRequests().find((r) => r.id === draft.compareId) : info.match
+            const compareIsAuto = !draft.compareId && !!info.match
             return (
               <div key={draft.key} className={`import-draft-row status-${info.kind}`}>
                 <div className="import-draft-body">
-                  <img className="import-draft-thumb" src={draft.imageUrl} alt={`Source screenshot: ${draft.imageLabel}`} />
+                  <img
+                    className={`import-draft-thumb${zoomedThumb === draft.key ? ' zoomed' : ''}`}
+                    src={draft.imageUrl}
+                    alt={`Source screenshot: ${draft.imageLabel}`}
+                    title="Click to enlarge"
+                    onClick={() => setZoomedThumb((cur) => (cur === draft.key ? null : draft.key))}
+                  />
                   <div className="import-draft-fields">
                     <div className="import-draft-top">
                       <input
@@ -308,6 +336,24 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
                         ✕
                       </button>
                     </div>
+                    <label className="import-compare-picker">
+                      Compare against
+                      <select
+                        value={draft.compareId || info.match?.id || ''}
+                        onChange={(e) => updateDraft(draft.key, { compareId: e.target.value })}
+                      >
+                        <option value="">— none —</option>
+                        {allRequests()
+                          .slice()
+                          .sort((a, b) => a.title.localeCompare(b.title))
+                          .map((r) => (
+                            <option key={r.id} value={r.id}>
+                              {r.title}
+                              {r.level ? ` (Lv ${r.level})` : ''} — {r.repeatable ? 'Repeatable' : 'Weekly'}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
                     {info.kind === 'duplicate' && (
                       <div className="import-status-note">
                         Already tracked as &quot;{info.match?.title}&quot; in this location — nothing to import.
@@ -344,7 +390,7 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
                         />
                       </label>
                       <label>
-                        Tokens
+                        {draft.repeatable ? 'RP' : 'LP'}
                         <input
                           type="number"
                           min={0}
@@ -384,7 +430,7 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
                     </div>
                   </div>
                 </div>
-                {info.match && (
+                {compareTarget && (
                   <div className="import-compare">
                     <div className="import-compare-col">
                       <div className="import-compare-label">Your draft</div>
@@ -394,7 +440,7 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
                       </div>
                       <div className="import-compare-rewards">
                         {draft.currency || draft.tokens || draft.xp
-                          ? `₵${draft.currency || '?'} · ${draft.tokens || '?'} tokens · +${draft.xp || '?'} XP`
+                          ? `₵${draft.currency || '?'} · ${draft.tokens || '?'} ${draft.repeatable ? 'RP' : 'LP'} · +${draft.xp || '?'} XP`
                           : 'No reward info'}
                       </div>
                       <ul className="import-compare-items">
@@ -406,15 +452,17 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
                       </ul>
                     </div>
                     <div className="import-compare-col">
-                      <div className="import-compare-label">{info.isExact ? 'Currently tracked' : 'Might be this'}</div>
-                      <div className="import-compare-title">{info.match.title}</div>
-                      <div className="import-compare-meta">
-                        {info.match.level ? `Level ${info.match.level}` : 'No level'} ·{' '}
-                        {info.match.repeatable ? 'Repeatable' : 'Weekly'}
+                      <div className="import-compare-label">
+                        {compareIsAuto ? (info.isExact ? 'Currently tracked' : 'Might be this') : 'Comparing to'}
                       </div>
-                      <div className="import-compare-rewards">{formatRewards(info.match.rewards)}</div>
+                      <div className="import-compare-title">{compareTarget.title}</div>
+                      <div className="import-compare-meta">
+                        {compareTarget.level ? `Level ${compareTarget.level}` : 'No level'} ·{' '}
+                        {compareTarget.repeatable ? 'Repeatable' : 'Weekly'}
+                      </div>
+                      <div className="import-compare-rewards">{formatRewards(compareTarget.rewards)}</div>
                       <ul className="import-compare-items">
-                        {info.match.items.map((i) => (
+                        {compareTarget.items.map((i) => (
                           <li key={i.id}>
                             {i.name} × {i.needed}
                           </li>
@@ -426,7 +474,7 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
               </div>
             )
           })}
-          {drafts.length === 0 && images.length === 0 && (
+          {drafts.length === 0 && visibleImages.length === 0 && (
             <div className="empty-state">Choose one or more screenshots above to get started.</div>
           )}
         </div>
