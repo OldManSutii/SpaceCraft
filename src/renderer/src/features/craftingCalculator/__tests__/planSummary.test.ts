@@ -52,10 +52,26 @@ const ITEMS: ItemsMap = {
         power: null
       }
     ]
+  },
+  // Multi-recipe item whose economically-best recipe isn't index 0 —
+  // regression coverage for the "Wire" bug where the plan's materials/via
+  // fell back to a hardcoded index 0 instead of the same bestRecipeIndex()
+  // fallback the item card uses when nothing's been manually selected.
+  Part: {
+    category: 'Test · Part',
+    gameTier: 1,
+    value: 10,
+    weight: 1,
+    recipes: [
+      { inputs: { Costly: 5 }, output: 1, byproducts: {}, machine: 'Workshop', machineTime: '1s', handTime: null, power: null },
+      { inputs: { Cheap: 1 }, output: 1, byproducts: {}, machine: 'Workshop', machineTime: '1s', handTime: null, power: null }
+    ]
   }
 }
 const RAW_INFO: RawInfoMap = {
-  Bolt: { category: 'Test · Raw', value: 1, weight: 0.1, pending: false }
+  Bolt: { category: 'Test · Raw', value: 1, weight: 0.1, pending: false },
+  Costly: { category: 'Test · Raw', value: 5, weight: 0.1, pending: false },
+  Cheap: { category: 'Test · Raw', value: 1, weight: 0.1, pending: false }
 }
 
 vi.mock('../data', () => ({ ITEMS, RAW_INFO }))
@@ -116,6 +132,17 @@ describe('computePlanSummary', () => {
     // fully covered by stock -> toCraft=0 -> no materials needed -> overallGainLoss should be 0
     expect(summary.itemRows[0].toCraft).toBe(0)
     expect(summary.overallGainLoss).toBe(0)
+  })
+
+  it('with no manual recipe selection, uses the same economically-best recipe as the item card (not index 0)', () => {
+    // Regression for the "Wire" bug: the item card shows the bestRecipeIndex() recipe as
+    // selected by default, but the plan/breakdown fell back to a hardcoded index 0 whenever
+    // planState.selectedRecipe had no explicit entry for the item — silently using a different,
+    // often-worse recipe than what was visually marked active.
+    const state = blankState({ flagged: ['Part'], breakdownEnabled: ['Part'], qty: { Part: 3 } })
+    const summary = computePlanSummary(state)
+    expect(summary.itemRows[0].via).toBe('Cheap') // recipe index 1's input, not Costly (index 0)
+    expect(summary.materialRows).toEqual([expect.objectContaining({ name: 'Cheap', qty: 3 })])
   })
 })
 

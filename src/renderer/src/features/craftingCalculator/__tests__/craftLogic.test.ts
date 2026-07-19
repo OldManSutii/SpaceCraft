@@ -44,12 +44,31 @@ const ITEMS: ItemsMap = {
 }
 const RAW_INFO: RawInfoMap = {
   Bolt: { category: 'Test · Raw', value: 1, weight: 0.1, pending: false },
-  Scrap: { category: 'Test · Raw', value: 0.5, weight: 0.1, pending: false }
+  Scrap: { category: 'Test · Raw', value: 0.5, weight: 0.1, pending: false },
+  Costly: { category: 'Test · Raw', value: 5, weight: 0.1, pending: false },
+  Cheap: { category: 'Test · Raw', value: 1, weight: 0.1, pending: false }
+}
+
+// Multi-recipe item whose economically-best recipe (highest value-out minus
+// cost-in, see bestRecipeIndex) is NOT recipe index 0 — reproduces the "Wire"
+// bug where crafting math fell back to a hardcoded index 0 instead of the
+// same bestRecipeIndex() fallback the UI uses when nothing's been manually
+// selected yet.
+ITEMS.Part = {
+  category: 'Test · Part',
+  gameTier: 1,
+  value: 10,
+  weight: 1,
+  recipes: [
+    { inputs: { Costly: 5 }, output: 1, byproducts: {}, machine: 'Workshop', machineTime: '1s', handTime: null, power: null },
+    { inputs: { Cheap: 1 }, output: 1, byproducts: {}, machine: 'Workshop', machineTime: '1s', handTime: null, power: null }
+  ]
 }
 
 vi.mock('../data', () => ({ ITEMS, RAW_INFO }))
 
 const { buildCraftsRequired, resolveCraftTree, getStock, shouldCraftNode } = await import('../craftLogic')
+const { bestRecipeIndex } = await import('../dataAccess')
 
 function blankCtx() {
   return { selectedRecipe: {}, craftOverride: {}, stock: {}, machineCounts: {} }
@@ -99,6 +118,15 @@ describe('buildCraftsRequired', () => {
     const result = buildCraftsRequired(ctx, { Gear: 4 })
     expect(result.craftsRequired).toEqual([])
     expect(result.materials).toEqual({ Gear: 4 })
+  })
+
+  it('falls back to the economically-best recipe (not index 0) when nothing is manually selected', () => {
+    expect(bestRecipeIndex('Part')).toBe(1) // the Cheap-input recipe, not the Costly one at index 0
+    const result = buildCraftsRequired(blankCtx(), { Part: 2 })
+    const partRow = result.craftsRequired.find((r) => r.name === 'Part')
+    expect(partRow?.recipe.inputs).toEqual({ Cheap: 1 })
+    expect(result.materials).toEqual({ Cheap: 2 })
+    expect(result.materials.Costly).toBeUndefined()
   })
 
   it('breaks a self-referential cycle instead of infinite-looping', async () => {

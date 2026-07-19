@@ -106,7 +106,7 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
       const qty = planState.qty[name] ?? item.recipes[bestRecipeIndex(name)].output
       const have = getStock(ctx, name)
       const toCraft = Math.max(0, qty - have)
-      const idx = planState.selectedRecipe[name] || 0
+      const idx = planState.selectedRecipe[name] ?? bestRecipeIndex(name)
       const recipe = item.recipes[idx]
       const multTarget = recipe.output ? qty / recipe.output : 0
       const multCraft = recipe.output ? Math.ceil(toCraft / recipe.output) : 0

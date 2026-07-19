@@ -1,6 +1,5 @@
 import { ITEMS } from './data'
-import { isCraftable } from './dataAccess'
-import { materialInfo } from './dataAccess'
+import { bestRecipeIndex, isCraftable, materialInfo } from './dataAccess'
 import { parseDuration } from './format'
 import type { BreakdownNode, CraftRequiredRow, CraftsRequiredResult, PlanState } from './types'
 
@@ -71,7 +70,7 @@ export function resolveCraftTree(
     return node
   }
 
-  const idx = ctx.selectedRecipe[name] || 0
+  const idx = ctx.selectedRecipe[name] ?? bestRecipeIndex(name)
   const recipe = ITEMS[name].recipes[idx]
   node.recipe = recipe
   // purely local/illustrative sizing for this one branch — not batch-rounded, not stock-adjusted
@@ -109,7 +108,7 @@ export function buildCraftsRequired(ctx: CraftContext, combinedDemand: Record<st
     const breakdown = isCraftable(name) && shouldCraftNode(ctx, name)
     const meta: { breakdown: boolean; recipe?: (typeof ITEMS)[string]['recipes'][number] } = { breakdown }
     if (breakdown) {
-      meta.recipe = ITEMS[name].recipes[ctx.selectedRecipe[name] || 0]
+      meta.recipe = ITEMS[name].recipes[ctx.selectedRecipe[name] ?? bestRecipeIndex(name)]
       Object.keys(meta.recipe.inputs).forEach(discover)
     }
     nodeMeta[name] = meta
