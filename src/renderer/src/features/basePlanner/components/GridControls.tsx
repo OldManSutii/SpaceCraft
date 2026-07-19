@@ -135,7 +135,7 @@ export default function GridControls({
         Import
       </button>
       <input ref={fileInputRef} type="file" accept="application/json" hidden onChange={handleImportFile} />
-      <button type="button" className="action" onClick={sendToCraftingPlan}>
+      <button type="button" onClick={sendToCraftingPlan}>
         📦 Send to Crafting Plan
       </button>
     </div>
