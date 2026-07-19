@@ -211,7 +211,7 @@ export default function GridCanvas({
           className={`ghost ${ghost.ok ? 'ok' : 'bad'}`}
           style={{ left: ghost.col * layout.cell, top: ghost.row * layout.cell, width: ghost.w * layout.cell, height: ghost.h * layout.cell }}
         >
-          {ghost.icon && iconUrl(ghost.icon) && <img src={iconUrl(ghost.icon)!} alt="" />}
+          {ghost.icon && iconUrl(ghost.icon) && <img src={iconUrl(ghost.icon)!} alt="" draggable={false} />}
         </div>
       )}
     </div>

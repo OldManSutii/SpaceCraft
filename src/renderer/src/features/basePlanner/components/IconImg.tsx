@@ -17,7 +17,7 @@ export function IconImg({ icon, name }: { icon?: string | null; name: string }):
   return (
     <div className="icon-wrap">
       {url && !failed ? (
-        <img src={url} alt={name} onError={() => setFailed(true)} />
+        <img src={url} alt={name} draggable={false} onError={() => setFailed(true)} />
       ) : (
         <div className="fallback">{initials(name)}</div>
       )}
