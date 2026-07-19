@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
 import { app } from 'electron'
 import Tesseract from 'tesseract.js'
-import { Jimp, JimpMime } from 'jimp'
+import { Jimp, JimpMime, ResizeStrategy } from 'jimp'
 
 // tesseract.js's own package.json has `export = Tesseract`, a CJS default
 // export — `createRequire` locates the bundled @tesseract.js-data/eng
@@ -55,18 +55,29 @@ async function getWorker(): ReturnType<typeof createWorker> {
 
 // Tesseract's models are tuned for ~300 DPI scanned documents; a raw screen-resolution
 // screenshot's UI text is much smaller and denser than that, which is exactly the kind of input
-// that trips up digit recognition on tightly-kerned numbers next to icons. Upscaling (bilinear)
-// plus a mild contrast boost before recognition is a standard, well-documented mitigation for
-// exactly this — pure pixel-level preprocessing, no native image library required (jimp is pure
-// JS), which matters here since this runs in the packaged app's main process.
+// that trips up digit recognition on tightly-kerned numbers next to icons. Upscaling before
+// recognition is a standard, well-documented mitigation for exactly this — pure pixel-level
+// preprocessing, no native image library required (jimp is pure JS), which matters here since
+// this runs in the packaged app's main process.
+//
+// Two things this deliberately does NOT do, after a real-world regression: a contrast boost was
+// here originally, and the resize used jimp's default (bilinear) interpolation. Both fixed a
+// truncated-digit case but then corrupted letter recognition on the same screenshot afterwards
+// ("CRYSTALINE FOCUSER" -> "Crystalunefocuser" — a lost word-space plus an i->u substitution is
+// the signature of adjacent glyphs blurring into each other, not an isolated misread). Contrast
+// clipping is riskier on the finer, more varied strokes of letters than on blockier digits, and
+// bicubic interpolation stays sharper than bilinear at the same scale factor, so this keeps only
+// the upscale + greyscale (a color->luminance conversion, not spatial, so it doesn't blur
+// anything) and switches to bicubic — the least aggressive combination that still addresses the
+// original small-digit problem.
 const OCR_TARGET_WIDTH = 2400
 const OCR_MAX_SCALE = 4
 
 async function preprocessForOcr(imageBytes: Uint8Array): Promise<Buffer> {
   const image = await Jimp.fromBuffer(Buffer.from(imageBytes))
   const scale = Math.min(OCR_MAX_SCALE, Math.max(1, OCR_TARGET_WIDTH / image.bitmap.width))
-  if (scale > 1) image.scale(scale)
-  image.greyscale().contrast(0.2)
+  if (scale > 1) image.scale({ f: scale, mode: ResizeStrategy.BICUBIC })
+  image.greyscale()
   return image.getBuffer(JimpMime.png)
 }
 
