@@ -434,6 +434,10 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
                         + Add item
                       </button>
                     </div>
+                    <details className="import-raw-text">
+                      <summary>Raw OCR text (for diagnosing a bad parse)</summary>
+                      <pre>{draft.sourceText}</pre>
+                    </details>
                   </div>
                 </div>
                 {compareTarget && (

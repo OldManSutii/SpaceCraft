@@ -1021,6 +1021,35 @@
   border-color: var(--teal);
   color: var(--teal);
 }
+.corp-requests-view .import-raw-text {
+  margin-left: 24px;
+  margin-top: 2px;
+}
+.corp-requests-view .import-raw-text summary {
+  font-size: 10px;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.corp-requests-view .import-raw-text summary:hover {
+  color: var(--teal);
+}
+.corp-requests-view .import-raw-text pre {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow-y: auto;
+}
 .corp-requests-view .import-footer {
   padding: 12px 18px;
   border-top: 1px solid var(--border);
