@@ -21,7 +21,10 @@ export interface ParsedCardDraft {
 }
 
 const ACCEPT_MARKER = /accept\s*request/gi
-const NUM = /[\d,]+/
+// Must start with a digit — a bare `[\d,]+` also matches a lone stray comma (OCR noise from a
+// reward icon glyph sitting between two numbers), which then eats a match slot in the rewards-line
+// scan below and bumps the real following number out of position.
+const NUM = /\d[\d,]*/
 
 function toNumber(raw: string | undefined): number | null {
   if (!raw) return null

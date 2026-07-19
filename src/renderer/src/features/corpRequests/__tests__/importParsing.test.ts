@@ -101,6 +101,16 @@ describe('parseCardText — real screenshot content', () => {
     const draft = parseCardText(block)
     expect(draft.rewards).toEqual({ currency: 37800, tokens: 200, xp: 142 })
   })
+
+  it('regression: a stray comma from a garbled reward icon between the two numbers no longer eats the tokens value', () => {
+    // Real observed OCR output for a Crystaline Focuser card: the RP icon between the currency and
+    // tokens figures got misread as a lone ",¥" — and a bare `[\d,]+` number regex treats that
+    // isolated comma as a match all its own, bumping the real "30" out of the tokens slot entirely
+    // (it silently became null instead of 30).
+    const block = ['CRYSTALINEFOCUSER —— 175/200 5d13h', 'Level 3 S', 'Rewards: (= x8663 ,¥ x30 +47 XP', '¢) Crystalline Focuser x250'].join('\n')
+    const draft = parseCardText(block)
+    expect(draft.rewards).toEqual({ currency: 8663, tokens: 30, xp: 47 })
+  })
 })
 
 describe('requestSignature / findDuplicate — matches real bundled data', () => {
