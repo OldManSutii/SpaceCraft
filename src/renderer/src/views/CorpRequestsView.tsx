@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LOCATIONS } from '../features/corpRequests/data'
-import { useCorpRequestsStore, useAllRequests } from '../features/corpRequests/store'
+import { useCorpRequestsStore, useAllRequests, clampDelivered } from '../features/corpRequests/store'
 import LocationSection from '../features/corpRequests/components/LocationSection'
 import Countdown from '../features/corpRequests/components/Countdown'
 import ManageModal from '../features/corpRequests/components/ManageModal'
@@ -10,9 +10,8 @@ import '../features/corpRequests/corpRequests.css'
 export default function CorpRequestsView(): React.JSX.Element {
   const hydrated = useCorpRequestsStore((s) => s.hydrated)
   const requests = useAllRequests()
-  const isActive = useCorpRequestsStore((s) => s.isActive)
-  const getDelivered = useCorpRequestsStore((s) => s.getDelivered)
-  const requestStatus = useCorpRequestsStore((s) => s.requestStatus)
+  const activeMap = useCorpRequestsStore((s) => s.state.active)
+  const deliveredMap = useCorpRequestsStore((s) => s.state.delivered)
   const resetWeek = useCorpRequestsStore((s) => s.resetWeek)
   const flashMessage = useCorpRequestsStore((s) => s.flashMessage)
   const flash = useCorpRequestsStore((s) => s.flash)
@@ -31,12 +30,15 @@ export default function CorpRequestsView(): React.JSX.Element {
   }, [flashMessage, flash])
 
   const { activeReqCount, itemsDone, itemsTotal, reqsDone } = useMemo(() => {
-    const activeReqs = requests.filter((r) => isActive(r.id) && !r.repeatable)
+    const activeReqs = requests.filter((r) => activeMap[r.id] && !r.repeatable)
     const items = activeReqs.flatMap((r) => r.items)
-    const done = items.filter((i) => getDelivered(i.id, i.needed) >= i.needed).length
-    const reqsDoneCount = activeReqs.filter((r) => requestStatus(r) === 'full').length
+    const done = items.filter((i) => clampDelivered(deliveredMap, i.id, i.needed) >= i.needed).length
+    const reqsDoneCount = activeReqs.filter((r) => {
+      const doneItems = r.items.filter((i) => clampDelivered(deliveredMap, i.id, i.needed) >= i.needed).length
+      return doneItems === r.items.length
+    }).length
     return { activeReqCount: activeReqs.length, itemsDone: done, itemsTotal: items.length, reqsDone: reqsDoneCount }
-  }, [requests, isActive, getDelivered, requestStatus])
+  }, [requests, activeMap, deliveredMap])
 
   function jumpToLocation(locationId: string): void {
     if (uiCollapsed[locationId]) toggleUiCollapsed(locationId)
@@ -86,11 +88,11 @@ export default function CorpRequestsView(): React.JSX.Element {
         <button className="manage-btn" type="button" onClick={() => setManageOpen(true)}>
           Manage requests
         </button>
-        <button className="manage-btn" type="button" onClick={() => setImportOpen(true)}>
-          Import from screenshot…
-        </button>
         <button className="reset-btn" type="button" onClick={handleResetWeek}>
           Start new week (reset all progress)
+        </button>
+        <button className="manage-btn import-btn" type="button" onClick={() => setImportOpen(true)}>
+          Import from screenshot…
         </button>
       </div>
       <div className="save-note">{flashMessage}</div>

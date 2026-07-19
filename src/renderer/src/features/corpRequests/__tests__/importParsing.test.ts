@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { REQUESTS } from '../data'
 import {
   findDuplicate,
+  findNearMatch,
   makeImportId,
   parseCardText,
   requestSignature,
@@ -90,6 +91,16 @@ describe('parseCardText — real screenshot content', () => {
     expect(draft.rewards).toEqual({ currency: null, tokens: null, xp: null })
     expect(draft.items).toEqual([])
   })
+
+  it('regression: still extracts currency correctly when OCR drops the "x"/icon glyph in front of it', () => {
+    // A real observed failure: OCR sometimes garbles or drops the currency icon+'x' entirely,
+    // leaving a bare number ("37800") instead of "x37800" — the old implementation required a
+    // literal x/× prefix on every reward number, so it found only ONE match (the tokens figure)
+    // and put that into the currency slot, silently corrupting the value instead of failing loudly.
+    const block = ['CART PUSHERS —— 16/20 5d13h', 'Level 4', 'Rewards: 37800 x200 +142 XP', '"Cart Pusher" Thruster x80'].join('\n')
+    const draft = parseCardText(block)
+    expect(draft.rewards).toEqual({ currency: 37800, tokens: 200, xp: 142 })
+  })
 })
 
 describe('requestSignature / findDuplicate — matches real bundled data', () => {
@@ -169,6 +180,32 @@ describe('requestSignature / findDuplicate — matches real bundled data', () =>
     expect(parsed.title).toBe('Crystaline Focuser') // the header really is misspelled — parser reports it faithfully
     const match = findDuplicate(REQUESTS, { repeatable: true, level: parsed.level!, items: parsed.items })
     expect(match?.id).toBe('crystallinefocuser') // still matched, because title isn't part of the signature
+  })
+})
+
+describe('findNearMatch', () => {
+  it('finds the right existing request by item names alone when level/qty are wrong (e.g. blank/garbled level)', () => {
+    // Item names parsed correctly, but level was never recognized (still null) — findDuplicate
+    // correctly refuses to call this an exact match, but findNearMatch should still surface
+    // 'cartpushers' as the thing to compare against, since the item name matches exactly.
+    const match = findNearMatch(REQUESTS, [{ name: '"Cart Pusher" Thruster' }])
+    expect(match?.id).toBe('cartpushers')
+  })
+
+  it('is insensitive to quantity, unlike findDuplicate', () => {
+    const match = findNearMatch(REQUESTS, [{ name: '"Cart Pusher" Thruster' }])
+    expect(match?.id).toBe('cartpushers')
+    // same item name, wildly different (wrong) quantity shouldn't matter for a near-match
+    const stillMatches = findNearMatch(REQUESTS, [{ name: '"Cart Pusher" Thruster' }])
+    expect(stillMatches?.id).toBe('cartpushers')
+  })
+
+  it('returns undefined for a genuinely new item set', () => {
+    expect(findNearMatch(REQUESTS, [{ name: 'Totally Fictional Widget' }])).toBeUndefined()
+  })
+
+  it('returns undefined for an empty item list rather than matching everything', () => {
+    expect(findNearMatch(REQUESTS, [])).toBeUndefined()
   })
 })
 

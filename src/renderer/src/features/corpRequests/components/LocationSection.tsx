@@ -1,5 +1,5 @@
 import { forwardRef } from 'react'
-import { useCorpRequestsStore, useAllRequests } from '../store'
+import { useCorpRequestsStore, useAllRequests, resolveLocations } from '../store'
 import type { LocationDef } from '../types'
 import RequestCard from './RequestCard'
 import RepeatableCard from './RepeatableCard'
@@ -13,10 +13,13 @@ function matchesSearch(title: string, itemNames: string[], query: string): boole
 const LocationSection = forwardRef<HTMLDivElement, { location: LocationDef; searchQuery: string }>(
   ({ location, searchQuery }, ref) => {
     const requests = useAllRequests()
-    const isActive = useCorpRequestsStore((s) => s.isActive)
-    const getLocations = useCorpRequestsStore((s) => s.getLocations)
+    const activeMap = useCorpRequestsStore((s) => s.state.active)
+    const locationMap = useCorpRequestsStore((s) => s.state.location)
     const toggleUiCollapsed = useCorpRequestsStore((s) => s.toggleUiCollapsed)
     const collapsed = useCorpRequestsStore((s) => !!s.state.uiCollapsed[location.id])
+
+    const isActive = (reqId: string): boolean => !!activeMap[reqId]
+    const getLocations = (reqId: string): string[] => resolveLocations(locationMap, requests, reqId)
 
     const weeklyRequests = requests.filter(
       (r) => isActive(r.id) && !r.repeatable && getLocations(r.id).includes(location.id)

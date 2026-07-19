@@ -105,11 +105,16 @@ export function parseCardText(rawBlock: string): ParsedCardDraft {
     }
     if (/rewards/i.test(line)) {
       rewardsLineIdx = idx
-      const nums = [...line.matchAll(new RegExp(`[x×]\\s*(${NUM.source})`, 'gi'))]
-      rewards.currency = toNumber(nums[0]?.[1])
-      rewards.tokens = toNumber(nums[1]?.[1])
+      // XP first, then strip it out before scanning for the remaining two numbers (currency,
+      // tokens) — OCR doesn't reliably preserve the 'x'/currency-symbol glyph in front of every
+      // number (the icon can get garbled or dropped entirely), so this matches bare number
+      // sequences in left-to-right order instead of requiring a literal 'x' prefix on each one.
       const xpMatch = line.match(/\+\s*(\d+)\s*xp/i)
       rewards.xp = toNumber(xpMatch?.[1])
+      const withoutXp = xpMatch ? line.slice(0, xpMatch.index) + line.slice((xpMatch.index ?? 0) + xpMatch[0].length) : line
+      const nums = [...withoutXp.matchAll(new RegExp(NUM.source, 'g'))]
+      rewards.currency = toNumber(nums[0]?.[0])
+      rewards.tokens = toNumber(nums[1]?.[0])
     }
   })
 
@@ -157,6 +162,26 @@ export function findDuplicate(
 ): CorpRequestDef | undefined {
   const sig = requestSignature(draft)
   return existing.find((r) => requestSignature(r) === sig)
+}
+
+function itemNameSetSignature(items: { name: string }[]): string {
+  return items
+    .map((i) => normalizeName(i.name))
+    .sort()
+    .join(',')
+}
+
+/**
+ * Looser lookup used only to surface a "you might mean this" comparison in the review UI, never
+ * to auto-skip/merge — matches on item NAMES alone, ignoring quantity/level/repeatable. Item names
+ * are the most OCR-reliable field on a card (multi-character text vs. an isolated number), so this
+ * still finds the right existing request to compare against even when a quantity or the level line
+ * got garbled and findDuplicate's exact signature match (correctly) doesn't fire.
+ */
+export function findNearMatch(existing: CorpRequestDef[], items: { name: string }[]): CorpRequestDef | undefined {
+  if (items.length === 0) return undefined
+  const sig = itemNameSetSignature(items)
+  return existing.find((r) => itemNameSetSignature(r.items) === sig)
 }
 
 let importIdCounter = 0

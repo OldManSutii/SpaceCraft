@@ -20,6 +20,44 @@ function freshState(): CorpRequestsState {
 
 export type RequestStatus = 'full' | 'partial' | 'open'
 
+// Pure helpers operating on already-obtained data (a map, a request list) rather than reaching
+// into the store themselves — reused by both the store's own imperative methods below (for
+// one-off reads inside actions/event handlers, where React reactivity doesn't matter) and by the
+// reactive hooks further down (for use during render, where it does). See useAllRequests's comment
+// for why calling store methods like `s.isActive(id)` directly *inside* a zustand selector is
+// broken: the selector always returns the same stable function reference regardless of what
+// changed, so a component subscribed that way never re-renders when the underlying data does.
+export function clampDelivered(deliveredMap: Record<string, number>, itemId: string, needed: number): number {
+  const v = deliveredMap[itemId]
+  if (typeof v !== 'number' || Number.isNaN(v)) return 0
+  return Math.max(0, Math.min(needed, Math.floor(v)))
+}
+
+export function resolveLocations(
+  locationMap: Record<string, string[]>,
+  requests: CorpRequestDef[],
+  reqId: string
+): string[] {
+  const val = locationMap[reqId]
+  if (Array.isArray(val) && val.length) return val
+  const req = requests.find((r) => r.id === reqId)
+  if (req && req.locations.length) return req.locations
+  return [LOCATIONS[0].id]
+}
+
+function computeStatus(req: CorpRequestDef, deliveredMap: Record<string, number>): RequestStatus {
+  let doneCount = 0
+  let anyProgress = false
+  req.items.forEach((i) => {
+    const d = clampDelivered(deliveredMap, i.id, i.needed)
+    if (d > 0) anyProgress = true
+    if (d >= i.needed) doneCount++
+  })
+  if (doneCount === req.items.length) return 'full'
+  if (anyProgress) return 'partial'
+  return 'open'
+}
+
 export interface ImportRequestsResult {
   /** Genuinely new requests, added as their own row. */
   added: CorpRequestDef[]
@@ -41,7 +79,6 @@ interface CorpRequestsStore {
   isActive: (reqId: string) => boolean
   getLocations: (reqId: string) => string[]
   requestStatus: (req: CorpRequestDef) => RequestStatus
-  isCustomRequest: (reqId: string) => boolean
 
   setDelivered: (itemId: string, value: number) => void
   toggleActive: (reqId: string) => void
@@ -92,37 +129,13 @@ export const useCorpRequestsStore = create<CorpRequestsStore>()(
 
       allRequests: () => [...REQUESTS, ...get().state.customRequests],
 
-      getDelivered: (itemId, needed) => {
-        const v = get().state.delivered[itemId]
-        if (typeof v !== 'number' || Number.isNaN(v)) return 0
-        return Math.max(0, Math.min(needed, Math.floor(v)))
-      },
+      getDelivered: (itemId, needed) => clampDelivered(get().state.delivered, itemId, needed),
 
       isActive: (reqId) => !!get().state.active[reqId],
 
-      getLocations: (reqId) => {
-        const val = get().state.location[reqId]
-        if (Array.isArray(val) && val.length) return val
-        const req = get().allRequests().find((r) => r.id === reqId)
-        if (req && req.locations.length) return req.locations
-        return [LOCATIONS[0].id]
-      },
+      getLocations: (reqId) => resolveLocations(get().state.location, get().allRequests(), reqId),
 
-      requestStatus: (req) => {
-        const { getDelivered } = get()
-        let doneCount = 0
-        let anyProgress = false
-        req.items.forEach((i) => {
-          const d = getDelivered(i.id, i.needed)
-          if (d > 0) anyProgress = true
-          if (d >= i.needed) doneCount++
-        })
-        if (doneCount === req.items.length) return 'full'
-        if (anyProgress) return 'partial'
-        return 'open'
-      },
-
-      isCustomRequest: (reqId) => get().state.customRequests.some((r) => r.id === reqId),
+      requestStatus: (req) => computeStatus(req, get().state.delivered),
 
       setDelivered: (itemId, value) =>
         set((s) => ({ state: { ...s.state, delivered: { ...s.state.delivered, [itemId]: value } } })),
@@ -238,4 +251,35 @@ export const useCorpRequestsStore = create<CorpRequestsStore>()(
 export function useAllRequests(): CorpRequestDef[] {
   const customRequests = useCorpRequestsStore((s) => s.state.customRequests)
   return useMemo(() => [...REQUESTS, ...customRequests], [customRequests])
+}
+
+/**
+ * Reactive replacements for isActive/getLocations/getDelivered/requestStatus — same bug class as
+ * useAllRequests above, but this one caused an actually-visible symptom rather than a crash:
+ * selecting the store METHOD (`useCorpRequestsStore(s => s.isActive)`) and calling it during
+ * render reads live data, but the selector's return value (the function reference) never changes,
+ * so the component is never told to re-render when state.active/location/delivered actually do.
+ * The card would only catch up on the next render triggered by something else entirely (switching
+ * tabs remounts the view; opening/closing the Manage modal re-renders its CorpRequestsView parent)
+ * — exactly the "deactivate does nothing until I look away" bug this fixes. Selecting the raw map
+ * itself, as these do, gives zustand a value that's stable when unrelated things change and
+ * genuinely different when the relevant thing does.
+ */
+export function useIsActive(reqId: string): boolean {
+  return useCorpRequestsStore((s) => !!s.state.active[reqId])
+}
+
+export function useLocationsFor(reqId: string): string[] {
+  const raw = useCorpRequestsStore((s) => s.state.location[reqId])
+  const requests = useAllRequests()
+  return useMemo(() => resolveLocations(raw ? { [reqId]: raw } : {}, requests, reqId), [raw, requests, reqId])
+}
+
+export function useDeliveredFor(itemId: string, needed: number): number {
+  return useCorpRequestsStore((s) => clampDelivered(s.state.delivered, itemId, needed))
+}
+
+export function useRequestStatus(req: CorpRequestDef): RequestStatus {
+  const delivered = useCorpRequestsStore((s) => s.state.delivered)
+  return computeStatus(req, delivered)
 }

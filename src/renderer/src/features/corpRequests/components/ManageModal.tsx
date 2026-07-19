@@ -1,19 +1,16 @@
 import { LOCATIONS } from '../data'
-import { useCorpRequestsStore, useAllRequests } from '../store'
+import { useCorpRequestsStore, useAllRequests, useIsActive, useLocationsFor } from '../store'
 import type { CorpRequestDef } from '../types'
 
 function ManageRow({ req }: { req: CorpRequestDef }): React.JSX.Element {
-  const isActive = useCorpRequestsStore((s) => s.isActive)
-  const getLocations = useCorpRequestsStore((s) => s.getLocations)
   const toggleActive = useCorpRequestsStore((s) => s.toggleActive)
   const toggleLocation = useCorpRequestsStore((s) => s.toggleLocation)
   const flash = useCorpRequestsStore((s) => s.flash)
-  const isCustomRequest = useCorpRequestsStore((s) => s.isCustomRequest)
   const removeCustomRequest = useCorpRequestsStore((s) => s.removeCustomRequest)
 
-  const active = isActive(req.id)
-  const currentLocs = getLocations(req.id)
-  const custom = isCustomRequest(req.id)
+  const active = useIsActive(req.id)
+  const currentLocs = useLocationsFor(req.id)
+  const custom = useCorpRequestsStore((s) => s.state.customRequests.some((r) => r.id === req.id))
 
   return (
     <div className="modal-row">

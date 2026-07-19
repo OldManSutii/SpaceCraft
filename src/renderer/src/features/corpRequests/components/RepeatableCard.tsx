@@ -1,5 +1,5 @@
 import { LOCATIONS } from '../data'
-import { useCorpRequestsStore } from '../store'
+import { useCorpRequestsStore, useLocationsFor } from '../store'
 import { useSendRequestToCraftingPlan } from '../handoff'
 import type { CorpRequestDef } from '../types'
 import RewardsRow from './RewardsRow'
@@ -12,7 +12,7 @@ export default function RepeatableCard({
   locationId: string
 }): React.JSX.Element {
   const toggleActive = useCorpRequestsStore((s) => s.toggleActive)
-  const locations = useCorpRequestsStore((s) => s.getLocations(req.id))
+  const locations = useLocationsFor(req.id)
   const sendToCraftingPlan = useSendRequestToCraftingPlan()
 
   const metaText = req.level ? `Level ${req.level} · Repeatable` : 'Repeatable'

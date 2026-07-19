@@ -1,5 +1,5 @@
 import { LOCATIONS } from '../data'
-import { useCorpRequestsStore } from '../store'
+import { useCorpRequestsStore, useLocationsFor, useRequestStatus, clampDelivered } from '../store'
 import { useSendRequestToCraftingPlan } from '../handoff'
 import type { CorpRequestDef } from '../types'
 import RewardsRow from './RewardsRow'
@@ -19,14 +19,13 @@ export default function RequestCard({
   req: CorpRequestDef
   locationId: string
 }): React.JSX.Element {
-  const getDelivered = useCorpRequestsStore((s) => s.getDelivered)
-  const requestStatus = useCorpRequestsStore((s) => s.requestStatus)
+  const deliveredMap = useCorpRequestsStore((s) => s.state.delivered)
   const setDelivered = useCorpRequestsStore((s) => s.setDelivered)
   const toggleActive = useCorpRequestsStore((s) => s.toggleActive)
-  const locations = useCorpRequestsStore((s) => s.getLocations(req.id))
+  const locations = useLocationsFor(req.id)
   const sendToCraftingPlan = useSendRequestToCraftingPlan()
 
-  const status = requestStatus(req)
+  const status = useRequestStatus(req)
   const statusLabel = status === 'full' ? 'Fulfilled' : status === 'partial' ? 'In progress' : 'Open'
   const metaText = req.level ? `Level ${req.level} · ${req.items.length} line items` : `${req.items.length} line items`
   const multiLocText = buildMultiLocText(locationId, locations)
@@ -58,7 +57,7 @@ export default function RequestCard({
       <RewardsRow rewards={req.rewards} />
       <div className="items-holder">
         {req.items.map((item) => {
-          const delivered = getDelivered(item.id, item.needed)
+          const delivered = clampDelivered(deliveredMap, item.id, item.needed)
           const pct = Math.min(100, (delivered / item.needed) * 100)
           const isDone = delivered >= item.needed
           const elId = `${locationId}-${item.id}`
