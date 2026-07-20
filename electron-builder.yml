@@ -30,6 +30,13 @@ win:
   executableName: Space Craft Toolbox
   icon: build/icon.ico
 nsis:
+  # Assisted installer (wizard) instead of the previous silent one-click install — lets the user
+  # pick the install directory, and (since perMachine isn't pinned either way) choose "install for
+  # me only" vs "install for all users", the latter requiring an admin elevation prompt.
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  allowElevation: true
   artifactName: ${name}-${version}-setup.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
