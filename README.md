@@ -4,8 +4,16 @@ A desktop app (Electron + React + TypeScript) consolidating three previously-sep
 browser tools for the game SpaceCraft:
 
 - **Base Planner** — grid-based base-building layout editor
+<img width="1845" height="1366" alt="Screenshot 2026-07-20 143541" src="https://github.com/user-attachments/assets/eb8cdbe9-b154-42d3-934a-07c192557728" />
+
+
 - **Crafting Calculator** — recipe database + crafting-plan aggregator
+<img width="1845" height="1366" alt="Screenshot 2026-07-20 143710" src="https://github.com/user-attachments/assets/1fb5be43-029d-484d-8fba-219b2359dc24" />
+
+
 - **Corp Requests** — weekly/repeatable contract tracker across 5 locations
+<img width="1845" height="1366" alt="Screenshot 2026-07-20 143716" src="https://github.com/user-attachments/assets/7d2b8fd0-8be4-40c8-b4b0-90707b346dbb" />
+
 
 The original standalone HTML tools live under `legacy/` for reference. See
 `docs/TOOLS-HANDOVER.md` for the full background on how these tools work and why
