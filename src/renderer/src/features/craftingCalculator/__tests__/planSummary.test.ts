@@ -109,10 +109,15 @@ describe('computePlanSummary', () => {
     // gainLoss = craftedValue - directMaterialCost = 50 - (5*2*Gear.value=30 + 5*1*Bolt.value=5) = 15
     expect(row.gainLoss).toBe(15)
 
-    // Widget's direct input Gear(2 per unit * 5 = 10) + Bolt(1*5=5) get pooled into combinedDemand,
-    // then Gear's own recipe cascades another 2 Bolt per Gear crafted (10 Gear -> 20 Bolt), all
-    // consolidated by buildCraftsRequired into one Bolt total: 5 (direct) + 20 (via Gear) = 25.
-    expect(summary.craftsResult.craftsRequired).toEqual([expect.objectContaining({ name: 'Gear', needed: 10, toCraft: 10 })])
+    // Widget is now a node in the same unified graph as its own prerequisites (see the "flagged item
+    // that is also a prerequisite" tests below for why) — its own target (needed=5, toCraft=5) shows
+    // up as a craftsRequired row alongside Gear's. Widget's direct input Gear(2 per unit * 5 = 10) +
+    // Bolt(1*5=5) get pooled into demand, then Gear's own recipe cascades another 2 Bolt per Gear
+    // crafted (10 Gear -> 20 Bolt), all consolidated into one Bolt total: 5 (direct) + 20 (via Gear) = 25.
+    expect(summary.craftsResult.craftsRequired).toEqual([
+      expect.objectContaining({ name: 'Widget', needed: 5, toCraft: 5 }),
+      expect.objectContaining({ name: 'Gear', needed: 10, toCraft: 10 })
+    ])
     expect(summary.materialRows).toEqual([expect.objectContaining({ name: 'Bolt', qty: 25 })])
   })
 
@@ -120,10 +125,11 @@ describe('computePlanSummary', () => {
     const state = blankState({ flagged: ['Widget'], breakdownEnabled: [], qty: { Widget: 1 } })
     const summary = computePlanSummary(state)
     // Gear itself should NOT be broken down further — its direct demand (2) shows as a material,
-    // and Widget's other direct input Bolt(1) too — no cascading through Gear's own recipe.
+    // and Widget's other direct input Bolt(1) too — no cascading through Gear's own recipe. Widget
+    // itself is still crafted (it's the flagged target) and still gets its own craftsRequired row.
     const names = summary.materialRows.map((r) => r.name).sort()
     expect(names).toEqual(['Bolt', 'Gear'])
-    expect(summary.craftsResult.craftsRequired).toEqual([])
+    expect(summary.craftsResult.craftsRequired).toEqual([expect.objectContaining({ name: 'Widget', needed: 1, toCraft: 1 })])
   })
 
   it('computes overall gain/loss as value of what is actually crafted minus materials needed', () => {
@@ -208,6 +214,78 @@ describe('handcraft + machine hybrid time', () => {
     const summary = compute(hybridState({ machineCounts: { Assembler: 3 } }))
     // 3 Assemblers: balance point at 75 batches by hand (75s) / 25 by machine (25*9s/3 = 75s).
     expect(summary.totalHybridSeconds).toBeCloseTo(144000 + 75)
+  })
+})
+
+describe('a flagged item that is also a prerequisite of another flagged item', () => {
+  // Real bug report: "Core" is flagged directly (qty 1000, have 100) AND is itself an ingredient of
+  // "Chamber" (also flagged, qty 60, needing 2 Core each -> 120 more Core). The old implementation
+  // resolved Core's own target (toCraft = 1000 - 100 = 900) completely separately from its demand as
+  // Chamber's ingredient (which independently re-subtracted the same 100 "have" again) — silently
+  // treating 100 units of stock as if there were 200. Total Core actually needed is 1000 + 120 = 1120;
+  // "have" of 100 should come off that combined total exactly once, leaving 1020 to craft — not 920
+  // (double-subtracted) and not 900 (Chamber's extra demand dropped entirely).
+  const ITEMS: ItemsMap = {
+    Core: {
+      category: 'Test · Core',
+      gameTier: 1,
+      value: 10,
+      weight: 1,
+      recipes: [{ inputs: { Nugget: 3 }, output: 1, byproducts: {}, machine: 'Smelter', machineTime: '1s', handTime: null, power: null }]
+    },
+    Chamber: {
+      category: 'Test · Chamber',
+      gameTier: 1,
+      value: 50,
+      weight: 5,
+      recipes: [{ inputs: { Core: 2 }, output: 1, byproducts: {}, machine: 'Assembler', machineTime: '1s', handTime: null, power: null }]
+    }
+  }
+  const RAW_INFO: RawInfoMap = { Nugget: { category: 'Test · Raw', value: 1, weight: 0.1, pending: false } }
+
+  function state(overrides: Partial<PlanState> = {}): PlanState {
+    return {
+      flagged: ['Core', 'Chamber'],
+      selectedRecipe: {},
+      machineCounts: {},
+      breakdownEnabled: ['Core', 'Chamber'],
+      craftOverride: {},
+      stock: { Core: 100 },
+      qty: { Core: 1000, Chamber: 60 },
+      ...overrides
+    }
+  }
+
+  it('subtracts "have" once against the combined total, not once per role', async () => {
+    vi.doMock('../data', () => ({ ITEMS, RAW_INFO }))
+    vi.resetModules()
+    const { computePlanSummary: compute } = await import('../planSummary')
+    const summary = compute(state())
+
+    const coreRow = summary.craftsResult.craftsRequired.find((r) => r.name === 'Core')
+    expect(coreRow).toMatchObject({ needed: 1120, have: 100, toCraft: 1020, batches: 1020 })
+
+    const chamberRow = summary.craftsResult.craftsRequired.find((r) => r.name === 'Chamber')
+    expect(chamberRow).toMatchObject({ needed: 60, have: 0, toCraft: 60, batches: 60 })
+
+    // 3 Nugget per Core, 1020 Core to craft -> 3060, not 2760 (the old double-subtracted result).
+    expect(summary.materialRows).toEqual([expect.objectContaining({ name: 'Nugget', qty: 3060 })])
+
+    // The "Items to Craft" row for Core keeps showing ITS OWN target in isolation (1000 - 100 have =
+    // 900) — deliberately different from the 1020 combined total above, which also covers Chamber's
+    // extra demand for Core.
+    const coreItemRow = summary.itemRows.find((r) => r.name === 'Core')
+    expect(coreItemRow).toMatchObject({ qty: 1000, have: 100, toCraft: 900 })
+  })
+
+  it('still reports the correct total with have=0 (no double-subtraction to trigger)', async () => {
+    vi.doMock('../data', () => ({ ITEMS, RAW_INFO }))
+    vi.resetModules()
+    const { computePlanSummary: compute } = await import('../planSummary')
+    const summary = compute(state({ stock: {} }))
+    const coreRow = summary.craftsResult.craftsRequired.find((r) => r.name === 'Core')
+    expect(coreRow).toMatchObject({ needed: 1120, have: 0, toCraft: 1120, batches: 1120 })
+    expect(summary.materialRows).toEqual([expect.objectContaining({ name: 'Nugget', qty: 3360 })])
   })
 })
 

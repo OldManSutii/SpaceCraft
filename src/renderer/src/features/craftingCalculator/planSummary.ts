@@ -1,7 +1,6 @@
 import { ITEMS, RAW_INFO } from './data'
 import { bestRecipeIndex, byCategoryThenName, materialInfo } from './dataAccess'
-import { parseDuration } from './format'
-import { buildCraftsRequired, getMachineCount, getStock, optimalStageSeconds, resolveCraftTree, type CraftContext } from './craftLogic'
+import { buildCraftsRequired, getMachineCount, getStock, resolveCraftTree, type CraftContext } from './craftLogic'
 import type { BreakdownNode, CraftRequiredRow, CraftsRequiredResult, PlanState } from './types'
 
 export interface PlanItemRow {
@@ -70,23 +69,21 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
     selectedRecipe: planState.selectedRecipe,
     craftOverride: planState.craftOverride,
     stock: planState.stock,
-    machineCounts: planState.machineCounts
+    machineCounts: planState.machineCounts,
+    flagged: planState.flagged,
+    breakdownEnabled: planState.breakdownEnabled
   }
 
   const itemRows: PlanItemRow[] = []
-  const materials: Record<string, number> = {}
-  const byproducts: Record<string, number> = {}
-  const machineSeconds: Record<string, number> = {}
   let totalCraftedValue = 0
   let totalCraftedWeight = 0
-  let totalByproductValue = 0
   let totalGainLoss = 0
   let totalToCraftValue = 0
-  let totalHandSeconds = 0
-  let totalHybridSeconds = 0
 
-  // shared stock pool for this computation pass — if the same material shows up more than once
-  // across the combined breakdown, later occurrences don't get to double-spend it
+  // shared stock pool for the illustrative tree only — the authoritative totals (materials,
+  // machine/hand time, byproducts) all come from buildCraftsRequired below, which treats every
+  // flagged item's own target quantity as part of the same demand graph as everything that needs
+  // it as an ingredient, so "have" is only ever subtracted once against the combined total.
   const stockRemaining: Record<string, number> = {}
   function takeFromStock(name: string, qtyNeeded: number): number {
     if (stockRemaining[name] === undefined) stockRemaining[name] = getStock(ctx, name)
@@ -95,8 +92,8 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
     return used
   }
 
-  const flatMaterialDemand: Record<string, number> = {}
-  const combinedDemand: Record<string, number> = {}
+  const combinedDemand: Record<string, number> = {} // illustrative tree only, see resolveCraftTree
+  const craftsRequiredSeed: Record<string, number> = {} // authoritative — every flagged item's own qty
   const breakdownItemNames: string[] = []
 
   Object.keys(ITEMS)
@@ -128,6 +125,9 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
       })
       const gainLoss = craftedValue + directByproductValue - directMaterialCost
 
+      // qty/have/toCraft/excessQty here are this item's own target in isolation ("Target minus
+      // have") — deliberately independent of whatever buildCraftsRequired computes for the same
+      // name below, which is the combined total across every use of it in the plan.
       itemRows.push({
         name,
         qty,
@@ -145,52 +145,28 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
       totalCraftedWeight += craftedWeight
       totalGainLoss += gainLoss
 
-      const machineTimeSeconds = parseDuration(recipe.machineTime)
-      const handTimeSeconds = recipe.handTime ? parseDuration(recipe.handTime) : null
-      machineSeconds[recipe.machine] = (machineSeconds[recipe.machine] || 0) + multCraft * machineTimeSeconds
-      if (handTimeSeconds) totalHandSeconds += multCraft * handTimeSeconds
-      totalHybridSeconds += optimalStageSeconds(multCraft, machineTimeSeconds, handTimeSeconds, getMachineCount(ctx, recipe.machine))
-      Object.entries(recipe.byproducts).forEach(([b, amt]) => {
-        const producedQty = amt * multCraft
-        byproducts[b] = (byproducts[b] || 0) + producedQty
-        totalByproductValue += producedQty * materialInfo(b).value
-      })
+      craftsRequiredSeed[name] = (craftsRequiredSeed[name] || 0) + qty
 
       if (allowRecursion) {
         breakdownItemNames.push(name)
         Object.entries(recipe.inputs).forEach(([mat, amt]) => {
           combinedDemand[mat] = (combinedDemand[mat] || 0) + amt * multCraft
         })
-      } else {
-        Object.entries(recipe.inputs).forEach(([mat, amt]) => {
-          flatMaterialDemand[mat] = (flatMaterialDemand[mat] || 0) + amt * multCraft
-        })
       }
     })
-
-  Object.entries(flatMaterialDemand).forEach(([mat, q]) => {
-    materials[mat] = (materials[mat] || 0) + q
-  })
 
   const combinedTrees = Object.keys(combinedDemand)
     .sort()
     .map((mat) => resolveCraftTree(ctx, mat, combinedDemand[mat], new Set(), true, takeFromStock))
 
-  const craftsResult = buildCraftsRequired(ctx, combinedDemand)
-  Object.entries(craftsResult.machineSeconds).forEach(([m, s]) => {
-    machineSeconds[m] = (machineSeconds[m] || 0) + s
-  })
-  Object.entries(craftsResult.materials).forEach(([m, q]) => {
-    materials[m] = (materials[m] || 0) + q
-  })
-  Object.entries(craftsResult.byproducts).forEach(([b, q]) => {
-    byproducts[b] = (byproducts[b] || 0) + q
-  })
-  totalHandSeconds += craftsResult.totalHandSeconds
-  totalHybridSeconds += craftsResult.totalHybridSeconds
-  totalByproductValue += craftsResult.totalByproductValue
+  const craftsResult = buildCraftsRequired(ctx, craftsRequiredSeed)
+  const materials = { ...craftsResult.materials }
+  const byproducts = { ...craftsResult.byproducts }
+  const machineSeconds = { ...craftsResult.machineSeconds }
+  const totalHandSeconds = craftsResult.totalHandSeconds
+  const totalHybridSeconds = craftsResult.totalHybridSeconds
 
-  const planRelevantNames = new Set<string>([...planState.flagged, ...Object.keys(flatMaterialDemand), ...craftsResult.allNames])
+  const planRelevantNames = new Set<string>([...planState.flagged, ...craftsResult.allNames])
 
   const machineRowsRaw = Object.keys(machineSeconds)
     .sort()

@@ -129,6 +129,18 @@ describe('buildCraftsRequired', () => {
     expect(result.materials.Costly).toBeUndefined()
   })
 
+  it('a flagged item that is also demanded as a prerequisite ingredient consolidates into one node (have subtracted once)', () => {
+    // Gear is flagged directly (target 2, have 1) AND demanded as Widget's ingredient (2 per Widget
+    // batch, 2 Widget batches for 4 Widgets needed -> 4 more Gear). Both must land on the SAME node —
+    // needed = 2 + 4 = 6, have (1) subtracted once -> toCraft 5, not two separate nodes each
+    // independently subtracting the same 1 unit of stock.
+    const ctx = { ...blankCtx(), stock: { Gear: 1 }, flagged: ['Gear'], breakdownEnabled: ['Gear'] }
+    const result = buildCraftsRequired(ctx, { Widget: 4, Gear: 2 })
+    const gearRow = result.craftsRequired.find((r) => r.name === 'Gear')
+    expect(gearRow).toMatchObject({ needed: 6, have: 1, toCraft: 5, batches: 5 })
+    expect(result.materials).toEqual({ Bolt: 10 }) // 2 Bolt per Gear batch * 5 batches
+  })
+
   it('breaks a self-referential cycle instead of infinite-looping', async () => {
     const cyclicItems: ItemsMap = {
       A: {

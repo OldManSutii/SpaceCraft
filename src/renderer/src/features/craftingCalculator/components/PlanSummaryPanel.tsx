@@ -124,7 +124,7 @@ export default function PlanSummaryPanel({ onJump }: { onJump: (name: string) =>
 
       {summary.craftsRequiredSorted.length > 0 && (
         <>
-          <div className="plan-section-label">Prerequisite Crafts Required ({summary.craftsRequiredSorted.length})</div>
+          <div className="plan-section-label">Crafts Required ({summary.craftsRequiredSorted.length})</div>
           <div className="plan-crafts-table">
             <div className="plan-row plan-header-row">
               <span className="plan-cell name" />
