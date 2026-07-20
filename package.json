@@ -1,6 +1,6 @@
 {
   "name": "space-craft-toolbox",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Desktop app consolidating the SpaceCraft Base Planner, Crafting Calculator, and Corp Requests Tracker tools.",
   "main": "./out/main/index.js",
   "author": "Stephen Venables",
