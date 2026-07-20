@@ -71,7 +71,7 @@ export default function GridControls({
           value={cols}
           min={4}
           max={80}
-          onChange={(e) => setCols(parseInt(e.target.value, 10) || 24)}
+          onChange={(e) => setCols(parseInt(e.target.value, 10) || 25)}
         />
       </label>
       <label>
@@ -81,7 +81,7 @@ export default function GridControls({
           value={rows}
           min={4}
           max={80}
-          onChange={(e) => setRows(parseInt(e.target.value, 10) || 24)}
+          onChange={(e) => setRows(parseInt(e.target.value, 10) || 25)}
         />
       </label>
       <button type="button" onClick={() => resizeGrid(Math.max(4, Math.min(80, cols)), Math.max(4, Math.min(80, rows)))}>
@@ -122,8 +122,8 @@ export default function GridControls({
       <button
         type="button"
         className="danger"
-        onClick={() => {
-          if (confirmDialog('Clear the entire base layout?')) clearLayout()
+        onClick={async () => {
+          if (await confirmDialog('Clear the entire base layout?')) clearLayout()
         }}
       >
         Clear

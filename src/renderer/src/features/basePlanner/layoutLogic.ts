@@ -2,8 +2,10 @@ import { BMAP } from './data'
 import type { BuildingDef, LayoutData, PlacedBuilding } from './types'
 
 export function blankLayoutData(): LayoutData {
-  const cols = 24
-  const rows = 24
+  // Odd so the auto-placed Base HUB lands on an actual center cell (12 on each side) instead of
+  // straddling the boundary between two cells, which is what an even grid size gives you.
+  const cols = 25
+  const rows = 25
   const hubCol = Math.floor(cols / 2)
   const hubRow = Math.floor(rows / 2)
   return {

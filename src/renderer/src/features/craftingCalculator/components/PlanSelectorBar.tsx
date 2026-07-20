@@ -24,19 +24,19 @@ export default function PlanSelectorBar(): React.JSX.Element {
     setPromptAction(null)
   }
 
-  function handleDelete(): void {
+  async function handleDelete(): Promise<void> {
     const isOnlyPlan = Object.keys(registry.plans).length <= 1
     const message = isOnlyPlan
       ? `Delete "${activePlan.name}"? It's your only crafting plan — a fresh blank one will be created in its place.`
       : `Delete the crafting plan "${activePlan.name}"? This can't be undone.`
-    if (confirmDialog(message)) deletePlan()
+    if (await confirmDialog(message)) deletePlan()
   }
 
-  function handleClear(): void {
+  async function handleClear(): Promise<void> {
     const s = activePlan.state
     if (s.flagged.length === 0 && Object.keys(s.stock).length === 0 && Object.keys(s.qty).length === 0) return
     if (
-      confirmDialog(
+      await confirmDialog(
         'Clear the entire crafting plan? This unflags every item and resets quantities, breakdown selections, and stock entries.'
       )
     ) {
@@ -44,8 +44,24 @@ export default function PlanSelectorBar(): React.JSX.Element {
     }
   }
 
+  function cyclePlan(direction: 1 | -1): void {
+    const ids = Object.keys(registry.plans)
+    const idx = ids.indexOf(registry.activePlanId)
+    if (idx === -1 || ids.length === 0) return
+    const nextIdx = (idx + direction + ids.length) % ids.length
+    switchPlan(ids[nextIdx])
+  }
+
   return (
     <div className="plan-selector-bar">
+      <div className="select-stepper">
+        <button type="button" title="Previous plan" aria-label="Previous plan" onClick={() => cyclePlan(-1)} disabled={Object.keys(registry.plans).length <= 1}>
+          ▲
+        </button>
+        <button type="button" title="Next plan" aria-label="Next plan" onClick={() => cyclePlan(1)} disabled={Object.keys(registry.plans).length <= 1}>
+          ▼
+        </button>
+      </div>
       <select value={registry.activePlanId} onChange={(e) => switchPlan(e.target.value)} aria-label="Active crafting plan">
         {Object.entries(registry.plans).map(([id, plan]) => (
           <option key={id} value={id}>

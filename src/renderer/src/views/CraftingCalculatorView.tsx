@@ -84,7 +84,7 @@ export default function CraftingCalculatorView(): React.JSX.Element {
           className="search-input"
           placeholder="Search items or ingredients…"
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value.trim().toLowerCase())}
+          onChange={(e) => setSearchQuery(e.target.value.toLowerCase())}
         />
       </div>
 

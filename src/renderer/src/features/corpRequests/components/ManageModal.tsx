@@ -29,8 +29,8 @@ function ManageRow({ req }: { req: CorpRequestDef }): React.JSX.Element {
             <button
               className="toggle-btn to-inactive"
               type="button"
-              onClick={() => {
-                if (confirmDialog(`Remove the imported request "${req.title}"? This can't be undone.`)) {
+              onClick={async () => {
+                if (await confirmDialog(`Remove the imported request "${req.title}"? This can't be undone.`)) {
                   removeCustomRequest(req.id)
                 }
               }}

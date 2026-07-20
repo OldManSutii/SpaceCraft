@@ -101,6 +101,11 @@ select {
   color: var(--text-muted);
   margin-top: -6px;
 }
+.dialog-confirm-message {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.4;
+}
 .prompt-dialog-panel input[type='text'] {
   background: var(--panel-alt);
   border: 1px solid var(--border);
@@ -140,5 +145,35 @@ select {
   background: var(--panel-alt);
   border-color: var(--border);
   color: var(--text-muted);
+  cursor: default;
+}
+
+/* A tiny up/down stepper sat immediately left of a <select>, cycling through its options. */
+.select-stepper {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.select-stepper button {
+  width: 20px;
+  height: 15px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  line-height: 1;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.select-stepper button:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--amber);
+}
+.select-stepper button:disabled {
+  opacity: 0.4;
   cursor: default;
 }

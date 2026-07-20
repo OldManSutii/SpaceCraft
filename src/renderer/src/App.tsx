@@ -2,6 +2,7 @@ import { useAppShell, type TabId } from './store/appShell'
 import BasePlannerView from './views/BasePlannerView'
 import CraftingCalculatorView from './views/CraftingCalculatorView'
 import CorpRequestsView from './views/CorpRequestsView'
+import DialogHost from './components/DialogHost'
 import './App.css'
 
 const TABS: { id: TabId; label: string }[] = [
@@ -43,6 +44,7 @@ export default function App(): React.JSX.Element {
           <CorpRequestsView />
         </div>
       </main>
+      <DialogHost />
     </div>
   )
 }

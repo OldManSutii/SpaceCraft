@@ -86,17 +86,32 @@ export default function LayoutBar(): React.JSX.Element {
     else if (promptAction === 'rename') renameLayout(name)
     setPromptAction(null)
   }
-  function handleDelete(): void {
+  async function handleDelete(): Promise<void> {
     if (layouts.length <= 1) {
-      alertDialog("At least one layout has to stick around — use Clear All instead if you want to empty it out.")
+      await alertDialog("At least one layout has to stick around — use Clear All instead if you want to empty it out.")
       return
     }
     if (!current) return
-    if (confirmDialog(`Delete layout "${current.name}"? This can't be undone.`)) deleteLayout()
+    if (await confirmDialog(`Delete layout "${current.name}"? This can't be undone.`)) deleteLayout()
+  }
+
+  function cycleLayout(direction: 1 | -1): void {
+    const idx = layouts.findIndex((l) => l.id === activeLayoutId)
+    if (idx === -1 || layouts.length === 0) return
+    const nextIdx = (idx + direction + layouts.length) % layouts.length
+    switchLayout(layouts[nextIdx].id)
   }
 
   return (
     <div className="layout-bar">
+      <div className="select-stepper">
+        <button type="button" title="Previous layout" aria-label="Previous layout" onClick={() => cycleLayout(-1)} disabled={layouts.length <= 1}>
+          ▲
+        </button>
+        <button type="button" title="Next layout" aria-label="Next layout" onClick={() => cycleLayout(1)} disabled={layouts.length <= 1}>
+          ▼
+        </button>
+      </div>
       <select value={activeLayoutId} onChange={(e) => switchLayout(e.target.value)} aria-label="Active layout">
         {layouts.map((l) => (
           <option key={l.id} value={l.id}>

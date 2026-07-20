@@ -47,7 +47,7 @@ export default function CorpRequestsView(): React.JSX.Element {
   }
 
   async function handleResetWeek(): Promise<void> {
-    if (!confirmDialog('Start a new week? This clears all delivered quantities and resets the countdown.')) return
+    if (!(await confirmDialog('Start a new week? This clears all delivered quantities and resets the countdown.'))) return
     resetWeek()
   }
 
@@ -104,7 +104,7 @@ export default function CorpRequestsView(): React.JSX.Element {
           className="search-input"
           placeholder="Search requests or items…"
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value.trim().toLowerCase())}
+          onChange={(e) => setSearchQuery(e.target.value.toLowerCase())}
         />
       </div>
 

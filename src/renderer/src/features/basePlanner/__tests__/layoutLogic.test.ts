@@ -62,12 +62,25 @@ const BMAP = Object.fromEntries(BUILDINGS.map((b) => [b.key, b]))
 
 vi.mock('../data', () => ({ BUILDINGS, BMAP, CATEGORY_ORDER: ['Command', 'Crafting', 'Power', 'Pylon'] }))
 
-const { fitsInBounds, collides, instancePower, instanceMats, computeMaterialsTotals, computeSummary, occupancyMap } =
+const { fitsInBounds, collides, instancePower, instanceMats, computeMaterialsTotals, computeSummary, occupancyMap, blankLayoutData } =
   await import('../layoutLogic')
 
 function blankLayout(overrides: Partial<LayoutData> = {}): LayoutData {
   return { cols: 24, rows: 24, cell: 54, placed: [], overlayCounts: {}, nextId: 1, ...overrides }
 }
+
+describe('blankLayoutData', () => {
+  it('uses an odd grid size so the auto-placed Base HUB lands on a true center cell', () => {
+    const layout = blankLayoutData()
+    expect(layout.cols).toBe(25)
+    expect(layout.rows).toBe(25)
+    const hub = layout.placed.find((p) => p.key === 'base_hub')
+    expect(hub).toMatchObject({ col: 12, row: 12 })
+    // 12 columns/rows on either side of the hub — a true center, not straddling two cells.
+    expect(hub!.col).toBe((layout.cols - 1) / 2)
+    expect(hub!.row).toBe((layout.rows - 1) / 2)
+  })
+})
 
 describe('fitsInBounds / collides', () => {
   it('rejects placements outside the grid', () => {
