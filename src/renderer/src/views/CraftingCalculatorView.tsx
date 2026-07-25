@@ -8,6 +8,7 @@ import PlanSummaryPanel from '../features/craftingCalculator/components/PlanSumm
 import PlanSelectorBar from '../features/craftingCalculator/components/PlanSelectorBar'
 import HideUnownedToggle from '../components/HideUnownedToggle'
 import BlueprintManager from '../components/BlueprintManager'
+import { syncMachineCountsFromActiveBases } from '../store/machineSync'
 import { alertDialog } from '../lib/nativeDialogs'
 import '../features/craftingCalculator/craftingCalculator.css'
 
@@ -77,6 +78,16 @@ export default function CraftingCalculatorView(): React.JSX.Element {
     setAllBreakdown(show)
   }
 
+  function handleSyncFromActiveBases(): void {
+    const { synced } = syncMachineCountsFromActiveBases()
+    const machines = Object.entries(synced)
+    if (machines.length === 0) {
+      alertDialog('No active bases with matching crafting machines found — mark a layout "Active base" in the Base Planner first.')
+      return
+    }
+    alertDialog(`Synced machine counts from active bases:\n${machines.map(([m, q]) => `${m}: ${q}`).join('\n')}`)
+  }
+
   if (!hydrated) {
     return (
       <div className="crafting-calculator-view wrap">
@@ -103,6 +114,14 @@ export default function CraftingCalculatorView(): React.JSX.Element {
             title={allPlanCardsShown ? 'Hide every card and breakdown for the current plan' : 'Show every card and breakdown for the current plan'}
           >
             {allPlanCardsShown ? 'Hide all plan cards' : 'Show all plan cards'}
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={handleSyncFromActiveBases}
+            title="Overwrite machine counts here with the buildings placed in Base Planner layouts marked 'Active base'"
+          >
+            Sync from active bases
           </button>
           <PlanSelectorBar />
         </div>

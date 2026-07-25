@@ -363,21 +363,48 @@ crafting plans than to Base Planner's single-active-layout grid.
 
 ## Item 2 — Base Building rework
 
-### 2a. Recipe designation + real output/hr, generalized to all crafting machines
+### 2a. Recipe designation + real output/hr, generalized to all crafting machines ✅ *Done*
 
 **Approach**: introduce one shared, read-only reference-data boundary between
 `basePlanner` and `craftingCalculator` (the first time these two features share
-data beyond the one-shot handoff): new `src/renderer/src/data/machineRecipes.ts`,
+data beyond the one-shot handoff): `src/renderer/src/data/machineRecipes.ts`,
 importing only from `craftingCalculator/data`'s public `index.ts` (never reaching
-into its `store.ts`/`craftLogic.ts` internals). Exposes `recipesForMachine(name)`
-and `bestOutputPerHour(name)`. `basePlanner` imports from this shared module, not
-from `craftingCalculator` directly.
+into its `store.ts`/`craftLogic.ts` internals). Exposes `recipeOptionsForMachine(name)`
+(one `{key, itemName, recipeIndex, recipe}` entry per matching recipe, `key`
+using craftingCalculator's `recipeKey` scheme so a placed building's chosen
+recipe is addressed the same stable way blueprint ownership is) and
+`outputPerHour(recipe)` (raw output/hour for one specific recipe). Both
+already respect `isItemVisible`/`isRecipeAvailable` (Item 4's hidden/gated
+content) since they're built on the same `entriesForMachine` used by
+`bestOutputPerHour`.
 
-Extend `BuildingDef.config` with a new kind, `RecipeConfig { type: 'recipe', field, default }`, resolved dynamically against `machineRecipes` (unlike Smelter's static `VariantConfig`). Apply this to every machine building with matching recipes in Crafting Calculator (Assembler, Factory, Chemical Factory, Crystallizer, Bottling Plant, etc.), not just Assembler. UI: extend the existing per-instance settings panel (already used for Smelter's variant dropdown) with a recipe picker + computed output/hr wherever `config.type === 'recipe'`.
+`BuildingDef.config` gained `RecipeConfig { type: 'recipe', field, default: '' }`
+(resolved dynamically against `machineRecipes`, unlike Smelter's static
+`VariantConfig` options map — `default: ''` means "not chosen yet" rather
+than guessing). Applied to the 5 buildings with real, matching Crafting
+Calculator recipes and no other config: Assembler, Factory, Chemical
+Factory, Crystallizer, Bottling Plant. **Not** applied to Smelter (already
+has its own working `VariantConfig`) or Xenic Farm (already has an
+`OptionsConfig` for lighting/temperature — the current one-config-per-building
+model can't combine two simultaneously; Xenic Farm's Seed Extractor recipe
+designation is deferred until that's needed). Recycling Plant was also
+skipped — it has zero matching recipes now that Recycling was excluded
+entirely from `items.json` (see the chance-based-output note above).
 
-**Files**: new `src/renderer/src/data/machineRecipes.ts` + test. Modify `basePlanner/types.ts` (config kind), `layoutLogic.ts` (output display), `data/buildings.json` (add `config` to each applicable machine), `components/` (settings panel). Data fix: `craftingCalculator/data/items.json` (`"Factory Factory"` → `"Factory"`).
+UI: `FloatToolbar.tsx`'s existing per-instance settings panel (already used
+for Smelter's variant dropdown) gained a `config.type === 'recipe'` branch —
+a `<select>` of every option from `recipeOptionsForMachine(BUILDING_TO_MACHINE[def.name])`,
+plus the computed output/hr and an `OwnershipBadge` for whichever recipe is
+selected (reusing Item 4's shared display primitive). Verified live:
+placing an Assembler and picking "Wire" showed "80 Wire/hr" correctly.
 
-**Open decision**: single recipe per placed instance (matches Smelter's one-variant pattern) vs. multiple simultaneous — default single.
+**Open decision resolved**: single recipe per placed instance (matches
+Smelter's one-variant pattern), not multiple simultaneous.
+
+**Files**: `src/renderer/src/data/machineRecipes.ts` + test (extended, not new — it
+already existed as a foundational task). `basePlanner/types.ts` (`RecipeConfig`),
+`basePlanner/store.ts` (`placeBuilding`'s recipe-config default), `data/buildings.json`
+(5 buildings tagged), `components/FloatToolbar.tsx` + `basePlanner.css`.
 
 ### 2b. Combined output view across bases + "feeds into" linkage
 
@@ -391,17 +418,19 @@ Extend `BuildingDef.config` with a new kind, `RecipeConfig { type: 'recipe', fie
 
 ---
 
-## Item 3 — Auto-populate Crafting Calculator machines from active bases
+## Item 3 — Auto-populate Crafting Calculator machines from active bases ✅ *Done*
 
-**Approach**: one-shot "Sync from active bases" button in Crafting Calculator, consistent with the existing one-shot handoff pattern — not continuous auto-sync (would require a new cross-store reactive pattern unused elsewhere; defer to v2.x).
+**Approach**: one-shot "Sync from active bases" button in Crafting Calculator, consistent with the existing one-shot handoff pattern — not continuous auto-sync.
 
-**Data model**: add `active?: boolean` to `Layout` (simple boolean, not a general tag array — nothing else needs multi-tag yet). New `summedBuildingCountsAcrossActiveLayouts(layouts)` in `layoutLogic.ts`. New sync function (in the shared boundary from 2a, or `src/renderer/src/store/machineSync.ts`) mapping building names → machine names via an explicit alias table (not raw string equality) and calling Crafting Calculator's machine-count setter.
+**Data model**: `Layout.active?: boolean` (simple boolean, distinct from `activeLayoutId` which means "open in the editor" — a toggle checkbox next to the layout selector in `LayoutBar.tsx`, and a `★` marker in the dropdown's own options). `summedBuildingCountsAcrossActiveLayouts(layouts)` in `layoutLogic.ts` sums `computeSummary(layout.data).counts` (building key → placed count) across every `active` layout, reusing the existing per-layout counting logic rather than re-walking `placed`/`overlayCounts`. `store/machineSync.ts`'s `syncMachineCountsFromActiveBases()` maps each building key → `BuildingDef.name` → machine name via `BUILDING_TO_MACHINE`, then calls the active Crafting Calculator plan's `setMachineCount` for each matched machine.
 
-**Prerequisite**: resolve `"Seed Extractor"`/`"Factory Factory"` per the data-cleanup step above before relying on name matching.
+**Manual-operation exclusion**: machines in `MANUAL_OPERATION_MACHINES` (currently just Seed Extractor) are excluded from the sync entirely, per that set's own documented contract — a building count doesn't represent parallel automated throughput for a machine the player has to work by hand.
 
-**Files**: modify `basePlanner/types.ts` (`active`), `store.ts` (`toggleActive`), `components/` (toggle UI in layout list/switcher). New `store/machineSync.ts` + test. Modify `craftingCalculator/store.ts` (bulk setter if needed), `views/CraftingCalculatorView.tsx` (sync button).
+**Verified live**: placed 2 Assemblers in a layout, marked it "Active base," clicked "Sync from active bases" in Crafting Calculator — got back `Assembler: 2`, exactly matching the placed count.
 
-**Open decision**: sync-conflict behavior — default: overwrite `machineCounts` for machines matched to an active-base building; leave untouched any machine name with no active-base match (so manual entries for unresolved machines like `"Seed Extractor"` aren't wiped).
+**Files**: `basePlanner/types.ts` (`Layout.active`), `store.ts` (`toggleActive`), `components/LayoutBar.tsx` (toggle + dropdown marker), `layoutLogic.ts` (`summedBuildingCountsAcrossActiveLayouts` + test). New `store/machineSync.ts` + test. `views/CraftingCalculatorView.tsx` (sync button + result alert).
+
+**Open decision resolved**: sync-conflict behavior — overwrites `machineCounts` only for machines matched to an active-base building; any other machine name (including one with a stale count from a since-deactivated base) is left completely untouched, so a manual entry for an unmatched machine (like `"Seed Extractor"`) is never wiped by a sync.
 
 ---
 

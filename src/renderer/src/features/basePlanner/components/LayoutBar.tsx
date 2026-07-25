@@ -75,6 +75,7 @@ export default function LayoutBar(): React.JSX.Element {
   const duplicateLayout = useBasePlannerStore((s) => s.duplicateLayout)
   const renameLayout = useBasePlannerStore((s) => s.renameLayout)
   const deleteLayout = useBasePlannerStore((s) => s.deleteLayout)
+  const toggleActive = useBasePlannerStore((s) => s.toggleActive)
   const [reorderOpen, setReorderOpen] = useState(false)
   const [promptAction, setPromptAction] = useState<PromptAction | null>(null)
 
@@ -115,10 +116,15 @@ export default function LayoutBar(): React.JSX.Element {
       <select value={activeLayoutId} onChange={(e) => switchLayout(e.target.value)} aria-label="Active layout">
         {layouts.map((l) => (
           <option key={l.id} value={l.id}>
+            {l.active ? '★ ' : ''}
             {l.name}
           </option>
         ))}
       </select>
+      <label className="layout-active-toggle" title="Mark this layout as an actually-built base — feeds the Crafting Calculator's 'Sync from active bases' machine-count sync">
+        <input type="checkbox" checked={!!current?.active} onChange={() => current && toggleActive(current.id)} />
+        Active base
+      </label>
       <button type="button" onClick={() => setPromptAction('new')}>
         + New
       </button>

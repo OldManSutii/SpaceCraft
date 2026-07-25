@@ -1,5 +1,9 @@
 import { BMAP } from '../data'
 import { useBasePlannerStore } from '../store'
+import { recipeOptionsForMachine, outputPerHour, BUILDING_TO_MACHINE } from '../../../data/machineRecipes'
+import { fmt } from '../../craftingCalculator/format'
+import { useOwnedRecipes } from '../../../components/useOwnedRecipes'
+import OwnershipBadge from '../../../components/OwnershipBadge'
 import type { LayoutData } from '../types'
 
 export default function FloatToolbar({
@@ -17,6 +21,7 @@ export default function FloatToolbar({
 }): React.JSX.Element | null {
   const updateBuildingSettings = useBasePlannerStore((s) => s.updateBuildingSettings)
   const setCustomPower = useBasePlannerStore((s) => s.setCustomPower)
+  const { isOwned } = useOwnedRecipes()
 
   const p = layout.placed.find((x) => x.id === selectedId)
   if (!p) return null
@@ -97,6 +102,38 @@ export default function FloatToolbar({
                     </option>
                   ))}
                 </select>
+              )}
+            </>
+          )
+        })()}
+
+      {def.config?.type === 'recipe' &&
+        (() => {
+          const recipeConfig = def.config
+          const machineName = BUILDING_TO_MACHINE[def.name] || def.name
+          const options = recipeOptionsForMachine(machineName)
+          const selectedKey = p.settings?.[recipeConfig.field] || recipeConfig.default
+          const selected = options.find((o) => o.key === selectedKey)
+          return (
+            <>
+              <select
+                title="Recipe"
+                value={selectedKey}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => updateBuildingSettings(p.id, { [recipeConfig.field]: e.target.value })}
+              >
+                <option value="">— choose a recipe —</option>
+                {options.map((o) => (
+                  <option key={o.key} value={o.key}>
+                    {o.itemName} ({Object.keys(o.recipe.inputs).join(' + ') || 'no inputs'})
+                  </option>
+                ))}
+              </select>
+              {selected && (
+                <span className="recipe-output-info" title="Raw output at 100% uptime — doesn't account for stalls waiting on inputs">
+                  {fmt(outputPerHour(selected.recipe))} {selected.itemName}/hr
+                  <OwnershipBadge owned={isOwned(selected.key)} />
+                </span>
               )}
             </>
           )

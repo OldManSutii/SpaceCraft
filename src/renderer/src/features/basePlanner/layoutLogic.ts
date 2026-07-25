@@ -1,5 +1,5 @@
 import { BMAP } from './data'
-import type { BuildingDef, LayoutData, PlacedBuilding } from './types'
+import type { BuildingDef, Layout, LayoutData, PlacedBuilding } from './types'
 
 export function blankLayoutData(): LayoutData {
   // Odd so the auto-placed Base HUB lands on an actual center cell (12 on each side) instead of
@@ -167,4 +167,21 @@ export function computeSummary(layout: LayoutData): SummaryTotals {
   }
 
   return { netPower: -totalPower, powerUsed, powerAvail, netFootprint: -totalFootprint, fpUsed, fpAvail, materials, counts, powerByType }
+}
+
+/**
+ * Building-key -> placed count, summed across every layout marked `active`
+ * (roadmap Item 3 — "an actually-built base", distinct from which layout is
+ * open in the editor). Reuses computeSummary's own counts rather than
+ * re-walking `placed`/`overlayCounts`, so the two never disagree. Feeds
+ * store/machineSync.ts's building-name -> machine-name mapping.
+ */
+export function summedBuildingCountsAcrossActiveLayouts(layouts: Layout[]): Record<string, number> {
+  const totals: Record<string, number> = {}
+  for (const layout of layouts) {
+    if (!layout.active) continue
+    const { counts } = computeSummary(layout.data)
+    for (const [key, qty] of Object.entries(counts)) totals[key] = (totals[key] || 0) + qty
+  }
+  return totals
 }

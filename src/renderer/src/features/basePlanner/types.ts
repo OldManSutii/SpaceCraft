@@ -30,7 +30,21 @@ export interface OptionsConfig {
   fields: OptionsField[]
 }
 
-export type BuildingConfig = VariantConfig | CustomPowerConfig | OptionsConfig
+/**
+ * A per-instance recipe designation (roadmap Item 2a) — resolved dynamically
+ * against craftingCalculator's items.json via data/machineRecipes.ts's
+ * recipeOptionsForMachine(), unlike VariantConfig's static `options` map.
+ * `default` is '' (no recipe chosen yet) rather than auto-picking one, since
+ * this is meant to record what the player has explicitly set their building
+ * to produce, not a guess.
+ */
+export interface RecipeConfig {
+  type: 'recipe'
+  field: string
+  default: string
+}
+
+export type BuildingConfig = VariantConfig | CustomPowerConfig | OptionsConfig | RecipeConfig
 
 export interface BuildingDef {
   key: string
@@ -80,6 +94,8 @@ export interface Layout {
   id: string
   name: string
   data: LayoutData
+  /** Marks this layout as an actually-built base (roadmap Item 3), distinct from activeLayoutId ("open in editor") -- feeds the Crafting Calculator machine-count sync. Undefined/false = not active. */
+  active?: boolean
 }
 
 export interface LayoutsState {

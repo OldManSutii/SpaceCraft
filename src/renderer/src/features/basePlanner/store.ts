@@ -22,6 +22,7 @@ interface BasePlannerStore {
   renameLayout: (name: string) => void
   deleteLayout: () => void
   moveLayoutOrder: (from: number, to: number) => void
+  toggleActive: (id: string) => void
 
   resizeGrid: (cols: number, rows: number) => void
   setCellSize: (cell: number) => void
@@ -108,6 +109,14 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
           return { layoutsState: { ...st.layoutsState, layouts } }
         }),
 
+      toggleActive: (id) =>
+        set((st) => ({
+          layoutsState: {
+            ...st.layoutsState,
+            layouts: st.layoutsState.layouts.map((l) => (l.id === id ? { ...l, active: !l.active } : l))
+          }
+        })),
+
       resizeGrid: (cols, rows) =>
         updateActiveData(set, get, (d) => ({
           cols,
@@ -137,6 +146,8 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
           } else if (def.config.type === 'variant') {
             placedObj.settings = { [def.config.field]: variant || def.config.default }
             if (material) placedObj.settings.material = material
+          } else if (def.config.type === 'recipe') {
+            placedObj.settings = { [def.config.field]: def.config.default }
           }
         }
         updateActiveData(set, get, (d) => ({ placed: [...d.placed, placedObj], nextId: d.nextId + 1 }))

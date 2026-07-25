@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { BuildingDef, LayoutData, PlacedBuilding } from '../types'
+import type { BuildingDef, Layout, LayoutData, PlacedBuilding } from '../types'
 
 const BUILDINGS: BuildingDef[] = [
   { key: 'hub', name: 'Hub', category: 'Command', w: 1, h: 1, overlay: false, power: -50, footprint: -10, icon: 'hub', mats: {} },
@@ -62,8 +62,17 @@ const BMAP = Object.fromEntries(BUILDINGS.map((b) => [b.key, b]))
 
 vi.mock('../data', () => ({ BUILDINGS, BMAP, CATEGORY_ORDER: ['Command', 'Crafting', 'Power', 'Pylon'] }))
 
-const { fitsInBounds, collides, instancePower, instanceMats, computeMaterialsTotals, computeSummary, occupancyMap, blankLayoutData } =
-  await import('../layoutLogic')
+const {
+  fitsInBounds,
+  collides,
+  instancePower,
+  instanceMats,
+  computeMaterialsTotals,
+  computeSummary,
+  occupancyMap,
+  blankLayoutData,
+  summedBuildingCountsAcrossActiveLayouts
+} = await import('../layoutLogic')
 
 function blankLayout(overrides: Partial<LayoutData> = {}): LayoutData {
   return { cols: 24, rows: 24, cell: 54, placed: [], overlayCounts: {}, nextId: 1, ...overrides }
@@ -167,5 +176,36 @@ describe('computeMaterialsTotals / computeSummary', () => {
     // hub footprint -10 (generates 10), smelter +3 (uses 3) -> net = -(-10+3) = 7
     expect(summary.netFootprint).toBe(7)
     expect(summary.counts).toEqual({ hub: 1, smelter: 1 })
+  })
+})
+
+describe('summedBuildingCountsAcrossActiveLayouts', () => {
+  function layout(id: string, active: boolean | undefined, placed: PlacedBuilding[]): Layout {
+    return { id, name: id, active, data: blankLayout({ placed }) }
+  }
+
+  it('ignores layouts not marked active', () => {
+    const layouts = [
+      layout('a', true, [{ id: 1, key: 'smelter', col: 0, row: 0, w: 1, h: 1, rot: false }]),
+      layout('b', false, [{ id: 1, key: 'smelter', col: 0, row: 0, w: 1, h: 1, rot: false }]),
+      layout('c', undefined, [{ id: 1, key: 'smelter', col: 0, row: 0, w: 1, h: 1, rot: false }])
+    ]
+    expect(summedBuildingCountsAcrossActiveLayouts(layouts)).toEqual({ smelter: 1 })
+  })
+
+  it('sums the same building key across multiple active layouts', () => {
+    const layouts = [
+      layout('a', true, [{ id: 1, key: 'smelter', col: 0, row: 0, w: 1, h: 1, rot: false }]),
+      layout('b', true, [
+        { id: 1, key: 'smelter', col: 0, row: 0, w: 1, h: 1, rot: false },
+        { id: 2, key: 'smelter', col: 1, row: 0, w: 1, h: 1, rot: false }
+      ])
+    ]
+    expect(summedBuildingCountsAcrossActiveLayouts(layouts)).toEqual({ smelter: 3 })
+  })
+
+  it('returns an empty object when no layout is active', () => {
+    const layouts = [layout('a', false, [{ id: 1, key: 'smelter', col: 0, row: 0, w: 1, h: 1, rot: false }])]
+    expect(summedBuildingCountsAcrossActiveLayouts(layouts)).toEqual({})
   })
 })

@@ -1,5 +1,5 @@
 import { ITEMS } from '../features/craftingCalculator/data'
-import { recipeGain, isItemVisible, isRecipeAvailable } from '../features/craftingCalculator/dataAccess'
+import { recipeGain, recipeKey, isItemVisible, isRecipeAvailable } from '../features/craftingCalculator/dataAccess'
 import { parseDuration } from '../features/craftingCalculator/format'
 import type { Recipe } from '../features/craftingCalculator/types'
 
@@ -11,6 +11,7 @@ import type { Recipe } from '../features/craftingCalculator/types'
 
 interface MachineRecipeEntry {
   itemName: string
+  recipeIndex: number
   recipe: Recipe
 }
 
@@ -22,9 +23,9 @@ function entriesForMachine(machineName: string): MachineRecipeEntry[] {
   const out: MachineRecipeEntry[] = []
   for (const itemName of Object.keys(ITEMS)) {
     if (!isItemVisible(itemName)) continue
-    for (const recipe of ITEMS[itemName].recipes) {
-      if (recipe.machine === machineName && isRecipeAvailable(recipe)) out.push({ itemName, recipe })
-    }
+    ITEMS[itemName].recipes.forEach((recipe, recipeIndex) => {
+      if (recipe.machine === machineName && isRecipeAvailable(recipe)) out.push({ itemName, recipeIndex, recipe })
+    })
   }
   return out
 }
@@ -32,6 +33,30 @@ function entriesForMachine(machineName: string): MachineRecipeEntry[] {
 /** Every recipe (across every item) craftable on the given machine. */
 export function recipesForMachine(machineName: string): Recipe[] {
   return entriesForMachine(machineName).map((e) => e.recipe)
+}
+
+export interface RecipeOption {
+  /** Stable identifier (craftingCalculator's recipeKey scheme) -- what a Base Planner RecipeConfig field's value is set to. */
+  key: string
+  itemName: string
+  recipeIndex: number
+  recipe: Recipe
+}
+
+/** Every currently-visible/available recipe option craftable on the given machine, for a per-instance recipe picker (roadmap Item 2a). */
+export function recipeOptionsForMachine(machineName: string): RecipeOption[] {
+  return entriesForMachine(machineName).map(({ itemName, recipeIndex, recipe }) => ({
+    key: recipeKey(itemName, recipeIndex),
+    itemName,
+    recipeIndex,
+    recipe
+  }))
+}
+
+/** Raw output quantity/hour for one specific recipe -- 0 if machineTime is missing/invalid (never divides by zero). */
+export function outputPerHour(recipe: Recipe): number {
+  const seconds = parseDuration(recipe.machineTime)
+  return seconds > 0 ? recipe.output * (3600 / seconds) : 0
 }
 
 /**
@@ -50,7 +75,7 @@ export function bestOutputPerHour(
   for (const { itemName, recipe } of entriesForMachine(machineName)) {
     const seconds = parseDuration(recipe.machineTime)
     if (seconds <= 0) continue // bad/missing machineTime — skip, don't divide by zero
-    const perHour = recipe.output * (3600 / seconds)
+    const perHour = outputPerHour(recipe)
     const gainPerHour = recipeGain(ITEMS[itemName], recipe) * (3600 / seconds)
     if (!best || gainPerHour > best.gainPerHour) {
       best = { itemName, recipe, perHour, gainPerHour }

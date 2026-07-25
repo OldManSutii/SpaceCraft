@@ -77,7 +77,7 @@ const RAW_INFO: RawInfoMap = {}
 
 vi.mock('../../features/craftingCalculator/data', () => ({ ITEMS, RAW_INFO }))
 
-const { recipesForMachine, bestOutputPerHour, BUILDING_TO_MACHINE, MANUAL_OPERATION_MACHINES } =
+const { recipesForMachine, recipeOptionsForMachine, outputPerHour, bestOutputPerHour, BUILDING_TO_MACHINE, MANUAL_OPERATION_MACHINES } =
   await import('../machineRecipes')
 
 describe('recipesForMachine', () => {
@@ -91,6 +91,30 @@ describe('recipesForMachine', () => {
 
   it('returns an empty array for a machine with no matching recipes', () => {
     expect(recipesForMachine('Nonexistent Machine')).toEqual([])
+  })
+})
+
+describe('recipeOptionsForMachine', () => {
+  it('returns one option per matching recipe, with a stable recipeKey-scheme key', () => {
+    const options = recipeOptionsForMachine('Smelter')
+    expect(options).toHaveLength(3)
+    const ironOption = options.find((o) => o.itemName === 'Iron Ingot')
+    expect(ironOption).toMatchObject({ key: 'Iron Ingot#0', itemName: 'Iron Ingot', recipeIndex: 0 })
+  })
+
+  it('returns an empty array for a machine with no matching recipes', () => {
+    expect(recipeOptionsForMachine('Nonexistent Machine')).toEqual([])
+  })
+})
+
+describe('outputPerHour', () => {
+  it('computes raw output/hour for a specific recipe', () => {
+    expect(outputPerHour(ITEMS['Iron Ingot'].recipes[0])).toBeCloseTo(3600) // 10 output / 10s
+    expect(outputPerHour(ITEMS.Widget.recipes[0])).toBeCloseTo(240) // 4 output / 60s
+  })
+
+  it('returns 0 for an unparseable/empty machineTime instead of dividing by zero', () => {
+    expect(outputPerHour(ITEMS.Broken.recipes[0])).toBe(0)
   })
 })
 
