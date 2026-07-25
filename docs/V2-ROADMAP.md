@@ -164,15 +164,84 @@ Extend `BuildingDef.config` with a new kind, `RecipeConfig { type: 'recipe', fie
 
 ---
 
-## Sequencing
+## Task Breakdown & Sequencing
 
-**Phase A — foundational**: data cleanup (`items.json` fixes) → Item 4 (blueprint ownership, establishes the owned-recipe gating pattern that 2a should also respect) → Item 2a (Assembler/machine recipes + output/hr, establishes the shared `basePlanner`↔`craftingCalculator` data boundary).
+Two decisions confirmed since the initial roadmap, both affecting task order:
+- **2a/4 interaction**: Base Planner's machine recipe picker does **not** gate by
+  ownership. It shows all recipes, visually flags unowned ones, and offers a
+  hide/show-unowned toggle — the same display convention Item 4 uses in Crafting
+  Calculator's `ItemCard`. This should be built as one shared UI/logic piece
+  reused by both, not two separate implementations.
+- **Ordering**: foundational architecture (shared data boundary + name mapping)
+  is built before the `items.json` fixes, because building that mapping is what
+  surfaces exactly which data needs fixing — the fixes fall out of that work
+  rather than preceding it.
 
-**Phase B — depends on Phase A**: Item 3 (active-base tagging + machine sync, reuses 2a's shared boundary) and Item 2b (combined output view, benefits from 2a's real output numbers) — can run in parallel with each other.
+### Foundational tasks (do first — each one unblocks 2+ items below)
 
-**Phase C — independent, parallelizable anytime**: Item 1 (Ship Planner — fully greenfield) and Item 5 (Corp Requests OCR improvements).
+1. **Branch/CI scaffolding** — create the `v2.0-dev` integration branch and (recommended, low-cost) a minimal `.github/workflows/ci.yml` running `npm run typecheck && npm run test` on PRs into it. Zero code risk, pure process; do this before any other work lands so item branches have somewhere to merge into. *Blocks: nothing technically, but should exist before step 2 onward.*
 
-**Phase D — largest scope, do last**: Item 6 (overlay tool), both because of its architectural risk and because it builds on Item 5's OCR pooling work.
+2. **Shared cross-feature data-access module** — create `src/renderer/src/data/` (or `shared/`) as a new, deliberately thin layer that re-exports read-only accessors over `craftingCalculator`'s `ITEMS`/`RAW_INFO` (via its public `data/index.ts`, never its `store.ts`/`craftLogic.ts` internals). This is the single most-reused piece of new infrastructure in the whole roadmap — establish the convention here (one-directional imports: `basePlanner`/`shipPlanner` → `shared` → `craftingCalculator/data`) before any feature starts consuming it. *Unblocks: Item 1 (ship part costs), Item 2a (machine recipes), Item 3 (needs the same module for building/machine name resolution).*
+
+3. **Building ↔ Machine name mapping** — inside the shared module from #2, build the explicit alias table between `basePlanner/data/buildings.json` building names and `craftingCalculator/data/items.json`'s `Recipe.machine` values. Building this table requires enumerating both name sets, which is exactly what surfaces the data problems: `"Factory Factory"` (fix to `"Factory"` in `items.json`) and `"Seed Extractor"` (no matching building — decide: add the building, or record it in the alias table as an explicit "no Base Planner equivalent" skip entry). *Unblocks: Item 2a (which buildings get a recipe picker) and Item 3 (active-base → machine-count sync) — this is the same table both items need; build it once.*
+
+4. **Recipe stable-key scheme** — add a small utility (e.g. in `craftingCalculator/dataAccess.ts` or the new shared module) producing a stable key per recipe, `` `${itemName}#${recipeIndex}` ``, plus a lookup helper. This is the addressing scheme both ownership state (#5) and any UI that flags "is this recipe owned" need to agree on — decide and implement it once, before either consumer is built. *Unblocks: Item 4's ownership store, Item 2a's unowned-recipe flagging.*
+
+5. **Blueprint ownership data layer (store only, not full UI yet)** — stand up `craftingCalculator/blueprintStore.ts` (`ownedRecipeKeys` persisted set, default-all-owned migration, `STORE_FILES.blueprintOwnership` entry) using the key scheme from #4. Getting just the store + a read hook in place early means Item 2a's recipe picker can flag unowned recipes without waiting for Item 4's full gating UI/logic to be finished. *Unblocks: Item 4 (builds on top of this) and Item 2a (reads from it).*
+
+6. **Shared "recipe ownership" display primitive** — build one small reusable piece (e.g. a `useOwnedRecipes()` hook + an `OwnershipBadge`/hide-unowned-toggle component) that reads the store from #5. Both Crafting Calculator's `ItemCard`/`RecipeBlock` (Item 4) and Base Planner's per-building recipe picker (Item 2a) import this instead of each rolling their own flagging UI. *Directly answers the user's "flag, don't gate" requirement in a way that stays consistent across both tools.*
+
+### Per-item tasks (after the foundational layer above)
+
+**Item 1 — Ship Planner**
+- Obtain/export the original SpaceCraft Google Sheet data (blocking on user; needed before part stats can be entered) — cross-reference part names against `craftingCalculator` item names while doing this, since costs will reference them via #2.
+- Scaffold `features/shipPlanner/` (types, store, data loader, components) per the standard feature-module convention.
+- Implement `shipLogic.ts` (unfilled-slot detection + auto-generation to reach "operable").
+- Register the tab (`App.tsx`, `appShell.ts` `TabId`, `STORE_FILES.shipPlanner`).
+
+**Item 2a — Machine recipe designation + output/hr (generalized)**
+- *Depends on foundational #2, #3, #4, #5, #6.*
+- Add `RecipeConfig` to `BuildingDef.config`; mark it on every building with matching recipes (Assembler, Factory, Chemical Factory, Crystallizer, Bottling Plant, etc.) in `buildings.json`.
+- Build the recipe-picker UI (extends the existing Smelter variant-picker panel) using the shared ownership badge/toggle from #6.
+- Compute and display output/hr via the shared module's `bestOutputPerHour()`.
+
+**Item 2b — Combined output view + "feeds into" links**
+- Can start in parallel with 2a's build (data model is independent), but the view is most useful once 2a's real output numbers exist — sequence its UI polish after 2a lands.
+- `LayoutLink` type + CRUD in `basePlanner/store.ts`.
+- `computeCombinedSummary()` in `layoutLogic.ts`.
+- `CombinedOutputView` component.
+
+**Item 3 — Active-base tagging + Crafting Calculator machine sync**
+- *Depends on foundational #2, #3.*
+- Add `active?: boolean` to `Layout` + toggle UI.
+- `summedBuildingCountsAcrossActiveLayouts()` using the alias table from #3.
+- "Sync from active bases" action + button in Crafting Calculator.
+
+**Item 4 — Blueprint ownership (full gating + management UI)**
+- *Depends on foundational #4, #5, #6 (store already exists — this item finishes the feature.)*
+- Ownership-aware `bestRecipeIndex()`/`buildCraftsRequired()` (auto-selection/auto-plans skip unowned, with a visually-flagged fallback if nothing owned).
+- `BlueprintManager.tsx` management panel + bulk "mark all owned."
+- Wire the shared badge/toggle from #6 into `ItemCard`/`RecipeBlock`.
+
+**Item 5 — Corp Requests OCR improvements**
+- Fully independent of the above — can run in parallel with any phase.
+- Confidence scores: extend `recognizeText()` return shape, thread through IPC/preload, surface in `ImportRequestsModal.tsx`.
+- Region-based cropping (higher risk/effort — calibrate against real screenshots, fallback to whole-image OCR on implausible crops).
+- Bounded worker pool for batch imports.
+
+**Item 6 — Overlay tool (stretch goal)**
+- *Depends on Item 5's worker-pool work being stable — sequence after it.*
+- Second `BrowserWindow` (transparent/click-through) + `desktopCapturer` capture.
+- `features/overlay/` module (types, store, `inventoryParsing.ts`).
+- Capture-on-demand first; continuous polling as an explicit opt-in toggle.
+
+### Summary ordering
+
+**Do first (unlocks everything else):** 1 → 2 → 3 → 4 → 5 → 6 (foundational tasks, roughly in listed order — 3 and 4 can overlap since they touch different files).
+**Then, in parallel:** Item 1 (Ship Planner) and Item 5 (OCR improvements) — no dependency on the foundational layer's cross-tool pieces beyond what already exists.
+**Then, in parallel:** Item 2a and Item 3 (both consume the foundational alias table/shared module directly).
+**Then:** Item 2b (benefits from 2a) and Item 4's remaining gating/UI work (benefits from 2a's UI conventions being settled).
+**Last:** Item 6, once Item 5 is stable.
 
 ## Git branching strategy
 
