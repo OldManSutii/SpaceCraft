@@ -12,6 +12,9 @@ import '../features/craftingCalculator/craftingCalculator.css'
 export default function CraftingCalculatorView(): React.JSX.Element {
   const hydrated = useCraftingPlansStore((s) => s.hydrated)
   const importPlanFromMaterials = useCraftingPlansStore((s) => s.importPlanFromMaterials)
+  const flagged = useCraftingPlansStore((s) => s.activeState().flagged)
+  const breakdownEnabled = useCraftingPlansStore((s) => s.activeState().breakdownEnabled)
+  const setAllBreakdown = useCraftingPlansStore((s) => s.setAllBreakdown)
 
   // This view stays mounted even while another tab is active (see App.tsx),
   // so the effect must depend on pendingHandoff itself — not just run once
@@ -55,6 +58,22 @@ export default function CraftingCalculatorView(): React.JSX.Element {
     })
   }
 
+  // "All shown" means every flagged (in-plan) item's card is revealed and
+  // its breakdown is expanded — the button flips both together, scoped only
+  // to plan items, leaving any other manually-revealed card untouched.
+  const allPlanCardsShown =
+    flagged.length > 0 && flagged.every((name) => revealedCards.has(name) && breakdownEnabled.includes(name))
+
+  function toggleAllPlanCards(): void {
+    const show = !allPlanCardsShown
+    setRevealedCards((prev) => {
+      const next = new Set(prev)
+      flagged.forEach((name) => (show ? next.add(name) : next.delete(name)))
+      return next
+    })
+    setAllBreakdown(show)
+  }
+
   if (!hydrated) {
     return (
       <div className="crafting-calculator-view wrap">
@@ -73,6 +92,15 @@ export default function CraftingCalculatorView(): React.JSX.Element {
       <div className="plan-panel">
         <div className="plan-panel-header">
           <div className="plan-section-label">Crafting Plan</div>
+          <button
+            type="button"
+            className="btn"
+            disabled={flagged.length === 0}
+            onClick={toggleAllPlanCards}
+            title={allPlanCardsShown ? 'Hide every card and breakdown for the current plan' : 'Show every card and breakdown for the current plan'}
+          >
+            {allPlanCardsShown ? 'Hide all plan cards' : 'Show all plan cards'}
+          </button>
           <PlanSelectorBar />
         </div>
         <PlanSummaryPanel onJump={handleJump} />

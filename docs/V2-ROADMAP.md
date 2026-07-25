@@ -164,6 +164,16 @@ Extend `BuildingDef.config` with a new kind, `RecipeConfig { type: 'recipe', fie
 
 ---
 
+## Item 7 — Bulk show/hide plan cards & breakdown (Crafting Calculator) ✅ *Done*
+
+**Approach**: a single toggle button in the "Crafting Plan" panel header that shows/hides, together, every flagged (in-plan) item's recipe card (in the item browser grid below) and its full breakdown (in the plan summary above) — scoped only to plan items, leaving any other manually-revealed card untouched. Flags, doesn't gate: reuses the existing per-card reveal (`revealedCards`, local state in `CraftingCalculatorView.tsx`) and per-item breakdown (`breakdownEnabled`, in the plan store) mechanisms rather than introducing a new visibility concept — this button just bulk-applies both at once. Button state is derived (`allPlanCardsShown`), not separately tracked, so it can't drift out of sync with the underlying reveal/breakdown state.
+
+**Files**: new `setAllBreakdown(enabled)` action in `craftingCalculator/store.ts` (mirrors the existing `toggleBreakdown`, but sets `breakdownEnabled` to all of `flagged` or `[]`). `views/CraftingCalculatorView.tsx`: reads `flagged`/`breakdownEnabled` from the store, computes `allPlanCardsShown`, and a `toggleAllPlanCards()` handler that bulk-updates both `revealedCards` and calls `setAllBreakdown`. Reused the existing `.btn` class (`craftingCalculator.css`) — no new CSS needed.
+
+**Verified**: `npm run typecheck`/`npm run test` pass (101/101). Also verified live — built the app and launched it under Playwright's Electron driver (`_electron.launch`) with a virtual display (`xvfb-run`), since this is a headless environment: flagged an item, confirmed the button reads "Show all plan cards" → click reveals the item's card in the grid and expands its breakdown tree in the plan panel (button now reads "Hide all plan cards") → second click reverses both (card disappears from the grid, breakdown collapses).
+
+---
+
 ## Task Breakdown & Sequencing
 
 Two decisions confirmed since the initial roadmap, both affecting task order:

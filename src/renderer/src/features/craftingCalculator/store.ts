@@ -33,6 +33,7 @@ interface CraftingPlansStore {
   setMachineCount: (machine: string, value: number) => void
   setSelectedRecipe: (name: string, idx: number) => void
   toggleBreakdown: (name: string) => void
+  setAllBreakdown: (enabled: boolean) => void
   setCraftOverride: (name: string, value: boolean) => void
   removeFromPlan: (name: string) => void
   clearPlan: () => void
@@ -93,6 +94,10 @@ export const useCraftingPlansStore = create<CraftingPlansStore>()(
           breakdownEnabled: s.breakdownEnabled.includes(name)
             ? s.breakdownEnabled.filter((n) => n !== name)
             : [...s.breakdownEnabled, name]
+        })),
+      setAllBreakdown: (enabled) =>
+        updateActiveState(set, get, (s) => ({
+          breakdownEnabled: enabled ? Array.from(new Set(s.flagged)) : []
         })),
       setCraftOverride: (name, value) =>
         updateActiveState(set, get, (s) => ({ craftOverride: { ...s.craftOverride, [name]: value } })),
