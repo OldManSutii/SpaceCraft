@@ -77,3 +77,30 @@ export function bestRecipeIndex(name: string): number {
   })
   return bestIdx
 }
+
+/**
+ * Stable identifier for a specific recipe of an item, e.g. "Steel Ingot#0".
+ * This is the addressing scheme blueprint-ownership state (and any UI that
+ * flags "is this recipe owned") is keyed on. Recipe order within an item's
+ * `recipes` array in items.json must stay stable for existing keys to keep
+ * pointing at the same recipe — reordering recipes for an item would
+ * silently reassign ownership to a different recipe.
+ */
+export function recipeKey(itemName: string, recipeIndex: number): string {
+  return `${itemName}#${recipeIndex}`
+}
+
+/**
+ * Resolves a recipeKey back into its {itemName, recipe}, or null if the key
+ * is malformed or no longer matches current data (e.g. a stale persisted
+ * key after the item/recipe was removed).
+ */
+export function recipeFromKey(key: string): { itemName: string; recipe: Recipe } | null {
+  const sep = key.lastIndexOf('#')
+  if (sep === -1) return null
+  const itemName = key.slice(0, sep)
+  const recipeIndex = Number(key.slice(sep + 1))
+  const item = ITEMS[itemName]
+  if (!item || !Number.isInteger(recipeIndex) || !item.recipes[recipeIndex]) return null
+  return { itemName, recipe: item.recipes[recipeIndex] }
+}
