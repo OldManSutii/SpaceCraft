@@ -177,3 +177,25 @@ select {
   opacity: 0.4;
   cursor: default;
 }
+
+/* Flags an unowned recipe without hiding it — see components/OwnershipBadge.tsx. */
+.ownership-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--amber);
+  border-radius: 3px;
+  color: var(--amber);
+  font-size: 10px;
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.hide-unowned-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
