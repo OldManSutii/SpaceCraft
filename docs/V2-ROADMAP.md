@@ -1,0 +1,254 @@
+# SpaceCraft Toolbox v2.0 — Roadmap & Implementation Plan
+
+## Context
+
+SpaceCraft Toolbox is an Electron + React 19 + TypeScript desktop app consolidating
+companion tools for the game SpaceCraft. It currently ships 3 tools as tabs — Base
+Planner, Crafting Calculator, Corp Requests — each a self-contained feature module
+under `src/renderer/src/features/<name>/`, backed by Zustand stores persisted to
+per-tool JSON files (via IPC to the Electron main process), fully offline, no
+backend/database. v2.0 adds a 4th tool (Ship Planner), reworks Base Building, wires
+new cross-tool data flow (base→crafting sync, blueprint ownership), improves Corp
+Requests' OCR, and adds a stretch-goal live overlay tool. This work needs a
+dedicated branch since it touches shared data files (`items.json`) and core logic
+(`dataAccess.ts`, `craftLogic.ts`) used across multiple tools simultaneously.
+
+Confirmed decisions from the user:
+- **Ship Planner data**: reuse Crafting Calculator's existing item/cost data for
+  build costs; pull part *stats* from the original SpaceCraft Google Sheet this
+  toolbox grew out of; scrape/verify anything additional from game files or wiki
+  if a usable source exists.
+- **Machine recipe/output-per-hour**: generalize beyond Assembler to cover all
+  crafting machines (Factory, Chemical Factory, Crystallizer, etc.), driven by
+  Crafting Calculator's existing `Recipe` data.
+- **Corp Requests OCR**: stay fully offline — improve the existing Tesseract
+  pipeline rather than adding a cloud vision API.
+- **Overlay tool**: OCR/screen-capture only. Direct game-memory reading is
+  explicitly out of scope (real ToS/anti-cheat/ban risk) and not designed here.
+
+## Architecture conventions to follow (already established in the codebase)
+
+- Feature module = `features/<name>/{types.ts, store.ts, data/, components/, pure-logic.ts, __tests__/}` + `views/<Tool>View.tsx` composition root.
+- New persisted state → new Zustand store (`persist` + shared Electron-file adapter `store/persist.ts`) + new entry in `src/main/store.ts`'s `STORE_FILES` map.
+- Cross-tool data flow today = one pattern only: one-shot `pendingHandoff` in `src/renderer/src/store/appShell.ts`. New flows should reuse this or be justified.
+- Toolbox registration = `TABS` array in `App.tsx` + `TabId` union in `appShell.ts`.
+- No CI/CD exists (`.github/workflows` absent) — clean slate for branching.
+
+## Data-cleanup prerequisite (do first)
+
+`craftingCalculator/data/items.json` has `Recipe.machine` values that don't line
+up 1:1 with `basePlanner/data/buildings.json` building names:
+- `"Factory Factory"` — almost certainly a typo for `"Factory"`. Fix in `items.json`.
+- `"Seed Extractor"` — no matching building exists at all. Decide: add the building
+  to `buildings.json`, or add it to an explicit alias/skip table so the sync logic
+  in item 3 doesn't silently drop it.
+
+This blocks items 2 and 3 from producing correct numbers, so resolve it before
+building the name-based joins those items need.
+
+---
+
+## Item 1 — Ship Planner (4th toolbox tab)
+
+**Approach**: greenfield feature module mirroring Crafting Calculator's
+multi-plan registry pattern (named "builds"), since ship builds are closer to
+crafting plans than to Base Planner's single-active-layout grid.
+
+**Data sourcing** (per confirmed decision):
+1. Build costs: reference `craftingCalculator`'s `ITEMS`/`RAW_INFO` via the same
+   shared read-only accessor pattern introduced in item 2 (see below) — don't
+   duplicate cost data into a new file.
+2. Part stats: import from the user's original SpaceCraft Google Sheet. This
+   needs a one-time data-import pass (export/read the sheet, map columns into
+   `data/parts.json`) — get sheet access/export from the user when implementation
+   starts.
+3. Gaps/verification: scrape game files or wiki only if a usable source is
+   confirmed to exist; treat as supplementary, not a blocker.
+
+**Data model**:
+- `PartDef` (static, `data/parts.json`): `{ key, name, category (Hull/Engine/Weapon/Reactor/Utility/...), slotType, provides: Record<stat, number>, costItems: Record<itemName, number> }` — `costItems` keys reference `craftingCalculator` item names.
+- `SlotRequirement` (static, `data/operabilityRules.json`): what makes a ship "operable" — `{ slotType, min: number, statTargets?: Record<stat, number> }`.
+- `ShipBuild`: `{ id, name, manualParts: Record<slotType, string[]>, generatedParts: Record<slotType, string[]> }`.
+- `ShipPlannerState`: `{ activeBuildId, builds: Record<string, ShipBuild> }` (registry shape, like `PlansRegistry`).
+- `shipLogic.ts` (pure, unit-tested): given `manualParts` + `SlotRequirement[]`, compute unfilled slots and auto-select a default/cheapest part per gap to reach "operable" — same spirit as `bestRecipeIndex()`.
+
+**Files**: new `features/shipPlanner/{types.ts, store.ts, shipLogic.ts, data/{parts.json, operabilityRules.json, index.ts}, components/*, __tests__/shipLogic.test.ts}`, new `views/ShipPlannerView.tsx`. Modify `App.tsx` (tab), `store/appShell.ts` (`TabId`), `src/main/store.ts` (`STORE_FILES.shipPlanner`).
+
+**Open decision**: binary operable/not-operable vs. graded completeness — default binary (simplest, matches "generate remaining parts" framing).
+
+---
+
+## Item 2 — Base Building rework
+
+### 2a. Recipe designation + real output/hr, generalized to all crafting machines
+
+**Approach**: introduce one shared, read-only reference-data boundary between
+`basePlanner` and `craftingCalculator` (the first time these two features share
+data beyond the one-shot handoff): new `src/renderer/src/data/machineRecipes.ts`,
+importing only from `craftingCalculator/data`'s public `index.ts` (never reaching
+into its `store.ts`/`craftLogic.ts` internals). Exposes `recipesForMachine(name)`
+and `bestOutputPerHour(name)`. `basePlanner` imports from this shared module, not
+from `craftingCalculator` directly.
+
+Extend `BuildingDef.config` with a new kind, `RecipeConfig { type: 'recipe', field, default }`, resolved dynamically against `machineRecipes` (unlike Smelter's static `VariantConfig`). Apply this to every machine building with matching recipes in Crafting Calculator (Assembler, Factory, Chemical Factory, Crystallizer, Bottling Plant, etc.), not just Assembler. UI: extend the existing per-instance settings panel (already used for Smelter's variant dropdown) with a recipe picker + computed output/hr wherever `config.type === 'recipe'`.
+
+**Files**: new `src/renderer/src/data/machineRecipes.ts` + test. Modify `basePlanner/types.ts` (config kind), `layoutLogic.ts` (output display), `data/buildings.json` (add `config` to each applicable machine), `components/` (settings panel). Data fix: `craftingCalculator/data/items.json` (`"Factory Factory"` → `"Factory"`).
+
+**Open decision**: single recipe per placed instance (matches Smelter's one-variant pattern) vs. multiple simultaneous — default single.
+
+### 2b. Combined output view across bases + "feeds into" linkage
+
+**Approach**: minimal, explicit, user-declared graph — no automatic inference exists or is feasible today.
+
+**Data model**: `LayoutLink { id, fromLayoutId, toLayoutId, note? }`, stored as `layoutLinks: LayoutLink[]` on `LayoutsState`. New `computeCombinedSummary(layouts: Layout[])` in `layoutLogic.ts` generalizing the existing single-layout `computeMaterialsTotals`/`computeSummary` to sum across many. The "feeds into" view overlays a `to` layout's material needs against a `from` layout's output/hr (from 2a) — display-layer computation, no new persisted concept beyond the link list.
+
+**Files**: modify `basePlanner/types.ts`, `store.ts` (link CRUD), `layoutLogic.ts`. New `components/CombinedOutputView.tsx` + test.
+
+**Open decision**: documentation/visualization only (labeled graph + combined totals) vs. true supply/demand balance calculator — default: visualization only for v2.0; true balance-matching is materially harder, defer to v2.x. Note: do **not** repurpose `activeLayoutId` (means "open in editor") for anything here — item 3's "active" tag is a separate new field.
+
+---
+
+## Item 3 — Auto-populate Crafting Calculator machines from active bases
+
+**Approach**: one-shot "Sync from active bases" button in Crafting Calculator, consistent with the existing one-shot handoff pattern — not continuous auto-sync (would require a new cross-store reactive pattern unused elsewhere; defer to v2.x).
+
+**Data model**: add `active?: boolean` to `Layout` (simple boolean, not a general tag array — nothing else needs multi-tag yet). New `summedBuildingCountsAcrossActiveLayouts(layouts)` in `layoutLogic.ts`. New sync function (in the shared boundary from 2a, or `src/renderer/src/store/machineSync.ts`) mapping building names → machine names via an explicit alias table (not raw string equality) and calling Crafting Calculator's machine-count setter.
+
+**Prerequisite**: resolve `"Seed Extractor"`/`"Factory Factory"` per the data-cleanup step above before relying on name matching.
+
+**Files**: modify `basePlanner/types.ts` (`active`), `store.ts` (`toggleActive`), `components/` (toggle UI in layout list/switcher). New `store/machineSync.ts` + test. Modify `craftingCalculator/store.ts` (bulk setter if needed), `views/CraftingCalculatorView.tsx` (sync button).
+
+**Open decision**: sync-conflict behavior — default: overwrite `machineCounts` for machines matched to an active-base building; leave untouched any machine name with no active-base match (so manual entries for unresolved machines like `"Seed Extractor"` aren't wiped).
+
+---
+
+## Item 4 — Blueprint ownership system
+
+**Approach**: global (account-wide), not per-plan — flagged assumption, matches how blueprint ownership works in-game.
+
+**Data model**: stable recipe key = composite `"${itemName}#${recipeIndex}"` (avoids migrating `items.json` to add real ids; note the fragility — reordering recipes in `items.json` would silently reassign ownership). New store `craftingCalculator/blueprintStore.ts`: `{ ownedRecipeKeys: string[] }`, new `STORE_FILES.blueprintOwnership` entry. Migration: default to **all owned** for both upgrading and new users (so nothing already in use suddenly disappears; safest default either way).
+
+**Gating**: `bestRecipeIndex()` (`dataAccess.ts`) and `buildCraftsRequired()` (`craftLogic.ts`) must only auto-select/auto-plan owned recipes, falling back to best-of-all (visually flagged as unowned) if an item has zero owned recipes, so the UI never breaks. UI: unowned recipes shown greyed with an "unowned" badge, manually selectable but excluded from auto-selection — preserves discoverability per the original ask.
+
+**New UI**: `components/BlueprintManager.tsx` — per-item/recipe checkboxes + bulk "mark all owned" action, reachable from Crafting Calculator's toolbar.
+
+**Files**: new `craftingCalculator/blueprintStore.ts`, `components/BlueprintManager.tsx`, test. Modify `src/main/store.ts`, `dataAccess.ts`, `craftLogic.ts`, `ItemCard.tsx`/`RecipeBlock.tsx`.
+
+---
+
+## Item 5 — Better image recognition for Corp Requests (offline pipeline improvements)
+
+1. **Surface confidence scores**: `recognizeText()` in `src/main/ocr.ts` currently discards `data.confidence`/`data.words[].confidence`. Return both; thread through the `ocr:recognize` IPC channel and preload `OcrApi`, into `importParsing.ts`'s output, and highlight low-confidence fields (e.g. below ~70) in `ImportRequestsModal.tsx`'s review UI.
+2. **Region-based cropping**: crop to the game card's known title/level/rewards/items zones (via Jimp, already a dependency) before per-region OCR, instead of one whole-image pass + regex splitting. Higher calibration risk (fixed offsets breaking if the game UI changes) — ship as an incremental enhancement with fallback to whole-image OCR if a region crop looks implausible (empty, wrong aspect ratio).
+3. **Parallelize multi-image import**: replace the current serial per-image loop with a small bounded worker pool (2-4 workers) in `src/main/ocr.ts` for batch imports; keep the existing single persistent worker for single-image recognition.
+
+**Files**: modify `src/main/ocr.ts`, `src/preload/index.ts`, `corpRequests/importParsing.ts`, `components/ImportRequestsModal.tsx`. New `src/main/ocrRegions.ts` if pursuing region cropping.
+
+**Sequencing note**: do this before item 6 — the overlay tool's polling loop reuses/extends this same OCR worker infrastructure, so stabilize it once here first.
+
+---
+
+## Item 6 — Game-monitoring/overlay tool (OCR-only, stretch goal)
+
+**Approach**: screen-capture + OCR only, per confirmed decision. No memory-reading design.
+
+**Window architecture**: a second, separate `BrowserWindow` (Electron currently creates only one) with `{ transparent: true, frame: false, alwaysOnTop: true, skipTaskbar: true }` + `setIgnoreMouseEvents(true, { forward: true })` for click-through, toggled off when the user interacts. This is not a new tab — check `electron.vite.config.ts` for multi-window/multi-entry support, or branch on a `?overlay=1` query param within the existing renderer bundle.
+
+**Capture loop without blocking the UI**: a main-process timer (default off; capture-on-demand is the v2.0 default, continuous polling an explicit opt-in toggle given the resource/UX tradeoff) using Electron's `desktopCapturer` API, feeding the same `recognizeText()` pipeline from item 5 (reusing its worker pool), pushing results to the overlay renderer via `webContents.send()` (async, non-blocking).
+
+**Data model**: `InventorySnapshot { timestamp, items: Record<string, number> }`; persisted `OverlayState { enabled, pollIntervalMs, captureRegion?, lastSnapshot? }` (new `STORE_FILES.overlay` entry). New `features/overlay/inventoryParsing.ts` — pure, unit-tested, following `importParsing.ts`'s pattern.
+
+**Files**: new `features/overlay/{types.ts, store.ts, inventoryParsing.ts, components/OverlayWindow.tsx, __tests__/}`. Modify `src/main/index.ts` (second window, `desktopCapturer`, polling IPC), `src/preload/index.ts` (`overlayApi`), `src/main/store.ts`.
+
+**Status**: largest architectural departure in this roadmap (new window type, new capture API, new polling pattern). Sequence last; treat as a stretch goal for v2.0 and be ready to push to v2.1 if the other 5 items take priority.
+
+---
+
+## Task Breakdown & Sequencing
+
+Two decisions confirmed since the initial roadmap, both affecting task order:
+- **2a/4 interaction**: Base Planner's machine recipe picker does **not** gate by
+  ownership. It shows all recipes, visually flags unowned ones, and offers a
+  hide/show-unowned toggle — the same display convention Item 4 uses in Crafting
+  Calculator's `ItemCard`. This should be built as one shared UI/logic piece
+  reused by both, not two separate implementations.
+- **Ordering**: foundational architecture (shared data boundary + name mapping)
+  is built before the `items.json` fixes, because building that mapping is what
+  surfaces exactly which data needs fixing — the fixes fall out of that work
+  rather than preceding it.
+
+### Foundational tasks (do first — each one unblocks 2+ items below)
+
+1. **Branch/CI scaffolding** ✅ *Done* — created the `v2.0-dev` integration branch (off `main`) and `.github/workflows/ci.yml`, running `npm run typecheck && npm run test` on pushes/PRs into `main` and `v2.0-dev`. Both commands verified passing locally before landing. Zero code risk, pure process; existed before any other work lands so item branches have somewhere to merge into. *Note: `v2.0-dev` was branched before this docs PR merged to `main`, so it doesn't yet have the CI workflow or this roadmap doc on it — merge `main` into `v2.0-dev` once this PR lands, before opening the first feature branch against it.*
+
+2. **Shared cross-feature data-access module** — create `src/renderer/src/data/` (or `shared/`) as a new, deliberately thin layer that re-exports read-only accessors over `craftingCalculator`'s `ITEMS`/`RAW_INFO` (via its public `data/index.ts`, never its `store.ts`/`craftLogic.ts` internals). This is the single most-reused piece of new infrastructure in the whole roadmap — establish the convention here (one-directional imports: `basePlanner`/`shipPlanner` → `shared` → `craftingCalculator/data`) before any feature starts consuming it. *Unblocks: Item 1 (ship part costs), Item 2a (machine recipes), Item 3 (needs the same module for building/machine name resolution).*
+
+3. **Building ↔ Machine name mapping** — inside the shared module from #2, build the explicit alias table between `basePlanner/data/buildings.json` building names and `craftingCalculator/data/items.json`'s `Recipe.machine` values. Building this table requires enumerating both name sets, which is exactly what surfaces the data problems: `"Factory Factory"` (fix to `"Factory"` in `items.json`) and `"Seed Extractor"` (no matching building — decide: add the building, or record it in the alias table as an explicit "no Base Planner equivalent" skip entry). *Unblocks: Item 2a (which buildings get a recipe picker) and Item 3 (active-base → machine-count sync) — this is the same table both items need; build it once.*
+
+4. **Recipe stable-key scheme** — add a small utility (e.g. in `craftingCalculator/dataAccess.ts` or the new shared module) producing a stable key per recipe, `` `${itemName}#${recipeIndex}` ``, plus a lookup helper. This is the addressing scheme both ownership state (#5) and any UI that flags "is this recipe owned" need to agree on — decide and implement it once, before either consumer is built. *Unblocks: Item 4's ownership store, Item 2a's unowned-recipe flagging.*
+
+5. **Blueprint ownership data layer (store only, not full UI yet)** — stand up `craftingCalculator/blueprintStore.ts` (`ownedRecipeKeys` persisted set, default-all-owned migration, `STORE_FILES.blueprintOwnership` entry) using the key scheme from #4. Getting just the store + a read hook in place early means Item 2a's recipe picker can flag unowned recipes without waiting for Item 4's full gating UI/logic to be finished. *Unblocks: Item 4 (builds on top of this) and Item 2a (reads from it).*
+
+6. **Shared "recipe ownership" display primitive** — build one small reusable piece (e.g. a `useOwnedRecipes()` hook + an `OwnershipBadge`/hide-unowned-toggle component) that reads the store from #5. Both Crafting Calculator's `ItemCard`/`RecipeBlock` (Item 4) and Base Planner's per-building recipe picker (Item 2a) import this instead of each rolling their own flagging UI. *Directly answers the user's "flag, don't gate" requirement in a way that stays consistent across both tools.*
+
+### Per-item tasks (after the foundational layer above)
+
+**Item 1 — Ship Planner**
+- Obtain/export the original SpaceCraft Google Sheet data (blocking on user; needed before part stats can be entered) — cross-reference part names against `craftingCalculator` item names while doing this, since costs will reference them via #2.
+- Scaffold `features/shipPlanner/` (types, store, data loader, components) per the standard feature-module convention.
+- Implement `shipLogic.ts` (unfilled-slot detection + auto-generation to reach "operable").
+- Register the tab (`App.tsx`, `appShell.ts` `TabId`, `STORE_FILES.shipPlanner`).
+
+**Item 2a — Machine recipe designation + output/hr (generalized)**
+- *Depends on foundational #2, #3, #4, #5, #6.*
+- Add `RecipeConfig` to `BuildingDef.config`; mark it on every building with matching recipes (Assembler, Factory, Chemical Factory, Crystallizer, Bottling Plant, etc.) in `buildings.json`.
+- Build the recipe-picker UI (extends the existing Smelter variant-picker panel) using the shared ownership badge/toggle from #6.
+- Compute and display output/hr via the shared module's `bestOutputPerHour()`.
+
+**Item 2b — Combined output view + "feeds into" links**
+- Can start in parallel with 2a's build (data model is independent), but the view is most useful once 2a's real output numbers exist — sequence its UI polish after 2a lands.
+- `LayoutLink` type + CRUD in `basePlanner/store.ts`.
+- `computeCombinedSummary()` in `layoutLogic.ts`.
+- `CombinedOutputView` component.
+
+**Item 3 — Active-base tagging + Crafting Calculator machine sync**
+- *Depends on foundational #2, #3.*
+- Add `active?: boolean` to `Layout` + toggle UI.
+- `summedBuildingCountsAcrossActiveLayouts()` using the alias table from #3.
+- "Sync from active bases" action + button in Crafting Calculator.
+
+**Item 4 — Blueprint ownership (full gating + management UI)**
+- *Depends on foundational #4, #5, #6 (store already exists — this item finishes the feature.)*
+- Ownership-aware `bestRecipeIndex()`/`buildCraftsRequired()` (auto-selection/auto-plans skip unowned, with a visually-flagged fallback if nothing owned).
+- `BlueprintManager.tsx` management panel + bulk "mark all owned."
+- Wire the shared badge/toggle from #6 into `ItemCard`/`RecipeBlock`.
+
+**Item 5 — Corp Requests OCR improvements**
+- Fully independent of the above — can run in parallel with any phase.
+- Confidence scores: extend `recognizeText()` return shape, thread through IPC/preload, surface in `ImportRequestsModal.tsx`.
+- Region-based cropping (higher risk/effort — calibrate against real screenshots, fallback to whole-image OCR on implausible crops).
+- Bounded worker pool for batch imports.
+
+**Item 6 — Overlay tool (stretch goal)**
+- *Depends on Item 5's worker-pool work being stable — sequence after it.*
+- Second `BrowserWindow` (transparent/click-through) + `desktopCapturer` capture.
+- `features/overlay/` module (types, store, `inventoryParsing.ts`).
+- Capture-on-demand first; continuous polling as an explicit opt-in toggle.
+
+### Summary ordering
+
+**Do first (unlocks everything else):** 1 → 2 → 3 → 4 → 5 → 6 (foundational tasks, roughly in listed order — 3 and 4 can overlap since they touch different files).
+**Then, in parallel:** Item 1 (Ship Planner) and Item 5 (OCR improvements) — no dependency on the foundational layer's cross-tool pieces beyond what already exists.
+**Then, in parallel:** Item 2a and Item 3 (both consume the foundational alias table/shared module directly).
+**Then:** Item 2b (benefits from 2a) and Item 4's remaining gating/UI work (benefits from 2a's UI conventions being settled).
+**Last:** Item 6, once Item 5 is stable.
+
+## Git branching strategy
+
+No CI/CD exists yet, so this is a clean slate. Recommended: one long-lived `v2.0-dev` integration branch, with short-lived feature branches per roadmap item (`v2.0/ship-planner`, `v2.0/blueprint-ownership`, `v2.0/machine-recipes`, `v2.0/base-tagging`, `v2.0/combined-output`, `v2.0/corp-ocr`, `v2.0/overlay`) merged into `v2.0-dev` once each passes `npm run typecheck && npm run test`, with `v2.0-dev` merged to `main` once the in-scope set is done and manually smoke-tested. This keeps v2.0 work isolated from any v1.0 hotfixes. Worth also standing up a minimal `.github/workflows/ci.yml` (typecheck + test on PRs into `v2.0-dev`) alongside this effort, given how much shared surface (`items.json`, `dataAccess.ts`, `craftLogic.ts`) this roadmap touches — recommended, not required.
+
+## Verification approach (per item, once implemented)
+
+- Run `npm run typecheck` and `npm run test` (Vitest) after each item — existing suite already covers `craftLogic`, `layoutLogic`, `importParsing`; extend with new `__tests__/` files as listed per item above.
+- `npm run dev` to manually exercise each new/changed tool in the running Electron app: place an Assembler and confirm real output/hr (2a); tag two bases active and sync machines into Crafting Calculator, checking the resolved alias table (3); toggle blueprint ownership and confirm auto-plans skip unowned recipes (4); import a batch of Corp Requests screenshots and confirm confidence highlighting + faster batch time (5); create a ship build, leave slots unfilled, confirm auto-generation fills them to "operable" (1).
+- For the overlay (6), manually verify the window is click-through, doesn't block the main app, and capture-on-demand produces a correct parsed snapshot before considering continuous polling.
