@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type TabId = 'base-planner' | 'crafting-calculator' | 'corp-requests'
+export type TabId = 'base-planner' | 'crafting-calculator' | 'corp-requests' | 'ship-planner'
 
 export interface MaterialsHandoff {
   /** Label for the new plan, e.g. "Steel Materials — materials". */

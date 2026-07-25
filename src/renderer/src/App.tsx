@@ -2,13 +2,15 @@ import { useAppShell, type TabId } from './store/appShell'
 import BasePlannerView from './views/BasePlannerView'
 import CraftingCalculatorView from './views/CraftingCalculatorView'
 import CorpRequestsView from './views/CorpRequestsView'
+import ShipPlannerView from './views/ShipPlannerView'
 import DialogHost from './components/DialogHost'
 import './App.css'
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'base-planner', label: 'Base Planner' },
   { id: 'crafting-calculator', label: 'Crafting Calculator' },
-  { id: 'corp-requests', label: 'Corp Requests' }
+  { id: 'corp-requests', label: 'Corp Requests' },
+  { id: 'ship-planner', label: 'Ship Planner' }
 ]
 
 export default function App(): React.JSX.Element {
@@ -42,6 +44,9 @@ export default function App(): React.JSX.Element {
         </div>
         <div style={{ display: activeTab === 'corp-requests' ? 'contents' : 'none' }}>
           <CorpRequestsView />
+        </div>
+        <div style={{ display: activeTab === 'ship-planner' ? 'contents' : 'none' }}>
+          <ShipPlannerView />
         </div>
       </main>
       <DialogHost />

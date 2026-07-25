@@ -48,7 +48,90 @@ building the name-based joins those items need.
 
 ---
 
-## Item 1 — Ship Planner (4th toolbox tab)
+## Item 1 — Ship Planner (4th toolbox tab) ✅ *Phase 1 done — Hull assembly*
+
+**Revised design** (superseding the original draft below, after investigating the actual data available):
+
+`craftingCalculator/data/items.json` already has a full "Ship Parts" catalog —
+138 items across ~26 subcategories (7 Hull material/variant groups, Cockpit,
+Engine, Weapon, Shield, FTL Module, Radar, Battery, Power Generator, Wing,
+Ammunition, Inventory Module, and more), each a real craftable `ItemDef` with
+its own recipe (cost), value, and weight. The user's Google Sheet has a
+"Ship Frames" stats table (SP, Frame, Weight, Hull, Steering, Heat Cap, Heat
+Cond., Deco) — confirmed by exact name match to be per-piece stats for the
+**Hull frame** items specifically, not the other ~19 subcategories, which have
+no stat data anywhere (Drive folder checked — only the 3 legacy tools + the
+original handover doc exist there, no additional ship stats source).
+
+Two decisions from the user, based on these findings:
+- **Ship structure**: a ship is a **multi-segment Hull assembly** — built from
+  any combination/quantity of Hull frame pieces, budgeted by their SP/Frame/
+  Weight/etc. stats — not a single "one part per slot" loadout. Closer in
+  spirit to Base Planner's aggregate-totals model than a simple equip-loadout.
+- **Scope for this pass**: build the Hull assembly mechanic only, since it's
+  the one category with real stat data. The other ~19 subcategories (Engine,
+  Weapon, Shield, Cockpit, etc.) are deferred — parts exist and are craftable
+  today via Crafting Calculator, but Ship Planner won't model their stats or
+  "operability" contribution until that data is sourced. The original
+  "automatically generate remaining parts to make an operable ship" framing
+  is therefore also deferred to that later pass — this phase is a **Hull
+  budget/assembly calculator**, not yet a full operable-ship planner.
+
+**Verified data coverage** (cross-checked every SP/Frame/Weight number against
+the sheet's own ratio columns as a self-consistency check — all correct):
+of the 48 Hull items in `items.json`, **24 have real stats** (Steel ×6,
+Titanium ×9, Levinium ×3 — sheet spells it "Levnium", `items.json` spells it
+"Levinium", same material — and `Hull_Platinum`'s "Solid Frame ×6" items,
+which map to the sheet's "Solid" material). The other **24 have no sheet
+coverage** (`Hull_Alloy X` ×9, `Hull_Steel_Alu K`/"Thermal Steel" ×6,
+`Hull_Titanium_Alu K`/"Thermal Titanium" ×9) — shown in the catalog like
+everything else, just flagged "stats pending" rather than hidden, consistent
+with this app's existing flag-don't-hide convention (blueprint ownership).
+One data anomaly transcribed as-is and flagged, not silently corrected:
+Titanium 16x6x2's Heat Cap is 16, breaking the clear increasing pattern of
+every other Titanium row (22→33→44→33→49→66→88→132→**16**) — almost
+certainly a source-sheet data-entry error.
+
+**Data model**:
+- `HullFrameDef` (static, `data/hullFrames.json`, all 48 Hull items): `{ key, itemName (matches craftingCalculator ITEMS key), material, variant, stats: { sp, frame, weight, hull, steering, heatCap, heatCond, deco } | null }` — `stats: null` for the 24 uncovered items. Cost/value/weight (crafting sense, distinct from the `stats.weight` ship-design stat) are looked up live from `craftingCalculator` `ITEMS[itemName]` via the shared data module, not duplicated.
+- `ShipBuild`: `{ id, name, pieces: Record<hullFrameKey, quantity> }` — a bag of hull pieces and counts, not a spatial layout (no connection/shape rules exist in the source data to model a real spatial editor honestly).
+- `ShipPlannerState`: `{ activeBuildId, builds: Record<string, ShipBuild> }` (registry shape, like `PlansRegistry`).
+- `shipLogic.ts` (pure, unit-tested): `computeHullTotals(pieces, hullFrames)` sums every numeric stat across all placed pieces (documented assumption — the source data doesn't state whether stats sum, average, or combine some other way in-game; sum is the simplest, most transparent default, flagged for correction if wrong) plus total crafting cost via the shared `craftingCalculator` data module.
+
+**Files**: new `features/shipPlanner/{types.ts, store.ts, shipLogic.ts, data/{hullFrames.json, index.ts}, components/*, __tests__/shipLogic.test.ts}`, new `views/ShipPlannerView.tsx`. Modify `App.tsx` (tab), `store/appShell.ts` (`TabId`), `src/main/store.ts` (`STORE_FILES.shipPlanner`).
+
+**Shipped**: the 4th tab is live — a build selector (create/rename/delete/clear,
+same pattern as Crafting Calculator's plan selector), a hull piece catalog
+grouped by material with a quantity input per piece and "Stats pending"
+badges on the 24 uncovered items, and a totals panel (SP/Frame/Weight/Hull/
+Heat Cap/Heat Cond./Deco/piece count, a pending-pieces warning, build
+cost/weight, and a materials list). Also added `src/renderer/src/data/itemInfo.ts`
+(sibling to `machineRecipes.ts` from foundational task #2) exposing generic
+`itemValue`/`itemCraftWeight`/`bestRecipeInputs` lookups over `craftingCalculator`'s
+`ITEMS`, and a **"Send materials to Crafting Plan"** button reusing the
+existing one-shot `pendingHandoff` mechanism (`store/appShell.ts`) — no new
+cross-tool pattern introduced.
+
+**Verified**: `npm run typecheck`/`npm run test` pass (107/107, including new
+`shipLogic.test.ts`). Also verified live end-to-end (built + launched under
+Playwright's Electron driver + `xvfb-run`, this being a headless environment):
+placed 4× Steel 4x3x1 + 2× Titanium 8x6x2 + 1× Alloy X 4x3x1 (a stats-pending
+piece) and confirmed every totals-panel number by hand (SP 1,344, Frame 672,
+Weight 208, Hull 80, Heat Cap 256, Heat Cond. 360, Deco 48, 7 pieces, "1 of 7
+placed pieces have no stat data yet" shown correctly) — then clicked "Send
+materials to Crafting Plan" and confirmed it created a real Crafting
+Calculator plan with the correct 4 materials and a working breakdown to raw
+ingredients.
+
+**Deferred to a later pass** (needs more data first): the other ~19 non-Hull
+subcategories' stats, `SlotRequirement`/operability scoring, and
+auto-generation of "remaining parts" — all from the original draft below,
+kept for reference once that data exists.
+
+---
+
+<details>
+<summary>Original draft (superseded above, kept for reference)</summary>
 
 **Approach**: greenfield feature module mirroring Crafting Calculator's
 multi-plan registry pattern (named "builds"), since ship builds are closer to
@@ -75,6 +158,8 @@ crafting plans than to Base Planner's single-active-layout grid.
 **Files**: new `features/shipPlanner/{types.ts, store.ts, shipLogic.ts, data/{parts.json, operabilityRules.json, index.ts}, components/*, __tests__/shipLogic.test.ts}`, new `views/ShipPlannerView.tsx`. Modify `App.tsx` (tab), `store/appShell.ts` (`TabId`), `src/main/store.ts` (`STORE_FILES.shipPlanner`).
 
 **Open decision**: binary operable/not-operable vs. graded completeness — default binary (simplest, matches "generate remaining parts" framing).
+
+</details>
 
 ---
 

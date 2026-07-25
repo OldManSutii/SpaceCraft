@@ -10,7 +10,8 @@ const STORE_FILES = {
   craftingPlans: 'crafting-plans.json',
   corpRequests: 'corp-requests.json',
   windowState: 'window-state.json',
-  blueprintOwnership: 'blueprint-ownership.json'
+  blueprintOwnership: 'blueprint-ownership.json',
+  shipPlanner: 'ship-planner.json'
 } as const
 
 export type StoreName = keyof typeof STORE_FILES
