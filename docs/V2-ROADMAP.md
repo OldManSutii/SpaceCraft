@@ -83,6 +83,39 @@ recording so they aren't re-investigated from scratch later:
   tier). Every recipe under it matched an existing `items.json` recipe
   exactly. No real unreleased "MK2" content was found under that name.
 
+**Follow-up pass — missing-recipe audit**: prompted by a user question about
+whether Large Solar Panel had a recipe (it didn't, despite `rawInfo.json`
+marking it non-craftable — the CDB showed a real `Random_Blueprint` recipe),
+every `craft` sheet entry was cross-referenced against `items.json`'s recipe
+coverage, output-by-output (excluding `Workshop_Recycle`, `Workshop_Building`,
+`Workshop_Science`, `Workshop_Uncraftable`, `category: Virtual`, and
+`unlockType` 3/5, all already-established exclusions above), and checked
+against both top-level items *and* byproducts (a recipe's secondary outputs
+are modeled as `Recipe.byproducts` on the primary item, not as their own
+top-level entry — e.g. Sulfur from Pyrite smelting). Four genuinely missing
+recipes were found and added:
+- **Large Solar Panel** (Factory, 1 Large Module Kit + 600 Solar Cell + 150
+  Graphene → 1, 24m).
+- **Turquoise Bead** (Assembler, 1 Turquoise → 5, 6m/4s — calibrated against
+  21 other single-recipe Atelier items at the same `craftTimeFactor: 2`, all
+  100% consistent once cross-product artifacts from multi-recipe items were
+  excluded from the sample).
+- **Kaolinite** (Crystallizer, 10 Aluminum Ingot + 10 Silicon Ingot + 1
+  m-Crystal Matrix → 40, 30m — `autoTime` seconds converts directly).
+- **Elmerium Dust** (Seed Extractor, 1 Dream Sporule → 23, 2s). This recipe's
+  CDB output is chance-based (`qty: 15, max: 31`), the same pattern already
+  excluded entirely for Recycling — but unlike Recycling, this machine
+  (`Workshop_Seed`) already has a live precedent in this codebase for
+  handling that exact pattern: the existing Xenic Protein recipe silently
+  encodes it as the qty/max midpoint (`(3+7)/2 = 5`, matching its stored
+  `output` exactly). Elmerium Dust follows the same convention for
+  consistency within Workshop_Seed (`(15+31)/2 = 23`) rather than reopening
+  the Recycling exclusion decision, which was specific to that machine.
+
+Re-running the same cross-reference after these additions found zero
+remaining gaps — every non-excluded CDB craft entry now has a matching
+`items.json` recipe or byproduct entry.
+
 ### "Show unobtainable items" — unlockType 3 (Cannot_Unlock) content
 
 The CastleDB export's `craft` sheet tags every recipe with an `unlockType`
