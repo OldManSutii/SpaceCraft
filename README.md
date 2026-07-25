@@ -17,9 +17,7 @@ browser tools for the game SpaceCraft:
 
 The original standalone HTML tools live under `legacy/` for reference. See
 `docs/TOOLS-HANDOVER.md` for the full background on how these tools work and why
-various design decisions were made. See `docs/V2-ROADMAP.md` for the planned
-v2.0 feature roadmap (Ship Planner, base-building rework, blueprint ownership,
-OCR improvements, and a screen-capture overlay tool).
+various design decisions were made.
 
 - All building icons for the Base Planner are bundled locally (`src/renderer/src/features/basePlanner/assets/icons/`,
   decoded from the legacy file's embedded base64 data) — the app works fully offline.
