@@ -1,5 +1,5 @@
 import { ITEMS } from '../features/craftingCalculator/data'
-import { recipeGain } from '../features/craftingCalculator/dataAccess'
+import { recipeGain, isItemVisible, isRecipeAvailable } from '../features/craftingCalculator/dataAccess'
 import { parseDuration } from '../features/craftingCalculator/format'
 import type { Recipe } from '../features/craftingCalculator/types'
 
@@ -14,11 +14,16 @@ interface MachineRecipeEntry {
   recipe: Recipe
 }
 
+// Excludes hidden items/Cannot_Unlock recipes (e.g. a debug-only, zero-input
+// Alloy X Casing recipe on the Assembler) unless the "Show unobtainable
+// items" toggle is on -- without this, "best output/hr" recommendations
+// here could suggest content no player can actually produce.
 function entriesForMachine(machineName: string): MachineRecipeEntry[] {
   const out: MachineRecipeEntry[] = []
   for (const itemName of Object.keys(ITEMS)) {
+    if (!isItemVisible(itemName)) continue
     for (const recipe of ITEMS[itemName].recipes) {
-      if (recipe.machine === machineName) out.push({ itemName, recipe })
+      if (recipe.machine === machineName && isRecipeAvailable(recipe)) out.push({ itemName, recipe })
     }
   }
   return out

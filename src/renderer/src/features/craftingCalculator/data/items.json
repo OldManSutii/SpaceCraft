@@ -642,7 +642,8 @@
         "handTime": null,
         "power": null
       }
-    ]
+    ],
+    "hidden": true
   },
   "Base Deploy Kit": {
     "category": "Manufactured · Casing",
@@ -1793,7 +1794,8 @@
         "handTime": null,
         "power": null
       }
-    ]
+    ],
+    "hidden": true
   },
   "Small Levinium Part Casing": {
     "category": "Manufactured · Casing",
@@ -2062,7 +2064,8 @@
         "machine": "Assembler",
         "machineTime": "6m",
         "handTime": "4s",
-        "power": null
+        "power": null,
+        "tier": "cannotUnlock"
       },
       {
         "inputs": {
@@ -2700,7 +2703,8 @@
         "handTime": null,
         "power": null
       }
-    ]
+    ],
+    "hidden": true
   },
   "Cosmic Navigator": {
     "category": "Ship Parts · FTL Module",
@@ -3026,7 +3030,8 @@
         "handTime": "16s",
         "power": null
       }
-    ]
+    ],
+    "hidden": true
   },
   "Small Cargo Hold": {
     "category": "Ship Parts · Inventory Module",
@@ -3171,7 +3176,8 @@
         "handTime": "25s",
         "power": null
       }
-    ]
+    ],
+    "hidden": true
   },
   "Stealth Macro-Projector": {
     "category": "Ship Parts · Module",
@@ -3232,7 +3238,8 @@
         "handTime": "25s",
         "power": null
       }
-    ]
+    ],
+    "hidden": true
   },
   "Fusion Generator": {
     "category": "Ship Parts · Power Generator",
@@ -5366,7 +5373,8 @@
         "handTime": "2s",
         "power": null
       }
-    ]
+    ],
+    "hidden": true
   },
   "Alloy X 4x3x2": {
     "category": "Ship Parts · Hull_Alloy X",
@@ -5386,7 +5394,8 @@
         "handTime": "2s",
         "power": null
       }
-    ]
+    ],
+    "hidden": true
   },
   "Alloy X 6x3x1": {
     "category": "Ship Parts · Hull_Alloy X",
@@ -5406,7 +5415,8 @@
         "handTime": "2s",
         "power": null
       }
-    ]
+    ],
+    "hidden": true
   },
   "Alloy X 6x3x2": {
     "category": "Ship Parts · Hull_Alloy X",
@@ -5426,7 +5436,8 @@
         "handTime": "2s",
         "power": null
       }
-    ]
+    ],
+    "hidden": true
   },
   "Alloy X 8x3x1": {
     "category": "Ship Parts · Hull_Alloy X",
@@ -5446,7 +5457,8 @@
         "handTime": "2s",
         "power": null
       }
-    ]
+    ],
+    "hidden": true
   },
   "Alloy X 8x3x2": {
     "category": "Ship Parts · Hull_Alloy X",
@@ -5466,7 +5478,8 @@
         "handTime": "2s",
         "power": null
       }
-    ]
+    ],
+    "hidden": true
   },
   "Alloy X 8x6x2": {
     "category": "Ship Parts · Hull_Alloy X",
@@ -5486,7 +5499,8 @@
         "handTime": "2s",
         "power": null
       }
-    ]
+    ],
+    "hidden": true
   },
   "Alloy X 12x6x2": {
     "category": "Ship Parts · Hull_Alloy X",
@@ -5506,7 +5520,8 @@
         "handTime": "2s",
         "power": null
       }
-    ]
+    ],
+    "hidden": true
   },
   "Alloy X 16x6x2": {
     "category": "Ship Parts · Hull_Alloy X",
@@ -5526,7 +5541,8 @@
         "handTime": "2s",
         "power": null
       }
-    ]
+    ],
+    "hidden": true
   },
   "Levinium 4x3x2": {
     "category": "Ship Parts · Hull_Levinium",
@@ -7200,6 +7216,28 @@
         "machine": "Seed Extractor",
         "machineTime": "2s",
         "handTime": null,
+        "power": null
+      }
+    ]
+  },
+  "Heat Condenser": {
+    "category": "Ship Parts · Heat Module",
+    "gameTier": null,
+    "value": 1390,
+    "weight": 10,
+    "hidden": true,
+    "recipes": [
+      {
+        "inputs": {
+          "Module Kit": 1,
+          "Small Pressure Chamber": 1,
+          "Confinement Chamber": 1
+        },
+        "output": 1,
+        "byproducts": {},
+        "machine": "Uncraftable",
+        "machineTime": "37m 30s",
+        "handTime": "25s",
         "power": null
       }
     ]

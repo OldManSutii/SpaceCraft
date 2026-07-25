@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { useAppShell, type TabId } from './store/appShell'
 import BasePlannerView from './views/BasePlannerView'
 import CraftingCalculatorView from './views/CraftingCalculatorView'
 import CorpRequestsView from './views/CorpRequestsView'
 import ShipPlannerView from './views/ShipPlannerView'
 import DialogHost from './components/DialogHost'
+import SettingsDialog from './components/SettingsDialog'
 import './App.css'
 
 const TABS: { id: TabId; label: string }[] = [
@@ -16,6 +18,7 @@ const TABS: { id: TabId; label: string }[] = [
 export default function App(): React.JSX.Element {
   const activeTab = useAppShell((s) => s.activeTab)
   const setActiveTab = useAppShell((s) => s.setActiveTab)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   return (
     <div className="app-shell">
@@ -33,6 +36,15 @@ export default function App(): React.JSX.Element {
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          className="app-tabbar-settings-btn"
+          title="Settings"
+          aria-label="Settings"
+          onClick={() => setSettingsOpen(true)}
+        >
+          ⚙
+        </button>
         <div className="app-tabbar-author">by OldManSutii</div>
       </nav>
       <main className="app-content">
@@ -50,6 +62,7 @@ export default function App(): React.JSX.Element {
         </div>
       </main>
       <DialogHost />
+      {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
     </div>
   )
 }

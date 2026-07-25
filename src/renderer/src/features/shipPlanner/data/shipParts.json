@@ -981,7 +981,8 @@
         "value": 2000,
         "unit": "L"
       }
-    }
+    },
+    "hidden": true
   },
   {
     "key": "ftl-module__cosmic-navigator",
@@ -1231,7 +1232,8 @@
         "value": 100,
         "unit": "MJ/K"
       }
-    }
+    },
+    "hidden": true
   },
   {
     "key": "heat-tools__medium-radiator",
@@ -1368,7 +1370,8 @@
         "value": 2000,
         "unit": "L"
       }
-    }
+    },
+    "hidden": true
   },
   {
     "key": "inventory-module__medium-pressure-chamber",
@@ -1503,7 +1506,8 @@
     "key": "module__kinetic-shield-projector",
     "itemName": "Kinetic Shield Projector",
     "category": "Module",
-    "stats": {}
+    "stats": {},
+    "hidden": true
   },
   {
     "key": "module__stealth-macro-projector",
@@ -1521,7 +1525,8 @@
     "key": "module__thermal-shield",
     "itemName": "Thermal Shield",
     "category": "Module",
-    "stats": {}
+    "stats": {},
+    "hidden": true
   },
   {
     "key": "power-generator__fusion-generator",

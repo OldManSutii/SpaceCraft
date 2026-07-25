@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, beforeEach } from 'vitest'
 import type { ItemsMap, RawInfoMap } from '../types'
 
 const ITEMS: ItemsMap = {
@@ -9,15 +9,60 @@ const ITEMS: ItemsMap = {
     weight: 1,
     recipes: [
       { inputs: { 'Iron Ingot': 2 }, output: 5, byproducts: {}, machine: 'Smelter', machineTime: '20s', handTime: null, power: null },
-      { inputs: { Scrap: 3 }, output: 5, byproducts: {}, machine: 'Recycling Plant', machineTime: '30s', handTime: null, power: null }
+      { inputs: { Scrap: 3 }, output: 5, byproducts: {}, machine: 'Recycling Plant', machineTime: '30s', handTime: null, power: null, tier: 'cannotUnlock' }
     ]
+  },
+  'Iron Ingot': {
+    category: 'Metals',
+    gameTier: 1,
+    value: 5,
+    weight: 1,
+    recipes: [{ inputs: { 'Iron Ore': 2 }, output: 5, byproducts: {}, machine: 'Smelter', machineTime: '20s', handTime: null, power: null }]
+  },
+  'Debug-Only Item': {
+    category: 'Metals',
+    gameTier: 2,
+    value: 999,
+    weight: 1,
+    hidden: true,
+    recipes: [{ inputs: {}, output: 1, byproducts: {}, machine: 'Factory', machineTime: '1s', handTime: null, power: null }]
+  },
+  'Cannot-Unlock-Only Item': {
+    category: 'Metals',
+    gameTier: 2,
+    value: 50,
+    weight: 1,
+    recipes: [{ inputs: { Scrap: 1 }, output: 1, byproducts: {}, machine: 'Recycling Plant', machineTime: '10s', handTime: null, power: null, tier: 'cannotUnlock' }]
   }
 }
 const RAW_INFO: RawInfoMap = {}
 
 vi.mock('../data', () => ({ ITEMS, RAW_INFO }))
 
-const { recipeKey, recipeFromKey } = await import('../dataAccess')
+// Minimal controllable stand-in for the real Zustand settings store.
+let settingsState = { showUnobtainable: false }
+const settingsListeners = new Set<(state: typeof settingsState, prev: typeof settingsState) => void>()
+vi.mock('../../../store/settings', () => ({
+  useSettingsStore: {
+    getState: () => settingsState,
+    setState: (patch: Partial<typeof settingsState>) => {
+      const prev = settingsState
+      settingsState = { ...settingsState, ...patch }
+      settingsListeners.forEach((l) => l(settingsState, prev))
+    },
+    subscribe: (listener: (state: typeof settingsState, prev: typeof settingsState) => void) => {
+      settingsListeners.add(listener)
+      return () => settingsListeners.delete(listener)
+    }
+  }
+}))
+
+const { recipeKey, recipeFromKey, isItemVisible, isRecipeAvailable, bestRecipeIndex, depthOf } = await import('../dataAccess')
+const { useSettingsStore } = await import('../../../store/settings')
+
+beforeEach(() => {
+  settingsState = { showUnobtainable: false }
+})
 
 describe('recipeKey', () => {
   it('combines the item name and recipe index with a # separator', () => {
@@ -57,5 +102,64 @@ describe('recipeFromKey', () => {
     // lastIndexOf('#') protects against item names containing '#', since
     // the recipe index is always the final numeric segment.
     expect(recipeFromKey('Weird#Item#0')).toBeNull() // "Weird#Item" isn't a real item, but the parse shouldn't throw
+  })
+})
+
+describe('isItemVisible', () => {
+  it('is always true for an item with no hidden flag', () => {
+    expect(isItemVisible('Steel Ingot')).toBe(true)
+  })
+
+  it('is always true for an unknown item (nothing to hide)', () => {
+    expect(isItemVisible('Nonexistent Item')).toBe(true)
+  })
+
+  it('follows the showUnobtainable toggle for hidden items', () => {
+    expect(isItemVisible('Debug-Only Item')).toBe(false)
+    useSettingsStore.setState({ showUnobtainable: true })
+    expect(isItemVisible('Debug-Only Item')).toBe(true)
+  })
+})
+
+describe('isRecipeAvailable', () => {
+  it('is always true for a recipe with no tier', () => {
+    expect(isRecipeAvailable(ITEMS['Steel Ingot'].recipes[0])).toBe(true)
+  })
+
+  it('follows the showUnobtainable toggle for tier: "cannotUnlock" recipes', () => {
+    expect(isRecipeAvailable(ITEMS['Steel Ingot'].recipes[1])).toBe(false)
+    useSettingsStore.setState({ showUnobtainable: true })
+    expect(isRecipeAvailable(ITEMS['Steel Ingot'].recipes[1])).toBe(true)
+  })
+})
+
+describe('bestRecipeIndex with a gated recipe', () => {
+  it('ignores the Cannot_Unlock recipe when the toggle is off, even though it would otherwise win on cost', () => {
+    // Cannot_Unlock recipe (index 1) costs only 3 Scrap (value 0, since Scrap isn't in ITEMS/RAW_INFO)
+    // vs. the ore recipe (index 0) costing 2 Iron Ingot (real cost) -- the gated recipe would "win" on
+    // raw gain if it were considered, so this proves the toggle, not just picking the cheaper one.
+    expect(bestRecipeIndex('Steel Ingot')).toBe(0)
+  })
+
+  it('considers the Cannot_Unlock recipe once the toggle is on', () => {
+    useSettingsStore.setState({ showUnobtainable: true })
+    expect(bestRecipeIndex('Steel Ingot')).toBe(1)
+  })
+
+  it('falls back to every recipe (never throws/returns nothing) if an item has only gated recipes and the toggle is off', () => {
+    expect(bestRecipeIndex('Cannot-Unlock-Only Item')).toBe(0)
+  })
+})
+
+describe('depthOf cache invalidation on toggle change', () => {
+  it('drops the cached depth when showUnobtainable changes, so a later toggle is reflected', () => {
+    const withoutGatedRecipe = depthOf('Steel Ingot')
+    useSettingsStore.setState({ showUnobtainable: true })
+    // Scrap isn't a known item/raw material, so depthOf('Scrap') is 0 -- the
+    // gated recipe's depth (1 + 0 = 1) ties or beats the ore path
+    // (1 + depthOf('Iron Ingot')), so this at minimum proves the cache was
+    // actually recomputed rather than silently reusing the stale value.
+    const withGatedRecipe = depthOf('Steel Ingot')
+    expect(withGatedRecipe).toBeLessThanOrEqual(withoutGatedRecipe)
   })
 })

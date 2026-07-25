@@ -6,6 +6,8 @@ export interface Recipe {
   machineTime: string
   handTime: string | null
   power: string | null
+  /** 'cannotUnlock' = the game's own data tags this recipe unlockType 3 (Cannot_Unlock) — a real recipe row that no player can obtain through any known means (verified per-case, not assumed from the tag alone: e.g. Recycling is also tagged unlockType 3 but is real, chance-based gameplay, so it's excluded entirely rather than tagged here). Gated behind the "Show unobtainable items" settings toggle (see store/settings.ts), off by default. */
+  tier?: 'cannotUnlock'
 }
 
 export interface MinedFrom {
@@ -21,6 +23,8 @@ export interface ItemDef {
   weight: number
   minedFrom?: MinedFrom[]
   recipes: Recipe[]
+  /** True for items with no real recipe/blueprint a player can ever obtain (every recipe is unlockType 3 Cannot_Unlock in the game's own data, e.g. debug-only Alloy X, or placeholder/unimplemented ship modules). Hidden from browsing/search entirely unless the "Show unobtainable items" settings toggle is on. */
+  hidden?: boolean
 }
 
 export interface RawInfoDef {

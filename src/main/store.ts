@@ -11,7 +11,8 @@ const STORE_FILES = {
   corpRequests: 'corp-requests.json',
   windowState: 'window-state.json',
   blueprintOwnership: 'blueprint-ownership.json',
-  shipPlanner: 'ship-planner.json'
+  shipPlanner: 'ship-planner.json',
+  settings: 'settings.json'
 } as const
 
 export type StoreName = keyof typeof STORE_FILES

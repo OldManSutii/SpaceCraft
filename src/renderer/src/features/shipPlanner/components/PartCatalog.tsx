@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { HULL_FRAMES, SHIP_PARTS } from '../data'
 import { useShipPlannerStore } from '../store'
 import { itemExists } from '../../../data/itemInfo'
+import { useSettingsStore } from '../../../store/settings'
 import { statLabel } from '../statLabels'
 import type { HullFrameDef, ShipPartDef, StatValue } from '../types'
 
@@ -14,22 +15,23 @@ function formatStatsBag(stats: Record<string, StatValue>): string {
 export default function PartCatalog(): React.JSX.Element {
   const activeBuild = useShipPlannerStore((s) => s.activeBuild())
   const setPartQty = useShipPlannerStore((s) => s.setPartQty)
+  const showUnobtainable = useSettingsStore((s) => s.showUnobtainable)
 
   const hullGroups = useMemo(() => {
     const groups: Record<string, HullFrameDef[]> = {}
-    HULL_FRAMES.forEach((f) => {
+    HULL_FRAMES.filter((f) => !f.hidden || showUnobtainable).forEach((f) => {
       ;(groups[f.material] = groups[f.material] || []).push(f)
     })
     return groups
-  }, [])
+  }, [showUnobtainable])
 
   const partGroups = useMemo(() => {
     const groups: Record<string, ShipPartDef[]> = {}
-    SHIP_PARTS.forEach((p) => {
+    SHIP_PARTS.filter((p) => !p.hidden || showUnobtainable).forEach((p) => {
       ;(groups[p.category] = groups[p.category] || []).push(p)
     })
     return groups
-  }, [])
+  }, [showUnobtainable])
 
   function qtyInput(key: string, itemName: string): React.JSX.Element {
     return (

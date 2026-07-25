@@ -41,6 +41,50 @@
   white-space: nowrap;
 }
 
+.app-tabbar-settings-btn {
+  margin-left: auto;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-muted);
+  width: 32px;
+  height: 32px;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.app-tabbar-settings-btn:hover {
+  color: var(--text);
+  border-color: var(--amber);
+}
+.app-tabbar-settings-btn + .app-tabbar-author {
+  margin-left: 14px;
+}
+
+.settings-dialog-panel {
+  width: 420px;
+}
+.settings-toggle-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.settings-toggle-row input[type='checkbox'] {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+.settings-toggle-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.settings-toggle-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-top: 2px;
+}
+
 .app-tab {
   font-family: var(--font-mono);
   font-size: 12px;

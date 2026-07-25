@@ -1,4 +1,5 @@
 import { ITEMS, RAW_INFO } from './data'
+import { useSettingsStore } from '../../store/settings'
 import type { ItemDef, Recipe } from './types'
 
 export const TIER_COLORS: Record<number, string> = {
@@ -12,6 +13,23 @@ export const TIER_COLORS: Record<number, string> = {
 
 export function isCraftable(name: string): boolean {
   return !!ITEMS[name]
+}
+
+/** Whether an item should currently be browsable/searchable — see ItemDef.hidden and store/settings.ts. */
+export function isItemVisible(name: string): boolean {
+  return !ITEMS[name]?.hidden || useSettingsStore.getState().showUnobtainable
+}
+
+/** Whether a recipe should currently be considered for cost calculation/selection — see Recipe.tier and store/settings.ts. */
+export function isRecipeAvailable(recipe: Recipe): boolean {
+  if (recipe.tier === 'cannotUnlock') return useSettingsStore.getState().showUnobtainable
+  return true
+}
+
+/** A recipe's [originalIndex, recipe] pairs, currently-available ones only — indices are preserved (not renumbered) since they're a stable addressing scheme (see recipeKey). Falls back to every recipe if none are currently available, so callers never end up with no candidate at all. */
+function availableRecipeEntries(item: ItemDef): [number, Recipe][] {
+  const entries = item.recipes.map((r, i): [number, Recipe] => [i, r]).filter(([, r]) => isRecipeAvailable(r))
+  return entries.length > 0 ? entries : item.recipes.map((r, i): [number, Recipe] => [i, r])
 }
 
 export function materialInfo(name: string): { value: number; weight: number } {
@@ -33,14 +51,20 @@ export function byCategoryThenName(a: string, b: string): number {
 
 // Crafting-depth tier (distinct from the game's own gameTier): minimum steps
 // to raw across all recipes. Memoized since it's recursive and referenced a
-// lot (tier grouping, dot colors throughout the plan panel).
-const depthCache: Record<string, number> = {}
+// lot (tier grouping, dot colors throughout the plan panel). Depends on
+// which recipes are currently available (see isRecipeAvailable), so the
+// cache must be dropped whenever that changes.
+let depthCache: Record<string, number> = {}
+useSettingsStore.subscribe((state, prevState) => {
+  if (state.showUnobtainable !== prevState.showUnobtainable) depthCache = {}
+})
+
 export function depthOf(name: string): number {
   if (ITEMS[name]) {
     if (depthCache[name] !== undefined) return depthCache[name]
     depthCache[name] = 1
     let minT = Infinity
-    ITEMS[name].recipes.forEach((r) => {
+    availableRecipeEntries(ITEMS[name]).forEach(([, r]) => {
       const t = 1 + Math.max(0, ...Object.keys(r.inputs).map((m) => depthOf(m)))
       if (t < minT) minT = t
     })
@@ -68,7 +92,7 @@ export function bestRecipeIndex(name: string): number {
   const item = ITEMS[name]
   let bestIdx = 0
   let bestGain = -Infinity
-  item.recipes.forEach((r, i) => {
+  availableRecipeEntries(item).forEach(([i, r]) => {
     const g = recipeGain(item, r)
     if (g > bestGain) {
       bestGain = g

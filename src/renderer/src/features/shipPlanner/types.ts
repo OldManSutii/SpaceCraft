@@ -20,6 +20,8 @@ export interface HullFrameDef {
   variant: string
   /** null = no stat coverage — none currently, kept nullable for forward-compat if a new material appears before its stats are sourced. */
   stats: HullStats | null
+  /** True for content the game's own data tags unlockType 3 (Cannot_Unlock) -- no player can obtain it through any known means (the entire "Alloy X" material). Set here rather than looked up from craftingCalculator's ITEMS[itemName].hidden because a couple of these items have no ITEMS entry at all (no recipe data exists for them whatsoever). Hidden from the part catalog unless the "Show unobtainable items" settings toggle is on. */
+  hidden?: boolean
 }
 
 export interface StatValue {
@@ -35,6 +37,8 @@ export interface ShipPartDef {
   stats: Record<string, StatValue>
   /** Only set for the (currently two) items with distinct mining/attack fire modes carrying different stats — see docs/V2-ROADMAP.md. */
   modes?: Record<string, Record<string, StatValue>>
+  /** True for content the game's own data tags unlockType 3 (Cannot_Unlock) -- currently a handful of ship modules whose only recipe is an unimplemented placeholder (one routed through a machine literally called "Uncraftable" in the source data). Hidden from the part catalog unless the "Show unobtainable items" settings toggle is on. */
+  hidden?: boolean
 }
 
 /** hullFrame key or ShipPartDef key -> quantity placed. One flat namespace across every category. */

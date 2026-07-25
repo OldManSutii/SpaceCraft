@@ -1,6 +1,7 @@
 import { ITEMS } from '../data'
-import { TIER_COLORS, depthOf, bestRecipeIndex } from '../dataAccess'
+import { TIER_COLORS, depthOf, bestRecipeIndex, isRecipeAvailable } from '../dataAccess'
 import { useCraftingPlansStore } from '../store'
+import { useSettingsStore } from '../../../store/settings'
 import RecipeBlock from './RecipeBlock'
 
 export default function ItemCard({
@@ -15,6 +16,9 @@ export default function ItemCard({
   onJump: (name: string) => void
 }): React.JSX.Element {
   const item = ITEMS[name]
+  // Subscribed only to force a re-render when the toggle flips -- the actual
+  // filtering below reads isRecipeAvailable() fresh, not this value.
+  useSettingsStore((s) => s.showUnobtainable)
   const depth = depthOf(name)
   const color = TIER_COLORS[depth]
 
@@ -73,17 +77,19 @@ export default function ItemCard({
             </div>
           )}
           <div className="recipe-list">
-            {item.recipes.map((r, i) => (
-              <RecipeBlock
-                key={i}
-                itemName={name}
-                recipe={r}
-                active={i === selectedRecipeIdx}
-                qty={qty ?? defaultQty}
-                onSelect={() => setSelectedRecipe(name, i)}
-                onJump={onJump}
-              />
-            ))}
+            {item.recipes.map((r, i) =>
+              isRecipeAvailable(r) ? (
+                <RecipeBlock
+                  key={i}
+                  itemName={name}
+                  recipe={r}
+                  active={i === selectedRecipeIdx}
+                  qty={qty ?? defaultQty}
+                  onSelect={() => setSelectedRecipe(name, i)}
+                  onJump={onJump}
+                />
+              ) : null
+            )}
           </div>
         </>
       )}

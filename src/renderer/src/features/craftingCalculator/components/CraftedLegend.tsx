@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
 import { ITEMS } from '../data'
+import { isItemVisible, isRecipeAvailable } from '../dataAccess'
+import { useSettingsStore } from '../../../store/settings'
 
 export default function CraftedLegend({
   revealedCards,
@@ -8,9 +10,14 @@ export default function CraftedLegend({
   revealedCards: Set<string>
   onToggle: (name: string) => void
 }): React.JSX.Element {
+  const showUnobtainable = useSettingsStore((s) => s.showUnobtainable)
+
+  const visibleNames = useMemo(() => Object.keys(ITEMS).filter(isItemVisible), [showUnobtainable])
+
   const groups = useMemo(() => {
     const g: Record<string, string[]> = {}
-    Object.keys(ITEMS)
+    visibleNames
+      .slice()
       .sort()
       .forEach((name) => {
         const item = ITEMS[name]
@@ -18,11 +25,11 @@ export default function CraftedLegend({
         ;(g[topCat] = g[topCat] || []).push(name)
       })
     return g
-  }, [])
+  }, [visibleNames])
 
   return (
     <div className="legend-block">
-      <div className="plan-section-label">Crafted items ({Object.keys(ITEMS).length})</div>
+      <div className="plan-section-label">Crafted items ({visibleNames.length})</div>
       {Object.keys(groups)
         .sort()
         .map((g) => (
@@ -34,7 +41,7 @@ export default function CraftedLegend({
               {groups[g].map((name) => {
                 const item = ITEMS[name]
                 const catShort = item.category.includes('· ') ? item.category.split('· ')[1] : item.category
-                const rc = item.recipes.length
+                const rc = item.recipes.filter(isRecipeAvailable).length
                 return (
                   <span
                     key={name}

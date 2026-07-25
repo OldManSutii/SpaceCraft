@@ -83,6 +83,52 @@ recording so they aren't re-investigated from scratch later:
   tier). Every recipe under it matched an existing `items.json` recipe
   exactly. No real unreleased "MK2" content was found under that name.
 
+### "Show unobtainable items" — unlockType 3 (Cannot_Unlock) content
+
+The CastleDB export's `craft` sheet tags every recipe with an `unlockType`
+enum; type 3 resolves to **`Cannot_Unlock`**. This isn't a single uniform
+"debug content" bucket — auditing all 26 unlockType-3 craft entries game-wide
+turned up several distinct situations, each verified independently before
+deciding what to do with it (never assumed from the tag alone):
+
+- **The entire "Alloy X" hull material** (11 items: `Small/​Alloy X Part
+  Casing` + 9 hull frame variants) — confirmed debug-only by three
+  independent signals: every item has `price: 0` in the game's own data (no
+  other real material has zero value), the base casing recipe has a literally
+  empty input list (`{} -> 1`, a free/debug spawn), and every recipe is
+  `unlockType: 3`.
+- **4 ship modules whose only recipe is an unimplemented placeholder**
+  (Medium Liquid Tank, Big Mag-Plasma Tank, Kinetic Shield Projector, Thermal
+  Shield) plus a 5th not previously in `items.json` at all (**Heat
+  Condenser**, added: value 1390, weight 10) — several of these placeholder
+  recipe ids literally end in "PH", and Heat Condenser's is routed through a
+  machine called `Workshop_Uncraftable` in the source data, which doesn't
+  correspond to any real building. Real ship parts, just not craftable by any
+  means in the current game version.
+- **`Structural Beam`** has a normal recipe (2 Steel Ingot) *and* a
+  Cannot_Unlock alternate recipe (Platinum Ingot + Iron Ingot) — a mixed
+  case. Only the bad recipe is gated; the item itself stays fully visible via
+  its normal recipe.
+- **Recycling** (see above) is *also* tagged `unlockType: 3`, despite being
+  real, working, chance-based gameplay — proof this tag alone doesn't mean
+  "debug/cut content." Unrelated to this toggle (excluded for the
+  chance-based reason instead).
+- Two **`category: "Virtual"`** entries (`BeaconKeyPricer`, an internal
+  auto-pricing helper; `Deprecated`, an empty legacy stub) aren't real player
+  recipes at all and were ignored entirely.
+
+Implementation: `ItemDef.hidden` (whole item, e.g. the 15 above) and
+`Recipe.tier: 'cannotUnlock'` (single recipe, e.g. Structural Beam's bad one)
+in `craftingCalculator/types.ts`, gated behind a new **"Show unobtainable
+items"** toggle in `store/settings.ts` (off by default). When off, hidden
+items/recipes are excluded from search, the Crafted Items legend, the
+Crafting Calculator's own recipe picker/cost calculation, and the Ship
+Planner part catalog (`HullFrameDef.hidden`/`ShipPartDef.hidden` — kept as
+separate fields there rather than a cross-file lookup into `items.json`,
+since 2 of the 11 Alloy X hull variants — `Alloy X 12x6x4`/`16x6x4` — have no
+recipe data in the game files at all, so they have no `items.json` entry to
+look up). A gear icon in the app's top nav opens the settings popup.
+
 ---
 
 ## Item 1 — Ship Planner (4th toolbox tab) ✅ *Phase 2 done — full ship builder*

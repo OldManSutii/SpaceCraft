@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useShipPlannerStore } from '../store'
 import { computeShipTotals } from '../shipLogic'
 import { useSendToCraftingPlan } from '../handoff'
+import { useSettingsStore } from '../../../store/settings'
 import { fmt } from '../../craftingCalculator/format'
 
 function Stat({ label, value }: { label: string; value: string }): React.JSX.Element {
@@ -16,8 +17,12 @@ function Stat({ label, value }: { label: string; value: string }): React.JSX.Ele
 export default function ShipTotalsPanel(): React.JSX.Element {
   const activeBuild = useShipPlannerStore((s) => s.activeBuild())
   const sendToCraftingPlan = useSendToCraftingPlan()
+  const showUnobtainable = useSettingsStore((s) => s.showUnobtainable)
 
-  const t = useMemo(() => computeShipTotals(activeBuild.parts), [activeBuild.parts])
+  // showUnobtainable feeds computeShipTotals indirectly (materialsNeeded ->
+  // bestRecipeInputs -> bestRecipeIndex reads the settings store outside
+  // React's data flow), so it has to be an explicit dependency here too.
+  const t = useMemo(() => computeShipTotals(activeBuild.parts), [activeBuild.parts, showUnobtainable])
 
   if (t.totalPieceCount === 0) {
     return <div className="plan-empty">No parts added yet — set a quantity on any part below to start budgeting a build.</div>

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { ITEMS } from '../data'
-import { TIER_COLORS, depthOf } from '../dataAccess'
+import { TIER_COLORS, depthOf, isItemVisible } from '../dataAccess'
+import { useSettingsStore } from '../../../store/settings'
 import { matchesSearch } from '../searchIndex'
 import ItemCard from './ItemCard'
 
@@ -15,15 +16,19 @@ export default function TierGrid({
   onCollapse: (name: string) => void
   onJump: (name: string) => void
 }): React.JSX.Element {
+  const showUnobtainable = useSettingsStore((s) => s.showUnobtainable)
+
   const byDepth = useMemo(() => {
     const groups: Record<number, string[]> = {}
-    Object.keys(ITEMS).forEach((name) => {
-      const d = depthOf(name)
-      ;(groups[d] = groups[d] || []).push(name)
-    })
+    Object.keys(ITEMS)
+      .filter(isItemVisible)
+      .forEach((name) => {
+        const d = depthOf(name)
+        ;(groups[d] = groups[d] || []).push(name)
+      })
     Object.values(groups).forEach((names) => names.sort())
     return groups
-  }, [])
+  }, [showUnobtainable])
 
   const searching = searchQuery.length > 0
   const depths = Object.keys(byDepth)
