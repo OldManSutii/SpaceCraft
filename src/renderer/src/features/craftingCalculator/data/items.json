@@ -1899,12 +1899,12 @@
   "Small Titanium Part Casing": {
     "category": "Manufactured · Casing",
     "gameTier": null,
-    "value": 810,
+    "value": 590,
     "weight": 10,
     "recipes": [
       {
         "inputs": {
-          "Heavy-Duty Beam": 12,
+          "Heavy-Duty Beam": 8,
           "Inert Plate": 4
         },
         "output": 1,
@@ -2552,7 +2552,7 @@
   "\"Grasshopper\" Thruster": {
     "category": "Ship Parts · Engine",
     "gameTier": null,
-    "value": 1270,
+    "value": 930,
     "weight": 20,
     "recipes": [
       {
@@ -2575,7 +2575,7 @@
   "\"Long Haul Booster\"": {
     "category": "Ship Parts · Engine",
     "gameTier": null,
-    "value": 14400,
+    "value": 11200,
     "weight": 1,
     "recipes": [
       {
@@ -2596,7 +2596,7 @@
   "\"Quiet Breeze\" Thruster": {
     "category": "Ship Parts · Engine",
     "gameTier": null,
-    "value": 1250,
+    "value": 920,
     "weight": 20,
     "recipes": [
       {
@@ -2618,7 +2618,7 @@
   "\"Silent Thruster\"": {
     "category": "Ship Parts · Engine",
     "gameTier": null,
-    "value": 9600,
+    "value": 7400,
     "weight": 1,
     "recipes": [
       {
@@ -2639,7 +2639,7 @@
   "\"Voidseeker\" Thruster": {
     "category": "Ship Parts · Engine",
     "gameTier": null,
-    "value": 1230,
+    "value": 890,
     "weight": 20,
     "recipes": [
       {
@@ -3818,7 +3818,7 @@
   "\"Cocoon\" Cockpit": {
     "category": "Ship Parts · Cockpit",
     "gameTier": null,
-    "value": 1490,
+    "value": 1020,
     "weight": 20,
     "recipes": [
       {
@@ -3839,7 +3839,7 @@
   "\"Pathfinder\" Cockpit": {
     "category": "Ship Parts · Cockpit",
     "gameTier": null,
-    "value": 1550,
+    "value": 1050,
     "weight": 20,
     "recipes": [
       {
@@ -3861,7 +3861,7 @@
   "\"Wanderback\" Cockpit": {
     "category": "Ship Parts · Cockpit",
     "gameTier": null,
-    "value": 21700,
+    "value": 17100,
     "weight": 50,
     "recipes": [
       {
@@ -5705,7 +5705,7 @@
   "Steel 4x3x1": {
     "category": "Ship Parts · Hull_Steel",
     "gameTier": null,
-    "value": 800,
+    "value": 500,
     "weight": 20,
     "recipes": [
       {
@@ -5725,7 +5725,7 @@
   "Steel 4x3x2": {
     "category": "Ship Parts · Hull_Steel",
     "gameTier": null,
-    "value": 870,
+    "value": 560,
     "weight": 20,
     "recipes": [
       {
@@ -5745,7 +5745,7 @@
   "Steel 6x3x1": {
     "category": "Ship Parts · Hull_Steel",
     "gameTier": null,
-    "value": 1210,
+    "value": 750,
     "weight": 20,
     "recipes": [
       {
@@ -5765,7 +5765,7 @@
   "Steel 6x3x2": {
     "category": "Ship Parts · Hull_Steel",
     "gameTier": null,
-    "value": 1300,
+    "value": 840,
     "weight": 20,
     "recipes": [
       {
@@ -5785,7 +5785,7 @@
   "Steel 8x3x1": {
     "category": "Ship Parts · Hull_Steel",
     "gameTier": null,
-    "value": 1610,
+    "value": 1000,
     "weight": 20,
     "recipes": [
       {
@@ -5805,7 +5805,7 @@
   "Steel 8x3x2": {
     "category": "Ship Parts · Hull_Steel",
     "gameTier": null,
-    "value": 1740,
+    "value": 1130,
     "weight": 20,
     "recipes": [
       {
@@ -5825,7 +5825,7 @@
   "Thermal Steel 4x3x1": {
     "category": "Ship Parts · Hull_Steel_Alu K",
     "gameTier": null,
-    "value": 890,
+    "value": 560,
     "weight": 20,
     "recipes": [
       {
@@ -5845,7 +5845,7 @@
   "Thermal Steel 4x3x2": {
     "category": "Ship Parts · Hull_Steel_Alu K",
     "gameTier": null,
-    "value": 980,
+    "value": 640,
     "weight": 20,
     "recipes": [
       {
@@ -5865,7 +5865,7 @@
   "Thermal Steel 6x3x1": {
     "category": "Ship Parts · Hull_Steel_Alu K",
     "gameTier": null,
-    "value": 1340,
+    "value": 850,
     "weight": 20,
     "recipes": [
       {
@@ -5885,7 +5885,7 @@
   "Thermal Steel 6x3x2": {
     "category": "Ship Parts · Hull_Steel_Alu K",
     "gameTier": null,
-    "value": 1460,
+    "value": 960,
     "weight": 20,
     "recipes": [
       {
@@ -5905,7 +5905,7 @@
   "Thermal Steel 8x3x1": {
     "category": "Ship Parts · Hull_Steel_Alu K",
     "gameTier": null,
-    "value": 1790,
+    "value": 1130,
     "weight": 20,
     "recipes": [
       {
@@ -5925,7 +5925,7 @@
   "Thermal Steel 8x3x2": {
     "category": "Ship Parts · Hull_Steel_Alu K",
     "gameTier": null,
-    "value": 1960,
+    "value": 1300,
     "weight": 20,
     "recipes": [
       {
@@ -5945,7 +5945,7 @@
   "Titanium 4x3x1": {
     "category": "Ship Parts · Hull_Titanium",
     "gameTier": null,
-    "value": 1810,
+    "value": 1330,
     "weight": 20,
     "recipes": [
       {
@@ -5965,7 +5965,7 @@
   "Titanium 4x3x2": {
     "category": "Ship Parts · Hull_Titanium",
     "gameTier": null,
-    "value": 1870,
+    "value": 1390,
     "weight": 20,
     "recipes": [
       {
@@ -5985,7 +5985,7 @@
   "Titanium 6x3x1": {
     "category": "Ship Parts · Hull_Titanium",
     "gameTier": null,
-    "value": 2720,
+    "value": 2000,
     "weight": 20,
     "recipes": [
       {
@@ -6025,7 +6025,7 @@
   "Titanium 8x3x1": {
     "category": "Ship Parts · Hull_Titanium",
     "gameTier": null,
-    "value": 3620,
+    "value": 2670,
     "weight": 20,
     "recipes": [
       {
@@ -6045,7 +6045,7 @@
   "Titanium 8x3x2": {
     "category": "Ship Parts · Hull_Titanium",
     "gameTier": null,
-    "value": 3750,
+    "value": 2790,
     "weight": 20,
     "recipes": [
       {
@@ -6065,7 +6065,7 @@
   "Titanium 8x6x2": {
     "category": "Ship Parts · Hull_Titanium",
     "gameTier": null,
-    "value": 9200,
+    "value": 7100,
     "weight": 50,
     "recipes": [
       {
@@ -6085,7 +6085,7 @@
   "Titanium 12x6x2": {
     "category": "Ship Parts · Hull_Titanium",
     "gameTier": null,
-    "value": 13800,
+    "value": 10700,
     "weight": 50,
     "recipes": [
       {
@@ -6105,7 +6105,7 @@
   "Titanium 16x6x2": {
     "category": "Ship Parts · Hull_Titanium",
     "gameTier": null,
-    "value": 18400,
+    "value": 14300,
     "weight": 50,
     "recipes": [
       {
@@ -6125,7 +6125,7 @@
   "Thermal Titanium 4x3x1": {
     "category": "Ship Parts · Hull_Titanium_Alu K",
     "gameTier": null,
-    "value": 1980,
+    "value": 1460,
     "weight": 20,
     "recipes": [
       {
@@ -6145,7 +6145,7 @@
   "Thermal Titanium 4x3x2": {
     "category": "Ship Parts · Hull_Titanium_Alu K",
     "gameTier": null,
-    "value": 2060,
+    "value": 1540,
     "weight": 20,
     "recipes": [
       {
@@ -6165,7 +6165,7 @@
   "Thermal Titanium 6x3x1": {
     "category": "Ship Parts · Hull_Titanium_Alu K",
     "gameTier": null,
-    "value": 2980,
+    "value": 2200,
     "weight": 20,
     "recipes": [
       {
@@ -6185,7 +6185,7 @@
   "Thermal Titanium 6x3x2": {
     "category": "Ship Parts · Hull_Titanium_Alu K",
     "gameTier": null,
-    "value": 3090,
+    "value": 2320,
     "weight": 20,
     "recipes": [
       {
@@ -6205,7 +6205,7 @@
   "Thermal Titanium 8x3x1": {
     "category": "Ship Parts · Hull_Titanium_Alu K",
     "gameTier": null,
-    "value": 3960,
+    "value": 2940,
     "weight": 20,
     "recipes": [
       {
@@ -6225,7 +6225,7 @@
   "Thermal Titanium 8x3x2": {
     "category": "Ship Parts · Hull_Titanium_Alu K",
     "gameTier": null,
-    "value": 4130,
+    "value": 3090,
     "weight": 20,
     "recipes": [
       {
@@ -6245,7 +6245,7 @@
   "Thermal Titanium 8x6x2": {
     "category": "Ship Parts · Hull_Titanium_Alu K",
     "gameTier": null,
-    "value": 10000,
+    "value": 7700,
     "weight": 50,
     "recipes": [
       {
@@ -6265,7 +6265,7 @@
   "Thermal Titanium 12x6x2": {
     "category": "Ship Parts · Hull_Titanium_Alu K",
     "gameTier": null,
-    "value": 15000,
+    "value": 11700,
     "weight": 50,
     "recipes": [
       {
@@ -6285,7 +6285,7 @@
   "Thermal Titanium 16x6x2": {
     "category": "Ship Parts · Hull_Titanium_Alu K",
     "gameTier": null,
-    "value": 20100,
+    "value": 15600,
     "weight": 50,
     "recipes": [
       {
@@ -6325,7 +6325,7 @@
   "\"Nimbus\" Spoiler": {
     "category": "Ship Parts · Wing",
     "gameTier": null,
-    "value": 202,
+    "value": 126,
     "weight": 5,
     "recipes": [
       {
@@ -6345,7 +6345,7 @@
   "\"Warden\" Wing": {
     "category": "Ship Parts · Wing",
     "gameTier": null,
-    "value": 404,
+    "value": 252,
     "weight": 10,
     "recipes": [
       {
@@ -6365,7 +6365,7 @@
   "\"Condor\" Wing": {
     "category": "Ship Parts · Wing",
     "gameTier": null,
-    "value": 9200,
+    "value": 7100,
     "weight": 50,
     "recipes": [
       {

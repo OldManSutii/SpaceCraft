@@ -38,13 +38,50 @@ Confirmed decisions from the user:
 
 `craftingCalculator/data/items.json` has `Recipe.machine` values that don't line
 up 1:1 with `basePlanner/data/buildings.json` building names:
-- `"Factory Factory"` — almost certainly a typo for `"Factory"`. Fix in `items.json`.
-- `"Seed Extractor"` — no matching building exists at all. Decide: add the building
-  to `buildings.json`, or add it to an explicit alias/skip table so the sync logic
-  in item 3 doesn't silently drop it.
+- `"Factory Factory"` — doesn't exist in current `items.json` (checked directly);
+  already fixed or never present. Non-issue.
+- `"Seed Extractor"` — **resolved**: confirmed via the CastleDB audit below that
+  this isn't a standalone building/item at all — it only exists as an internal
+  crafting station bundled inside `Xenic Farm` (there's one per farm, not
+  independently placeable). Any future base↔crafting sync (item 3) should alias
+  `"Seed Extractor"` recipes to the `Xenic Farm` building, not add a phantom
+  standalone building for it.
 
 This blocks items 2 and 3 from producing correct numbers, so resolve it before
 building the name-based joins those items need.
+
+### Data audit against the game's own CastleDB export
+
+The user pulled `data.cdb.json` — a CastleDB export straight from the game's
+own data files — and it was used to audit `items.json`/`rawInfo.json` for
+correctness beyond just Ship Parts (see Item 1's Phase 2 for that side of it).
+Every item name in both files matched the game's data exactly (307/307 and
+101/101), and `rawInfo.json`'s value/weight fields were 100% accurate. Two
+real bugs were found and fixed in `items.json`:
+- **41 Ship Parts items** (Hull frames, Engines, Cockpits, Wings) had inflated
+  `value` fields — consistently higher than the game's real price, while
+  weight was accurate throughout. Corrected to the game's real values.
+- **`Small Titanium Part Casing`**'s recipe needed 8 Heavy-Duty Beam, not 12.
+
+Two more leads were investigated and explicitly **not** acted on, worth
+recording so they aren't re-investigated from scratch later:
+- **Recycling** (Scrap materials → Ingots/Concrete via a Recycling Plant,
+  `Craft_Recycle` in the game data) is a real mechanic, and was fully
+  implemented at one point (new recipes, a `Recipe.tier` gating field, a
+  settings toggle) — then reverted entirely after the user confirmed via
+  actual gameplay that recycling output is **chance-based**. This crafting
+  calculator's whole model is deterministic fixed-ratio recipes; a
+  chance-based output doesn't fit that model honestly, so it's excluded
+  rather than represented as if it were a fixed ratio. If real drop-rate
+  data ever surfaces, this would need a different representation (e.g. an
+  expected-value estimate, clearly labeled as such), not a plain recipe.
+- **"MK2 tier"**: a lead from `Workshop_Factory2` recipe ids (containing
+  strings like `TitaniumCasingMK2`) turned out to be a false trail — those
+  are just the internal recipe ids for the ordinary **Factory** machine
+  (`Workshop_Factory` internally maps to **Assembler**, `Workshop_Factory2`
+  maps to **Factory** — our two existing machine names, not a hidden third
+  tier). Every recipe under it matched an existing `items.json` recipe
+  exactly. No real unreleased "MK2" content was found under that name.
 
 ---
 
