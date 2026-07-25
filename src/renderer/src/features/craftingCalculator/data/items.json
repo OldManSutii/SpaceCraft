@@ -2418,7 +2418,7 @@
         },
         "output": 1,
         "byproducts": {},
-        "machine": "Factory",
+        "machine": "Factory Factory",
         "machineTime": "24m",
         "handTime": null,
         "power": null
@@ -2695,7 +2695,7 @@
         },
         "output": 1,
         "byproducts": {},
-        "machine": "Factory",
+        "machine": "Factory Factory",
         "machineTime": "24m",
         "handTime": null,
         "power": null
@@ -2760,7 +2760,7 @@
         },
         "output": 1,
         "byproducts": {},
-        "machine": "Factory",
+        "machine": "Factory Factory",
         "machineTime": "24m",
         "handTime": null,
         "power": null
@@ -2977,7 +2977,7 @@
         },
         "output": 1,
         "byproducts": {},
-        "machine": "Factory",
+        "machine": "Factory Factory",
         "machineTime": "24m",
         "handTime": null,
         "power": null
@@ -2999,7 +2999,7 @@
         },
         "output": 1,
         "byproducts": {},
-        "machine": "Factory",
+        "machine": "Factory Factory",
         "machineTime": "24m",
         "handTime": null,
         "power": null
@@ -3653,7 +3653,7 @@
         },
         "output": 1,
         "byproducts": {},
-        "machine": "Factory",
+        "machine": "Factory Factory",
         "machineTime": "24m",
         "handTime": null,
         "power": null
@@ -3719,7 +3719,7 @@
         },
         "output": 1,
         "byproducts": {},
-        "machine": "Factory",
+        "machine": "Factory Factory",
         "machineTime": "24m",
         "handTime": null,
         "power": null
@@ -3764,7 +3764,7 @@
         },
         "output": 1,
         "byproducts": {},
-        "machine": "Factory",
+        "machine": "Factory Factory",
         "machineTime": "24m",
         "handTime": null,
         "power": null
@@ -5341,7 +5341,7 @@
         },
         "output": 1,
         "byproducts": {},
-        "machine": "Factory",
+        "machine": "Factory Factory",
         "machineTime": "24m",
         "handTime": null,
         "power": null
