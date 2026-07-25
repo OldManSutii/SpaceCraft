@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest'
+import {
+  systemEfficiency,
+  integrityPercent,
+  effectiveHull,
+  shipPoints,
+  heatInterfaceShip,
+  attenuatedThrust,
+  attenuatedBoostThrust,
+  maxSpeed,
+  maxBoostSpeed,
+  maneuverability,
+  isUnderpowered
+} from '../shipFormulas'
+
+// Golden regression tests: the two live test builds documented in
+// docs/V2-ROADMAP.md Item 1 (spacecraft.tools ship planner, hand-verified
+// independently by working the formulas from the raw stats before trusting
+// them). If these ever fail, either a formula regressed or a constant was
+// mistyped — don't "fix" the test to match, re-derive by hand first.
+
+describe('Golden build 1: Steel 4x3x1 + Steel 4x3x2 (two Hull pieces only)', () => {
+  it('matches after one piece (Steel 4x3x1 alone)', () => {
+    expect(integrityPercent(20, 40)).toBeCloseTo(197.2, 0)
+    expect(effectiveHull(10, 20, 40)).toBe(19)
+    expect(shipPoints(19, 0, 96, 0)).toBe(22)
+    expect(heatInterfaceShip(12)).toBeCloseTo(1633.66, -1)
+  })
+
+  it('matches after both pieces', () => {
+    expect(integrityPercent(50, 76)).toBeCloseTo(190.8, 0)
+    expect(effectiveHull(25, 50, 76)).toBe(47)
+    expect(shipPoints(47, 0, 336, 0)).toBe(56)
+    expect(heatInterfaceShip(30)).toBeCloseTo(2883.26, -1)
+  })
+})
+
+describe('Golden build 2: Steel 4x3x1 + "Cart Pusher" Thruster + Fusion Generator', () => {
+  const support = 96 // only Steel provides System Support
+  const requirement = 300 + 100 // Cart Pusher + Fusion Generator System Requirements
+  const weight = 20 // only Steel has a Weight stat
+  const frame = 40 // only Steel has a Frame stat
+  const efficiency = systemEfficiency(support, requirement)
+
+  it('System Efficiency = 1%, Requirement/Support = 400/96', () => {
+    expect(support).toBe(96)
+    expect(requirement).toBe(400)
+    expect(efficiency).toBeCloseTo(0.01, 5)
+  })
+
+  it('Ship Points = 45 (System Penalty pulls Requirement down before the Support cap)', () => {
+    const effHull = effectiveHull(10, weight, frame)
+    expect(effHull).toBe(19)
+    expect(shipPoints(effHull, requirement, support, 0)).toBe(45)
+  })
+
+  it('Speed = 7.18, Boost Speed = 32.18 (single engine, no thrust attenuation)', () => {
+    const thrust = attenuatedThrust([50])
+    const boostThrust = attenuatedBoostThrust([100])
+    const engineForce = 300
+    const speed = maxSpeed(thrust, engineForce, weight, efficiency)
+    expect(speed).toBeCloseTo(7.18, 1)
+    expect(maxBoostSpeed(speed, boostThrust, weight)).toBeCloseTo(32.18, 1)
+  })
+
+  it('Maneuverability = 25.04', () => {
+    expect(maneuverability(8, weight)).toBeCloseTo(25.04, 1)
+  })
+
+  it('is not underpowered (Engine Force 300 >= Ship Weight 20)', () => {
+    expect(isUnderpowered(weight, 300)).toBe(false)
+  })
+})
+
+describe('multi-engine diminishing returns', () => {
+  it('attenuates every engine after the first by 0.8^i, sorted by rated thrust descending', () => {
+    // Two 50-thrust engines: 50*0.8^0 + 50*0.8^1 = 50 + 40 = 90, not 100
+    expect(attenuatedThrust([50, 50])).toBeCloseTo(90, 5)
+    // Order in the input shouldn't matter -- always sorts descending first
+    expect(attenuatedThrust([50, 100, 25])).toBeCloseTo(100 + 50 * 0.8 + 25 * 0.64, 5)
+  })
+
+  it('applies the same rule to boost thrust independently', () => {
+    expect(attenuatedBoostThrust([200, 100])).toBeCloseTo(200 + 100 * 0.8, 5)
+  })
+})
+
+describe('edge cases', () => {
+  it('systemEfficiency is 100% with zero requirement, and floors at 1% however far over budget', () => {
+    expect(systemEfficiency(100, 0)).toBe(1)
+    expect(systemEfficiency(100, 10000)).toBeCloseTo(0.01, 5)
+  })
+
+  it('systemEfficiency treats zero support as fully efficient only when there is also no requirement', () => {
+    expect(systemEfficiency(0, 0)).toBe(1)
+    expect(systemEfficiency(0, 50)).toBeCloseTo(0.01, 5)
+  })
+
+  it('integrityPercent and effectiveHull are 0 when Frame is 0 (division-by-zero guard)', () => {
+    expect(integrityPercent(50, 0)).toBe(0)
+    expect(effectiveHull(10, 50, 0)).toBe(0)
+  })
+
+  it('heatInterfaceShip is 0 for a non-positive sum', () => {
+    expect(heatInterfaceShip(0)).toBe(0)
+    expect(heatInterfaceShip(-5)).toBe(0)
+  })
+
+  it('maneuverability and maxSpeed are 0 at zero ship weight (division-by-zero guard)', () => {
+    expect(maneuverability(100, 0)).toBe(0)
+    expect(maxSpeed(50, 300, 0, 1)).toBe(5) // factor=0 => (1+0^0.6)/2*10 = 5
+  })
+
+  it('isUnderpowered is false at zero weight (an unbuilt ship is not "underpowered")', () => {
+    expect(isUnderpowered(0, 0)).toBe(false)
+  })
+})

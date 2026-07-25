@@ -32,8 +32,8 @@ export default function BuildSelectorBar(): React.JSX.Element {
   }
 
   async function handleClear(): Promise<void> {
-    if (Object.keys(activeBuild.pieces).length === 0) return
-    if (await confirmDialog('Clear every hull piece from this build?')) clearBuild()
+    if (Object.keys(activeBuild.parts).length === 0) return
+    if (await confirmDialog('Clear every part from this build?')) clearBuild()
   }
 
   return (

@@ -1,6 +1,6 @@
 import { useAppShell } from '../../store/appShell'
 import { useShipPlannerStore } from './store'
-import { computeHullTotals } from './shipLogic'
+import { computeShipTotals } from './shipLogic'
 import { alertDialog } from '../../lib/nativeDialogs'
 
 /**
@@ -14,9 +14,9 @@ export function useSendToCraftingPlan(): () => void {
 
   return () => {
     const build = activeBuild()
-    const totals = computeHullTotals(build.pieces)
+    const totals = computeShipTotals(build.parts)
     if (Object.keys(totals.materialsNeeded).length === 0) {
-      alertDialog("Add some hull pieces first — there's nothing to send yet.")
+      alertDialog("Add some parts first — there's nothing to send yet.")
       return
     }
     sendMaterialsToCraftingPlan({ name: build.name + ' — materials', materials: totals.materialsNeeded })

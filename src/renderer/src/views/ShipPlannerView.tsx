@@ -1,7 +1,7 @@
 import { useShipPlannerStore } from '../features/shipPlanner/store'
 import BuildSelectorBar from '../features/shipPlanner/components/BuildSelectorBar'
-import HullPieceCatalog from '../features/shipPlanner/components/HullPieceCatalog'
-import HullTotalsPanel from '../features/shipPlanner/components/HullTotalsPanel'
+import PartCatalog from '../features/shipPlanner/components/PartCatalog'
+import ShipTotalsPanel from '../features/shipPlanner/components/ShipTotalsPanel'
 import '../features/shipPlanner/shipPlanner.css'
 
 export default function ShipPlannerView(): React.JSX.Element {
@@ -21,9 +21,8 @@ export default function ShipPlannerView(): React.JSX.Element {
       <div className="eyebrow">SPACE CRAFT // SHIPWRIGHT DIVISION</div>
       <h1>Ship Planner</h1>
       <div className="subtitle">
-        Hull assembly &amp; budget calculator — pick a combination of hull frame pieces and see the combined stats and build cost. Other ship systems
-        (Engine, Weapon, Shield, Cockpit, and more) are already craftable in the Crafting Calculator; they&apos;ll join this planner once their stats are
-        sourced.
+        Pick any combination of Hull, Engine, Weapon, Shield, Cockpit, and other ship parts and see the combined stats, ship performance, and build
+        cost — using the same rollup formulas the game itself uses, verified against the game's own data files.
       </div>
 
       <div className="plan-panel">
@@ -31,10 +30,10 @@ export default function ShipPlannerView(): React.JSX.Element {
           <div className="plan-section-label">Ship Build</div>
           <BuildSelectorBar />
         </div>
-        <HullTotalsPanel />
+        <ShipTotalsPanel />
       </div>
 
-      <HullPieceCatalog />
+      <PartCatalog />
     </div>
   )
 }

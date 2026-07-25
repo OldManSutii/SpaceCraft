@@ -1,23 +1,23 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { HullFrameDef } from '../types'
+import type { HullFrameDef, ShipPartDef } from '../types'
 import type { ItemsMap, RawInfoMap } from '../../craftingCalculator/types'
 
-// Small synthetic hull catalog + item DB, decoupled from the real 48-item
-// catalog, so expected outputs here are hand-verifiable.
+// Small synthetic catalog, decoupled from the real data files, so expected
+// outputs here are hand-verifiable and don't churn when real data changes.
 const HULL_FRAMES: HullFrameDef[] = [
   {
     key: 'steel-4x3x1',
     itemName: 'Steel 4x3x1',
     material: 'Steel',
     variant: '4x3x1',
-    stats: { sp: 96, frame: 40, weight: 20, hull: 10, steering: null, heatCap: 20, heatCond: 60, deco: 4 }
+    stats: { sp: 96, frame: 40, weight: 20, hull: 10, steering: null, heatCap: 20, partsHeatInterface: 12, heatCond: 60, deco: 4 }
   },
   {
-    key: 'titanium-4x3x1',
-    itemName: 'Titanium 4x3x1',
-    material: 'Titanium',
-    variant: '4x3x1',
-    stats: { sp: 96, frame: 40, weight: 16, hull: 10, steering: null, heatCap: 22, heatCond: 60, deco: 4 }
+    key: 'steel-4x3x2',
+    itemName: 'Steel 4x3x2',
+    material: 'Steel',
+    variant: '4x3x2',
+    stats: { sp: 240, frame: 36, weight: 30, hull: 15, steering: null, heatCap: 30, partsHeatInterface: 18, heatCond: 60, deco: 6 }
   },
   {
     key: 'alloy-x-4x3x1',
@@ -29,6 +29,34 @@ const HULL_FRAMES: HullFrameDef[] = [
 ]
 const HULL_FRAMES_BY_KEY = Object.fromEntries(HULL_FRAMES.map((f) => [f.key, f]))
 
+const SHIP_PARTS: ShipPartDef[] = [
+  {
+    key: 'engine__cart-pusher',
+    itemName: '"Cart Pusher" Thruster',
+    category: 'Engine',
+    stats: {
+      systemRequirements: { value: 300, unit: 'SP' },
+      force: { value: 300, unit: 't' },
+      thrust: { value: 50, unit: 'np/s' },
+      steeringStrength: { value: 8, unit: '' },
+      boostThrust: { value: 100, unit: '' }
+    }
+  },
+  {
+    key: 'power-generator__fusion-generator',
+    itemName: 'Fusion Generator',
+    category: 'Power Generator',
+    stats: { systemRequirements: { value: 100, unit: 'SP' }, powerGeneration: { value: 15, unit: 'MA' } }
+  },
+  {
+    key: 'ammunition__small-cartridge',
+    itemName: 'Small Cartridge',
+    category: 'Ammunition',
+    stats: {}
+  }
+]
+const SHIP_PARTS_BY_KEY = Object.fromEntries(SHIP_PARTS.map((p) => [p.key, p]))
+
 const ITEMS: ItemsMap = {
   'Steel 4x3x1': {
     category: 'Ship Parts · Hull_Steel',
@@ -37,73 +65,105 @@ const ITEMS: ItemsMap = {
     weight: 20,
     recipes: [{ inputs: { 'Steel Ingot': 10 }, output: 1, byproducts: {}, machine: 'Assembler', machineTime: '1m', handTime: null, power: null }]
   },
-  'Titanium 4x3x1': {
-    category: 'Ship Parts · Hull_Titanium',
+  '"Cart Pusher" Thruster': {
+    category: 'Ship Parts · Engine',
     gameTier: null,
-    value: 1810,
+    value: 315,
     weight: 20,
-    recipes: [{ inputs: { 'Titanium Ingot': 10 }, output: 1, byproducts: {}, machine: 'Assembler', machineTime: '1m', handTime: null, power: null }]
+    recipes: [{ inputs: { 'Support Hardware': 5 }, output: 1, byproducts: {}, machine: 'Assembler', machineTime: '1m', handTime: null, power: null }]
   },
-  'Alloy X 4x3x1': {
-    category: 'Ship Parts · Hull_Alloy X',
+  'Fusion Generator': {
+    category: 'Ship Parts · Power Generator',
     gameTier: null,
-    value: 2000,
-    weight: 20,
-    recipes: [{ inputs: { 'Alloy X Ingot': 10 }, output: 1, byproducts: {}, machine: 'Assembler', machineTime: '1m', handTime: null, power: null }]
+    value: 500,
+    weight: 10,
+    recipes: [{ inputs: { Microchip: 2 }, output: 1, byproducts: {}, machine: 'Assembler', machineTime: '1m', handTime: null, power: null }]
   }
+  // 'Alloy X 4x3x1' and 'Small Cartridge' deliberately absent -> no cost data
 }
 const RAW_INFO: RawInfoMap = {}
 
-vi.mock('../data', () => ({ HULL_FRAMES, HULL_FRAMES_BY_KEY }))
+vi.mock('../data', () => ({ HULL_FRAMES, HULL_FRAMES_BY_KEY, SHIP_PARTS, SHIP_PARTS_BY_KEY }))
 vi.mock('../../craftingCalculator/data', () => ({ ITEMS, RAW_INFO }))
 
-const { computeHullTotals } = await import('../shipLogic')
+const { computeShipTotals } = await import('../shipLogic')
 
-describe('computeHullTotals', () => {
-  it('sums stats across placed pieces, scaled by quantity', () => {
-    const totals = computeHullTotals({ 'steel-4x3x1': 2, 'titanium-4x3x1': 1 })
-    expect(totals.sp).toBe(96 * 2 + 96 * 1)
-    expect(totals.frame).toBe(40 * 2 + 40 * 1)
-    expect(totals.weight).toBe(20 * 2 + 16 * 1)
-    expect(totals.hull).toBe(10 * 2 + 10 * 1)
-    expect(totals.heatCap).toBe(20 * 2 + 22 * 1)
-    expect(totals.heatCond).toBe(60 * 2 + 60 * 1)
-    expect(totals.deco).toBe(4 * 2 + 4 * 1)
+describe('computeShipTotals', () => {
+  it('sums raw stats across hull and non-hull parts alike, under normalized keys', () => {
+    const totals = computeShipTotals({ 'steel-4x3x1': 1, 'engine__cart-pusher': 1, 'power-generator__fusion-generator': 1 })
+    expect(totals.raw.systemSupport).toBe(96)
+    expect(totals.raw.systemRequirements).toBe(400)
+    expect(totals.raw.weight).toBe(20)
+    expect(totals.raw.force).toBe(300)
+    expect(totals.raw.powerGeneration).toBe(15)
     expect(totals.totalPieceCount).toBe(3)
   })
 
-  it('treats null steering as zero contribution', () => {
-    const totals = computeHullTotals({ 'steel-4x3x1': 1 })
-    expect(totals.steering).toBe(0)
+  it('derives System Efficiency, Integrity, Effective Hull, and Ship Points from the raw sums (golden build 2)', () => {
+    const totals = computeShipTotals({ 'steel-4x3x1': 1, 'engine__cart-pusher': 1, 'power-generator__fusion-generator': 1 })
+    expect(totals.systemSupport).toBe(96)
+    expect(totals.systemRequirements).toBe(400)
+    expect(totals.systemEfficiency).toBeCloseTo(0.01, 5)
+    expect(totals.effectiveHull).toBe(19)
+    expect(totals.shipPoints).toBe(45)
+    expect(totals.maxSpeed).toBeCloseTo(7.18, 1)
+    expect(totals.maxBoostSpeed).toBeCloseTo(32.18, 1)
+    expect(totals.maneuverability).toBeCloseTo(25.04, 1)
+    expect(totals.isUnderpowered).toBe(false)
   })
 
-  it('excludes stats-pending pieces from the numeric totals but counts them separately', () => {
-    const totals = computeHullTotals({ 'alloy-x-4x3x1': 5 })
-    expect(totals.sp).toBe(0)
-    expect(totals.frame).toBe(0)
-    expect(totals.statsPendingPieceCount).toBe(5)
-    expect(totals.totalPieceCount).toBe(5)
-    // Cost/value still counts for stats-pending pieces -- they're real craftable items.
-    expect(totals.totalCraftValue).toBe(2000 * 5)
+  it('routes Power Generation into the solar or generator bucket by category, not blended', () => {
+    const totals = computeShipTotals({ 'power-generator__fusion-generator': 1 })
+    expect(totals.powerGenerationGenerators).toBe(15)
+    expect(totals.powerGenerationSolar).toBe(0)
   })
 
-  it('aggregates crafting value/weight and materials needed across all pieces regardless of stats coverage', () => {
-    const totals = computeHullTotals({ 'steel-4x3x1': 2, 'alloy-x-4x3x1': 1 })
-    expect(totals.totalCraftValue).toBe(800 * 2 + 2000 * 1)
-    expect(totals.totalCraftWeight).toBe(20 * 2 + 20 * 1)
-    expect(totals.materialsNeeded).toEqual({ 'Steel Ingot': 20, 'Alloy X Ingot': 10 })
+  it('treats a part with an entirely empty stats bag as noStatsPieceCount, not zero-valued raw stats', () => {
+    const totals = computeShipTotals({ 'ammunition__small-cartridge': 4 })
+    expect(totals.noStatsPieceCount).toBe(4)
+    expect(totals.totalPieceCount).toBe(4)
+    expect(Object.keys(totals.raw)).toHaveLength(0)
   })
 
-  it('ignores zero/negative quantities and stale keys not present in the catalog', () => {
-    const totals = computeHullTotals({ 'steel-4x3x1': 0, 'nonexistent-key': 3, 'titanium-4x3x1': -1 })
+  it('treats a Hull item with stats: null the same way as an empty-stats non-hull part', () => {
+    const totals = computeShipTotals({ 'alloy-x-4x3x1': 2 })
+    expect(totals.noStatsPieceCount).toBe(2)
+    expect(totals.raw.systemSupport).toBeUndefined()
+  })
+
+  it('flags items with no crafting-cost data without excluding their stat contribution', () => {
+    const totals = computeShipTotals({ 'alloy-x-4x3x1': 1, 'steel-4x3x1': 1 })
+    expect(totals.noCostDataPieceCount).toBe(1)
+    expect(totals.totalCraftValue).toBe(800) // only Steel 4x3x1 has cost data
+  })
+
+  it('aggregates crafting value/weight and materials needed across every part regardless of category', () => {
+    const totals = computeShipTotals({ 'steel-4x3x1': 2, 'engine__cart-pusher': 1 })
+    expect(totals.totalCraftValue).toBe(800 * 2 + 315)
+    expect(totals.totalCraftWeight).toBe(20 * 2 + 20)
+    expect(totals.materialsNeeded).toEqual({ 'Steel Ingot': 20, 'Support Hardware': 5 })
+  })
+
+  it('ignores zero/negative quantities and stale keys not present in either catalog', () => {
+    const totals = computeShipTotals({ 'steel-4x3x1': 0, 'nonexistent-key': 3, 'engine__cart-pusher': -1 })
     expect(totals.totalPieceCount).toBe(0)
-    expect(totals.sp).toBe(0)
   })
 
   it('returns all-zero totals for an empty build', () => {
-    const totals = computeHullTotals({})
+    const totals = computeShipTotals({})
     expect(totals.totalPieceCount).toBe(0)
-    expect(totals.statsPendingPieceCount).toBe(0)
+    expect(totals.systemEfficiency).toBe(1)
     expect(totals.materialsNeeded).toEqual({})
+  })
+})
+
+describe('multi-engine stacking end-to-end', () => {
+  it('attenuates a second identical engine to 80% of rated thrust when computing Speed', () => {
+    const oneEngine = computeShipTotals({ 'steel-4x3x1': 1, 'engine__cart-pusher': 1 })
+    const twoEngines = computeShipTotals({ 'steel-4x3x1': 1, 'engine__cart-pusher': 2 })
+    // raw.thrust sums linearly (100 vs 50) but Speed must NOT double 1:1 because of attenuation
+    expect(twoEngines.raw.thrust).toBe(100)
+    expect(twoEngines.maxSpeed).toBeGreaterThan(oneEngine.maxSpeed)
+    expect(twoEngines.maxSpeed).toBeLessThan(oneEngine.maxSpeed * 2)
   })
 })

@@ -1,81 +1,203 @@
-import { HULL_FRAMES_BY_KEY } from './data'
-import { itemValue, itemCraftWeight, bestRecipeInputs } from '../../data/itemInfo'
+import { HULL_FRAMES_BY_KEY, SHIP_PARTS_BY_KEY } from './data'
+import { itemValue, itemCraftWeight, itemExists, bestRecipeInputs } from '../../data/itemInfo'
+import {
+  systemEfficiency,
+  integrityPercent,
+  effectiveHull,
+  shipPoints,
+  heatInterfaceShip,
+  attenuatedThrust,
+  attenuatedBoostThrust,
+  maxSpeed,
+  maxBoostSpeed,
+  maneuverability,
+  isUnderpowered
+} from './shipFormulas'
+import type { ShipParts } from './types'
 
-// Totals always have a real accumulated number per stat (defaulting to 0),
-// unlike a single piece's HullStats where `steering: null` means "no data
-// for this piece" — so this is its own shape, not `HullStats` reused as-is.
-export interface HullTotals {
-  sp: number
-  frame: number
-  weight: number
-  hull: number
-  steering: number
-  heatCap: number
-  heatCond: number
-  deco: number
-  totalPieceCount: number
-  /** Sum of quantities for pieces whose stats are null — totals above don't include their contribution. */
-  statsPendingPieceCount: number
-  totalCraftValue: number
-  /** items.json's crafting-logistics weight (SU), distinct from the `weight` ship-design stat above. */
-  totalCraftWeight: number
-  /** Direct recipe inputs (one level), aggregated across every placed piece's best recipe, scaled by quantity. */
-  materialsNeeded: Record<string, number>
+interface ResolvedPart {
+  itemName: string
+  category: string
+  /** Normalized stat bag (see docs/V2-ROADMAP.md for the label->key mapping), or empty when the part genuinely carries no stats in the source data. Dual-mode weapons resolve to their "attack" mode — see the module doc comment below. */
+  statsBag: Record<string, number>
+  hasStats: boolean
 }
 
 /**
- * Sums every numeric stat across a build's placed hull pieces.
- *
- * DOCUMENTED ASSUMPTION: the source data doesn't state whether these stats
- * sum, average, or combine some other way in-game — summing is the
- * simplest, most transparent default (same spirit as Base Planner's
- * power/material totals), flagged here for correction if it turns out
- * in-game combination works differently.
+ * Weapons with distinct mining/combat fire modes (see ShipPartDef.modes)
+ * default to their "attack" mode for ship-total purposes — a documented
+ * simplification. This tool doesn't yet have a per-weapon mode selector;
+ * revisit if that turns out to matter for a real build.
  */
-export function computeHullTotals(pieces: Record<string, number>): HullTotals {
-  const totals: HullTotals = {
-    sp: 0,
-    frame: 0,
-    weight: 0,
-    hull: 0,
-    steering: 0,
-    heatCap: 0,
-    heatCond: 0,
-    deco: 0,
-    totalPieceCount: 0,
-    statsPendingPieceCount: 0,
-    totalCraftValue: 0,
-    totalCraftWeight: 0,
-    materialsNeeded: {}
+const DEFAULT_WEAPON_MODE = 'attack'
+
+function resolvePart(key: string): ResolvedPart | null {
+  const hull = HULL_FRAMES_BY_KEY[key]
+  if (hull) {
+    if (!hull.stats) return { itemName: hull.itemName, category: `Hull (${hull.material})`, statsBag: {}, hasStats: false }
+    const s = hull.stats
+    const bag: Record<string, number> = {
+      systemSupport: s.sp,
+      frame: s.frame,
+      weight: s.weight,
+      hull: s.hull,
+      heatCapacity: s.heatCap,
+      partsHeatInterface: s.partsHeatInterface,
+      materialHeatConductivity: s.heatCond,
+      decorationCapacity: s.deco
+    }
+    if (s.steering != null) bag.steeringStrength = s.steering
+    return { itemName: hull.itemName, category: `Hull (${hull.material})`, statsBag: bag, hasStats: true }
   }
 
-  for (const [key, qty] of Object.entries(pieces)) {
+  const part = SHIP_PARTS_BY_KEY[key]
+  if (part) {
+    const bag: Record<string, number> = {}
+    for (const [k, sv] of Object.entries(part.stats)) bag[k] = sv.value
+    const modeStats = part.modes?.[DEFAULT_WEAPON_MODE]
+    if (modeStats) for (const [k, sv] of Object.entries(modeStats)) bag[k] = sv.value
+    return { itemName: part.itemName, category: part.category, statsBag: bag, hasStats: Object.keys(bag).length > 0 }
+  }
+
+  return null
+}
+
+export interface ShipTotals {
+  /** Every numeric stat, linearly summed across every selected part — the game's own "blanket rule" with no exceptions. Normalized keys, see docs/V2-ROADMAP.md. */
+  raw: Record<string, number>
+
+  totalPieceCount: number
+  /** Placed pieces whose stats bag is empty — a confirmed fact for some items (Ammunition, Module, ...), not a data gap. Their build cost still counts. */
+  noStatsPieceCount: number
+  /** Placed pieces whose item has no crafting-cost data yet (new items found on spacecraft.tools not yet in our crafting database). */
+  noCostDataPieceCount: number
+  totalCraftValue: number
+  totalCraftWeight: number
+  materialsNeeded: Record<string, number>
+
+  systemSupport: number
+  systemRequirements: number
+  systemEfficiency: number
+  integrityPercent: number
+  effectiveHull: number
+  hullRaw: number
+  shipPoints: number
+  heatInterfaceShip: number
+  heatGeneration: number
+  heatDissipation: number
+  engineHeatDissipation: number
+  boostHeatGeneration: number
+  netHeat: number
+
+  powerGenerationSolar: number
+  powerGenerationGenerators: number
+  powerUsage: number
+  powerStorage: number
+
+  engineForce: number
+  /** After the multi-engine diminishing-returns rule — compare against raw.thrust (the naive linear sum) to see the effect. */
+  attenuatedThrust: number
+  attenuatedBoostThrust: number
+  maxSpeed: number
+  maxBoostSpeed: number
+  maneuverability: number
+  isUnderpowered: boolean
+}
+
+export function computeShipTotals(parts: ShipParts): ShipTotals {
+  const raw: Record<string, number> = {}
+  let totalPieceCount = 0
+  let noStatsPieceCount = 0
+  let noCostDataPieceCount = 0
+  let totalCraftValue = 0
+  let totalCraftWeight = 0
+  const materialsNeeded: Record<string, number> = {}
+  const thrustValues: number[] = []
+  const boostThrustValues: number[] = []
+  let powerGenerationSolar = 0
+  let powerGenerationGenerators = 0
+
+  for (const [key, qty] of Object.entries(parts)) {
     if (qty <= 0) continue
-    const frame = HULL_FRAMES_BY_KEY[key]
-    if (!frame) continue // stale key (catalog changed since this build was saved) -- skip rather than throw
+    const resolved = resolvePart(key)
+    if (!resolved) continue // stale key (catalog changed since this build was saved)
 
-    totals.totalPieceCount += qty
-    totals.totalCraftValue += itemValue(frame.itemName) * qty
-    totals.totalCraftWeight += itemCraftWeight(frame.itemName) * qty
+    totalPieceCount += qty
+    totalCraftValue += itemValue(resolved.itemName) * qty
+    totalCraftWeight += itemCraftWeight(resolved.itemName) * qty
+    if (!itemExists(resolved.itemName)) noCostDataPieceCount += qty
 
-    if (frame.stats) {
-      totals.sp += frame.stats.sp * qty
-      totals.frame += frame.stats.frame * qty
-      totals.weight += frame.stats.weight * qty
-      totals.hull += frame.stats.hull * qty
-      totals.steering += (frame.stats.steering ?? 0) * qty
-      totals.heatCap += frame.stats.heatCap * qty
-      totals.heatCond += frame.stats.heatCond * qty
-      totals.deco += frame.stats.deco * qty
+    if (!resolved.hasStats) {
+      noStatsPieceCount += qty
     } else {
-      totals.statsPendingPieceCount += qty
+      for (const [statKey, value] of Object.entries(resolved.statsBag)) {
+        raw[statKey] = (raw[statKey] ?? 0) + value * qty
+        if (statKey === 'thrust') for (let i = 0; i < qty; i++) thrustValues.push(value)
+        if (statKey === 'boostThrust') for (let i = 0; i < qty; i++) boostThrustValues.push(value)
+      }
+      const powerGen = resolved.statsBag.powerGeneration
+      if (powerGen) {
+        if (resolved.category === 'Power Tools') powerGenerationSolar += powerGen * qty
+        else if (resolved.category === 'Power Generator') powerGenerationGenerators += powerGen * qty
+      }
     }
 
-    const inputs = bestRecipeInputs(frame.itemName)
+    const inputs = bestRecipeInputs(resolved.itemName)
     for (const [material, inputQty] of Object.entries(inputs)) {
-      totals.materialsNeeded[material] = (totals.materialsNeeded[material] ?? 0) + inputQty * qty
+      materialsNeeded[material] = (materialsNeeded[material] ?? 0) + inputQty * qty
     }
   }
 
-  return totals
+  const support = raw.systemSupport ?? 0
+  const requirement = raw.systemRequirements ?? 0
+  const weight = raw.weight ?? 0
+  const frameSum = raw.frame ?? 0
+  const hullRaw = raw.hull ?? 0
+  const systemMalus = raw.systemPenalty ?? 0
+
+  const efficiency = systemEfficiency(support, requirement)
+  const effHull = effectiveHull(hullRaw, weight, frameSum)
+  const points = shipPoints(effHull, requirement, support, systemMalus)
+
+  const engineForce = raw.force ?? 0
+  const thrustTotal = attenuatedThrust(thrustValues)
+  const boostThrustTotal = attenuatedBoostThrust(boostThrustValues)
+  const speed = maxSpeed(thrustTotal, engineForce, weight, efficiency)
+
+  return {
+    raw,
+    totalPieceCount,
+    noStatsPieceCount,
+    noCostDataPieceCount,
+    totalCraftValue,
+    totalCraftWeight,
+    materialsNeeded,
+
+    systemSupport: support,
+    systemRequirements: requirement,
+    systemEfficiency: efficiency,
+    integrityPercent: integrityPercent(weight, frameSum),
+    effectiveHull: effHull,
+    hullRaw,
+    shipPoints: points,
+    heatInterfaceShip: heatInterfaceShip(raw.partsHeatInterface ?? 0),
+    heatGeneration: raw.heatGeneration ?? 0,
+    heatDissipation: raw.heatDissipation ?? 0,
+    engineHeatDissipation: raw.engineHeatDissipation ?? 0,
+    boostHeatGeneration: raw.boostHeatGeneration ?? 0,
+    netHeat: (raw.heatGeneration ?? 0) - (raw.heatDissipation ?? 0),
+
+    powerGenerationSolar,
+    powerGenerationGenerators,
+    powerUsage: raw.powerUsage ?? 0,
+    powerStorage: raw.powerStorage ?? 0,
+
+    engineForce,
+    attenuatedThrust: thrustTotal,
+    attenuatedBoostThrust: boostThrustTotal,
+    maxSpeed: speed,
+    maxBoostSpeed: maxBoostSpeed(speed, boostThrustTotal, weight),
+    maneuverability: maneuverability(raw.steeringStrength ?? 0, weight),
+    isUnderpowered: isUnderpowered(weight, engineForce)
+  }
 }

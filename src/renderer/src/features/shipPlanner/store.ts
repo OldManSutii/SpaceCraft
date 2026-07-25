@@ -4,7 +4,7 @@ import { createElectronStorage } from '../../store/persist'
 import type { ShipBuild, ShipPlannerState } from './types'
 
 function blankBuild(name: string): ShipBuild {
-  return { id: makeBuildId(), name, pieces: {} }
+  return { id: makeBuildId(), name, parts: {} }
 }
 
 function makeBuildId(): string {
@@ -16,12 +16,18 @@ function freshState(): ShipPlannerState {
   return { activeBuildId: build.id, builds: { [build.id]: build } }
 }
 
+/** Phase 1 persisted builds under `pieces` (Hull-only); Phase 2 renamed that to `parts` (any category). Old data still loads, just under the new field name. */
+function migrateBuild(build: ShipBuild & { pieces?: Record<string, number> }): ShipBuild {
+  if (build.parts) return build
+  return { id: build.id, name: build.name, parts: build.pieces ?? {} }
+}
+
 interface ShipPlannerStore extends ShipPlannerState {
   hydrated: boolean
 
   activeBuild: () => ShipBuild
 
-  setPieceQty: (hullFrameKey: string, qty: number) => void
+  setPartQty: (partKey: string, qty: number) => void
   clearBuild: () => void
 
   createBuild: (name: string) => void
@@ -41,21 +47,21 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
         return builds[activeBuildId]
       },
 
-      setPieceQty: (hullFrameKey, qty) =>
+      setPartQty: (partKey, qty) =>
         set((st) => {
           const build = st.builds[st.activeBuildId]
           if (!build) return st
-          const pieces = { ...build.pieces }
-          if (qty > 0) pieces[hullFrameKey] = qty
-          else delete pieces[hullFrameKey]
-          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, pieces } } }
+          const parts = { ...build.parts }
+          if (qty > 0) parts[partKey] = qty
+          else delete parts[partKey]
+          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts } } }
         }),
 
       clearBuild: () =>
         set((st) => {
           const build = st.builds[st.activeBuildId]
           if (!build) return st
-          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, pieces: {} } } }
+          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts: {} } } }
         }),
 
       createBuild: (name) => {
@@ -97,7 +103,8 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
       merge: (persisted, current) => {
         const incoming = persisted as Partial<ShipPlannerState> | undefined
         if (incoming?.builds && incoming.activeBuildId) {
-          return { ...current, activeBuildId: incoming.activeBuildId, builds: incoming.builds, hydrated: true }
+          const builds = Object.fromEntries(Object.entries(incoming.builds).map(([id, build]) => [id, migrateBuild(build)]))
+          return { ...current, activeBuildId: incoming.activeBuildId, builds, hydrated: true }
         }
         return { ...current, ...freshState(), hydrated: true }
       }

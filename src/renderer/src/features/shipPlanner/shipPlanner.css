@@ -133,30 +133,47 @@
   border-bottom: 1px solid var(--border);
 }
 
-/* Hull piece catalog */
-.ship-planner-view .hull-material-group {
-  margin-bottom: 10px;
+/* Part catalog: one <details> section per Hull material / ship part category */
+.ship-planner-view .part-category-group {
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px 12px;
 }
-.ship-planner-view .hull-frame-table {
+.ship-planner-view .part-category-group summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.5px;
+  color: var(--text);
+  list-style: revert;
+}
+.ship-planner-view .part-category-count {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.ship-planner-view .part-table {
   display: flex;
   flex-direction: column;
+  padding-bottom: 8px;
 }
-.ship-planner-view .hull-frame-row {
+.ship-planner-view .part-row {
   display: grid;
-  grid-template-columns: 1fr 2fr 70px;
+  grid-template-columns: minmax(140px, 1fr) 3fr 70px;
   align-items: center;
   gap: 10px;
   padding: 6px 0;
-  border-bottom: 1px solid var(--border);
+  border-top: 1px solid var(--border);
   font-size: 12.5px;
 }
-.ship-planner-view .hull-frame-variant {
+.ship-planner-view .part-name {
   display: flex;
   align-items: center;
   gap: 8px;
   font-family: var(--font-mono);
 }
-.ship-planner-view .hull-frame-badge {
+.ship-planner-view .part-badge {
   display: inline-block;
   padding: 1px 6px;
   border: 1px solid var(--amber);
@@ -166,15 +183,16 @@
   line-height: 1.4;
   text-transform: uppercase;
   letter-spacing: 0.02em;
+  white-space: nowrap;
 }
-.ship-planner-view .hull-frame-stats {
+.ship-planner-view .part-stats {
   color: var(--text-muted);
   font-size: 11.5px;
 }
-.ship-planner-view .hull-frame-stats--pending {
+.ship-planner-view .part-modes-note {
   font-style: italic;
 }
-.ship-planner-view .hull-frame-row input[type='number'] {
+.ship-planner-view .part-row input[type='number'] {
   width: 60px;
   background: var(--panel-alt);
   border: 1px solid var(--border);

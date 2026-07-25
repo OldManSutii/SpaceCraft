@@ -48,7 +48,7 @@ building the name-based joins those items need.
 
 ---
 
-## Item 1 — Ship Planner (4th toolbox tab) ✅ *Phase 1 done — Hull assembly*
+## Item 1 — Ship Planner (4th toolbox tab) ✅ *Phase 2 done — full ship builder*
 
 **Revised design** (superseding the original draft below, after investigating the actual data available):
 
@@ -126,7 +126,122 @@ ingredients.
 **Deferred to a later pass** (needs more data first): the other ~19 non-Hull
 subcategories' stats, `SlotRequirement`/operability scoring, and
 auto-generation of "remaining parts" — all from the original draft below,
-kept for reference once that data exists.
+kept for reference once that data exists. *(Resolved in Phase 2 below — that
+data now exists.)*
+
+---
+
+### Phase 2 — full ship builder, verified against the game's own data
+
+The Phase 1 data gap (only Hull frame stats existed) is now closed. The user
+ran a separate local session with real internet access, following a data
+collection brief, against **spacecraft.tools** (a fan-maintained SpaceCraft
+database/tool site) — and then went a critical step further: cross-checked
+every finding against `data.cdb.json`, a CastleDB export pulled directly from
+the game's own data files. **Every numeric stat spot-checked matched exactly**
+between spacecraft.tools and the real game files — it's evidently generated
+from (or kept in tight sync with) the same source, not independently
+maintained fan data. The full raw results live in the session (not committed
+— summarized here); anything below sourced from spacecraft.tools should be
+treated as ground truth, not a fan estimate.
+
+**Corrections to Phase 1's Hull data** (all now the actual game numbers, not
+sheet transcriptions):
+- Titanium 16x6x2's Heat Cap really is **176**, not 16 — confirmed a
+  spreadsheet typo, not a mystery. Fixed.
+- A **9th Hull stat existed all along that Phase 1 never captured**: `Parts
+  Heat Interface` — present on almost every Hull item, and (per the game's
+  own design notes on this stat) hand-authored per item, not derivable from
+  anything else, so it has to be data, not computed.
+- **Alloy X has 11 variants, not 9** — two more (`12x6x4`, `16x6x4`) exist on
+  the site with stats byte-for-byte identical to their `x2` counterparts
+  (likely unfinished/placeholder data on the game's side, included anyway).
+  Neither is in our crafting item database yet — flagged "no cost data" in
+  the catalog rather than hidden.
+- Confirmed, not a gap: **Steering doesn't exist on any Hull item** in the
+  game's own data. It only exists on Engine and Wing parts (as `Steering
+  Strength`). Phase 1's blank Steering-for-Hull was already correct.
+- **Solid Frame material has no System Support (SP) stat at all**; **Alloy X
+  material has no Decoration Capacity stat at all** — both confirmed
+  material-level omissions in the source data, not scraping gaps.
+- Excluded from the planner (not real player-obtainable content, per the
+  investigating session's own recommendation): a debug-only 7th Engine
+  (`"Shark" Thruster`, internal id `ThrusterDebug`, 10-20× every other
+  engine's stats) found only in the game files, and a deprecated
+  `Ship Hull Wreck Only` hull tier (old Levinium/"Platinium" pieces, no
+  longer craftable, shipwreck-salvage only).
+
+**Full stats added for every other Ship Parts category** (Cockpit, Engine,
+Weapon, Shield, FTL Module, Wing, Ammunition, Inventory Module, Battery,
+Module, Power Generator, Radar, Light, Tool Special, Control Module, Heat
+Module, Heat Tools, Power Tools, Shuttle, Booster — 107 items) plus one
+entirely new category not previously in our database, **Ship Decorative**
+(pure Deco-budget parts: Big Intake Vent, Intake Vent, Round Hatch). ~17 of
+these 107 items are new discoveries with no crafting-cost data in our
+database yet — included in the catalog and flagged "No cost data" rather
+than excluded, same flag-don't-hide convention as Phase 1's stats-pending
+badge. Two weapons (`Single-Tube Missile Launcher`, `8-Tube Missile
+Launcher`) turned out to be secretly dual-mode (a mining fire mode and a
+combat fire mode with different stats) — modeled explicitly (`ShipPartDef.modes`)
+rather than blended into one row the way spacecraft.tools's own item page
+displayed it; this planner defaults every dual-mode weapon to its combat
+("attack") mode stats, a documented simplification (no per-weapon mode
+selector yet).
+
+**The real mechanic, not a re-derived guess**: every part either provides
+`System Support` (Hull, Cockpit, Wing) or consumes `System Requirements`
+(everything functional — Engine, Weapon, Shield, FTL, Battery, ...). If a
+ship's total Requirement exceeds its Support, `System Efficiency` drops —
+and per the game's own dev-authored stat description, the real consequence
+is specifically about **heat evacuation getting worse**, not a vague
+"penalty," which lines up with how Efficiency feeds into the heat
+simulation. This mechanic, and the formulas below, were recovered from
+spacecraft.tools' own (client-side, i.e. inspectable) JS bundle and then
+independently re-confirmed constant-for-constant against the real game
+files' `constant` sheet — full match.
+
+**Data model** (supersedes Phase 1's):
+- `HullStats` gains `partsHeatInterface`; all 50 Hull items now have real stats (none left `null`, though the type stays nullable for forward-compat).
+- `ShipPartDef` (static, `data/shipParts.json`, 107 items across 21 categories): `{ key, itemName, category, stats: Record<normalizedKey, {value, unit}>, modes? }` — a generic bag rather than a rigid per-category interface, since categories have wildly different, mostly-optional fields; an empty `stats` object is itself a confirmed fact for a handful of items (Ammunition, Module, a few individual items), not a collection gap — the real game files carry no function/combat stats for them either.
+- `ShipBuild.pieces` (Hull-only) renamed to `ShipBuild.parts: Record<key, quantity>` — one flat namespace across Hull and every other category, since the game's own formulas don't distinguish "hull-specific" from "other part" stats internally (a persisted-data migration handles old Phase 1 saves).
+- `shipFormulas.ts` (pure, unit-tested against two documented live spacecraft.tools test builds, independently hand-verified before being trusted): `systemEfficiency`, `integrityPercent`/`effectiveHull` (both derive from a shared `frame≤0 ? 0 : clamp(2 − 0.0028×weight²/frame, 0, 2)` helper), `shipPoints`, `heatInterfaceShip` (a concave power-law of the raw Parts Heat Interface sum — **not** a linear sum, unlike everything else), `attenuatedThrust`/`attenuatedBoostThrust` (multi-engine diminishing returns: sort descending, apply `0.8^i`), `maxSpeed`/`maxBoostSpeed`/`maneuverability`, `isUnderpowered`.
+- `shipLogic.ts`'s `computeShipTotals(parts)` replaces `computeHullTotals`: resolves each selected part (Hull or otherwise) to a normalized stat bag, applies the game's "sum every numeric stat, no exceptions" blanket rule, then runs the sums through `shipFormulas.ts` for the derived ship-level stats. Power production is bucketed Solar vs. Generators by category (`Power Tools` vs. `Power Generator`) since the source formula gates production by an item "production mode" tag we don't have direct visibility into — a reasonable, documented inference from category naming.
+
+**Known gaps intentionally left for a future pass** (confirmed real by the
+game's own `constant` sheet, but not implemented — either the consuming
+formula wasn't recoverable, or it's a genuinely separate feature):
+- The full stepped heat-transfer simulation ("Time to overheat," environment-
+  dependent natural heat exchange) — this planner surfaces Heat
+  Generated/Dissipated/Net as informational totals instead of predicting an
+  overheat time, since the real thing is a small time-stepped simulation
+  loop, not a closed-form formula.
+- **Acceleration** (separate from max Speed), and **three more travel-medium
+  speed models** beyond "Space" (Orbit, Liquid/underwater, Combat) — real
+  constants confirmed to exist, consuming formulas not recovered.
+- **Overheating causes real Hull damage** in the actual game (confirmed
+  constants: `HullHeatDamageScale`/`HullHeatDamagePower`) — not modeled here.
+- A second progression-gating mechanic, **Exploration/Technology Level**
+  requirements (on top of the existing Permit-based "blueprint ownership"
+  concept), found on ~11 items (FTL engines, some cockpits/radars/generators).
+  Not surfaced in this planner yet.
+- `Integrity` has a real hard floor at 20% in the actual game engine, and
+  three warning thresholds exist for System Support/Integrity/Maneuverability
+  — none of this UI-level polish is implemented yet.
+
+**Files**: `features/shipPlanner/{types.ts, store.ts, shipLogic.ts, shipFormulas.ts, statLabels.ts, data/{hullFrames.json, shipParts.json, index.ts}, components/{BuildSelectorBar,PartCatalog,ShipTotalsPanel}.tsx, __tests__/{shipLogic,shipFormulas}.test.ts}`, `views/ShipPlannerView.tsx`, `data/itemInfo.ts`.
+
+**Verified**: `npm run typecheck`/`npm run test` pass (126/126). The two
+documented spacecraft.tools test builds are encoded as golden regression
+tests in `shipFormulas.test.ts` and `shipLogic.test.ts` — if a future change
+breaks one, re-derive by hand before "fixing" the test. Also verified live
+end-to-end (built + launched under Playwright's Electron driver + `xvfb-run`):
+reproduced the documented golden build (`Steel 4x3x1` + `"Cart Pusher"
+Thruster` + `Fusion Generator`) in the actual running app and confirmed every
+displayed number matches exactly — Requirement/Support 400/96, System
+Efficiency 1.0%, Ship Points 45, Speed 7.18, Boost Speed 32.18,
+Maneuverability 25.04, Hull 19/10. Also confirmed the catalog correctly
+renders all 28 sections (7 Hull materials + 21 part categories), the
+"No cost data" / "no stats exposed" flags, and the dual-mode weapon display.
 
 ---
 
