@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { createElectronStorage } from '../../store/persist'
 import { ITEMS } from './data'
-import { recipeKey } from './dataAccess'
+import { recipeKey, isRecipeAvailable, recipeGain, bestRecipeIndex } from './dataAccess'
 
 /** Every recipe key that currently exists across all items, in items.json order. */
 export function allRecipeKeys(): string[] {
@@ -63,3 +63,33 @@ export const useBlueprintOwnershipStore = create<BlueprintOwnershipStore>()(
     }
   )
 )
+
+/**
+ * Ownership-aware recipe selection for auto-selection/auto-plans (roadmap
+ * Item 4): prefers the highest-gain recipe among owned, currently-available
+ * ones. Falls back to the plain cost-based bestRecipeIndex() (ignoring
+ * ownership) if the item has no owned recipe at all, so auto-selection never
+ * silently produces nothing to show — the UI flags that fallback case via
+ * OwnershipBadge on whichever recipe ends up selected, per "flag, don't
+ * gate" rather than blocking here.
+ *
+ * Lives here rather than in dataAccess.ts to avoid a circular import: this
+ * module already depends on dataAccess.ts, and dataAccess.ts's own
+ * bestRecipeIndex() has no ownership concept and must stay ownership-agnostic
+ * for that reason.
+ */
+export function bestOwnedRecipeIndex(name: string): number {
+  const item = ITEMS[name]
+  const owned = useBlueprintOwnershipStore.getState().ownedRecipeKeys
+  let bestIdx = -1
+  let bestGain = -Infinity
+  item.recipes.forEach((r, i) => {
+    if (!isRecipeAvailable(r) || !owned.has(recipeKey(name, i))) return
+    const g = recipeGain(item, r)
+    if (g > bestGain) {
+      bestGain = g
+      bestIdx = i
+    }
+  })
+  return bestIdx === -1 ? bestRecipeIndex(name) : bestIdx
+}

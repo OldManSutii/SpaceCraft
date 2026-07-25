@@ -1,7 +1,9 @@
 import { ITEMS } from '../data'
-import { TIER_COLORS, depthOf, bestRecipeIndex, isRecipeAvailable } from '../dataAccess'
+import { TIER_COLORS, depthOf, recipeKey, isRecipeAvailable } from '../dataAccess'
+import { bestOwnedRecipeIndex } from '../blueprintStore'
 import { useCraftingPlansStore } from '../store'
 import { useSettingsStore } from '../../../store/settings'
+import { useOwnedRecipes } from '../../../components/useOwnedRecipes'
 import RecipeBlock from './RecipeBlock'
 
 export default function ItemCard({
@@ -28,8 +30,9 @@ export default function ItemCard({
   const setQty = useCraftingPlansStore((s) => s.setQty)
   const selectedRecipeIdx = useCraftingPlansStore((s) => s.selectedRecipeFor(name))
   const setSelectedRecipe = useCraftingPlansStore((s) => s.setSelectedRecipe)
+  const { isOwned, isVisible } = useOwnedRecipes()
 
-  const defaultQty = item.recipes[bestRecipeIndex(name)].output
+  const defaultQty = item.recipes[bestOwnedRecipeIndex(name)].output
 
   return (
     <div className={`card${revealed ? '' : ' collapsed'}${flagged ? ' flagged' : ''}`} id={`card-${name}`}>
@@ -77,19 +80,23 @@ export default function ItemCard({
             </div>
           )}
           <div className="recipe-list">
-            {item.recipes.map((r, i) =>
-              isRecipeAvailable(r) ? (
+            {item.recipes.map((r, i) => {
+              if (!isRecipeAvailable(r)) return null
+              const key = recipeKey(name, i)
+              if (!isVisible(key)) return null
+              return (
                 <RecipeBlock
                   key={i}
                   itemName={name}
                   recipe={r}
                   active={i === selectedRecipeIdx}
+                  owned={isOwned(key)}
                   qty={qty ?? defaultQty}
                   onSelect={() => setSelectedRecipe(name, i)}
                   onJump={onJump}
                 />
-              ) : null
-            )}
+              )
+            })}
           </div>
         </>
       )}

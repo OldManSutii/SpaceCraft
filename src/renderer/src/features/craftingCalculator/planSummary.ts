@@ -1,5 +1,6 @@
 import { ITEMS, RAW_INFO } from './data'
-import { bestRecipeIndex, byCategoryThenName, materialInfo } from './dataAccess'
+import { byCategoryThenName, materialInfo } from './dataAccess'
+import { bestOwnedRecipeIndex } from './blueprintStore'
 import { buildCraftsRequired, getMachineCount, getStock, resolveCraftTree, type CraftContext } from './craftLogic'
 import type { BreakdownNode, CraftRequiredRow, CraftsRequiredResult, PlanState } from './types'
 
@@ -100,10 +101,10 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
     .filter((n) => planState.flagged.includes(n))
     .forEach((name) => {
       const item = ITEMS[name]
-      const qty = planState.qty[name] ?? item.recipes[bestRecipeIndex(name)].output
+      const qty = planState.qty[name] ?? item.recipes[bestOwnedRecipeIndex(name)].output
       const have = getStock(ctx, name)
       const toCraft = Math.max(0, qty - have)
-      const idx = planState.selectedRecipe[name] ?? bestRecipeIndex(name)
+      const idx = planState.selectedRecipe[name] ?? bestOwnedRecipeIndex(name)
       const recipe = item.recipes[idx]
       const multTarget = recipe.output ? qty / recipe.output : 0
       const multCraft = recipe.output ? Math.ceil(toCraft / recipe.output) : 0

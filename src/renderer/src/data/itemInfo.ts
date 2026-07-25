@@ -1,5 +1,5 @@
 import { ITEMS } from '../features/craftingCalculator/data'
-import { bestRecipeIndex } from '../features/craftingCalculator/dataAccess'
+import { bestOwnedRecipeIndex } from '../features/craftingCalculator/blueprintStore'
 
 /**
  * Read-only cross-feature reference-data boundary (sibling to
@@ -21,9 +21,9 @@ export function itemExists(itemName: string): boolean {
   return !!ITEMS[itemName]
 }
 
-/** Direct recipe inputs (one level, not a recursive breakdown) for an item's best recipe. */
+/** Direct recipe inputs (one level, not a recursive breakdown) for an item's best owned recipe. */
 export function bestRecipeInputs(itemName: string): Record<string, number> {
   const item = ITEMS[itemName]
   if (!item) return {}
-  return item.recipes[bestRecipeIndex(itemName)]?.inputs ?? {}
+  return item.recipes[bestOwnedRecipeIndex(itemName)]?.inputs ?? {}
 }

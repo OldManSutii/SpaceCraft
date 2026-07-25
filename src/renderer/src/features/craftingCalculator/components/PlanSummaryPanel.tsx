@@ -3,6 +3,7 @@ import { computePlanSummary } from '../planSummary'
 import { fmt, fmtSigned, formatDuration } from '../format'
 import { useCraftingPlansStore } from '../store'
 import { useSettingsStore } from '../../../store/settings'
+import { useBlueprintOwnershipStore } from '../blueprintStore'
 import BreakdownTree from './BreakdownTree'
 import JumpableName from './JumpableName'
 
@@ -14,11 +15,13 @@ export default function PlanSummaryPanel({ onJump }: { onJump: (name: string) =>
   const toggleBreakdown = useCraftingPlansStore((s) => s.toggleBreakdown)
   const removeFromPlan = useCraftingPlansStore((s) => s.removeFromPlan)
   const showUnobtainable = useSettingsStore((s) => s.showUnobtainable)
+  const ownedRecipeKeys = useBlueprintOwnershipStore((s) => s.ownedRecipeKeys)
 
-  // showUnobtainable isn't read directly by computePlanSummary -- it's a
-  // dependency because computePlanSummary calls bestRecipeIndex()/isRecipeAvailable()
-  // internally, which read the settings store outside of React's data flow.
-  const summary = useMemo(() => computePlanSummary(planState), [planState, showUnobtainable])
+  // showUnobtainable/ownedRecipeKeys aren't read directly by computePlanSummary
+  // -- they're dependencies because computePlanSummary calls
+  // bestOwnedRecipeIndex()/isRecipeAvailable() internally, which read both
+  // settings stores outside of React's data flow.
+  const summary = useMemo(() => computePlanSummary(planState), [planState, showUnobtainable, ownedRecipeKeys])
 
   if (planState.flagged.length === 0) {
     return <div className="plan-empty">No items flagged yet — check &quot;Add to crafting plan&quot; on any card below to build a summary here.</div>

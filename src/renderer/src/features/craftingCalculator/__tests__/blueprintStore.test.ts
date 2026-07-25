@@ -20,17 +20,32 @@ const ITEMS: ItemsMap = {
       { inputs: {}, output: 1, byproducts: {}, machine: 'Smelter', machineTime: '20s', handTime: null, power: null },
       { inputs: {}, output: 1, byproducts: {}, machine: 'Recycling Plant', machineTime: '30s', handTime: null, power: null }
     ]
+  },
+  'Copper Ingot': {
+    category: 'Metals',
+    gameTier: 1,
+    value: 10,
+    weight: 1,
+    recipes: [
+      // Index 0: gain = 1 * 10 = 10. Index 1: gain = 5 * 10 = 50 -- clearly
+      // the better recipe by cost alone, used to prove ownership actually
+      // overrides the cost-based pick rather than just agreeing with it.
+      { inputs: {}, output: 1, byproducts: {}, machine: 'Smelter', machineTime: '10s', handTime: null, power: null },
+      { inputs: {}, output: 5, byproducts: {}, machine: 'Recycling Plant', machineTime: '10s', handTime: null, power: null }
+    ]
   }
 }
 const RAW_INFO: RawInfoMap = {}
 
 vi.mock('../data', () => ({ ITEMS, RAW_INFO }))
 
-const { allRecipeKeys, useBlueprintOwnershipStore } = await import('../blueprintStore')
+const { allRecipeKeys, useBlueprintOwnershipStore, bestOwnedRecipeIndex } = await import('../blueprintStore')
 
 describe('allRecipeKeys', () => {
   it('produces one key per recipe across every item', () => {
-    expect(new Set(allRecipeKeys())).toEqual(new Set(['Iron Ingot#0', 'Steel Ingot#0', 'Steel Ingot#1']))
+    expect(new Set(allRecipeKeys())).toEqual(
+      new Set(['Iron Ingot#0', 'Steel Ingot#0', 'Steel Ingot#1', 'Copper Ingot#0', 'Copper Ingot#1'])
+    )
   })
 })
 
@@ -66,5 +81,25 @@ describe('useBlueprintOwnershipStore', () => {
 
     useBlueprintOwnershipStore.getState().markAllOwned()
     expect(new Set(useBlueprintOwnershipStore.getState().ownedRecipeKeys)).toEqual(new Set(allRecipeKeys()))
+  })
+})
+
+describe('bestOwnedRecipeIndex', () => {
+  it('picks the highest-gain recipe when both are owned, agreeing with plain cost-based selection', () => {
+    useBlueprintOwnershipStore.getState().markAllOwned()
+    expect(bestOwnedRecipeIndex('Copper Ingot')).toBe(1)
+  })
+
+  it('prefers an owned recipe over a higher-gain unowned one', () => {
+    useBlueprintOwnershipStore.getState().setOwned('Copper Ingot#1', false)
+    expect(bestOwnedRecipeIndex('Copper Ingot')).toBe(0)
+    useBlueprintOwnershipStore.getState().setOwned('Copper Ingot#1', true) // restore
+  })
+
+  it('falls back to the plain cost-based pick if no recipe for the item is owned', () => {
+    useBlueprintOwnershipStore.getState().setOwned('Copper Ingot#0', false)
+    useBlueprintOwnershipStore.getState().setOwned('Copper Ingot#1', false)
+    expect(bestOwnedRecipeIndex('Copper Ingot')).toBe(1)
+    useBlueprintOwnershipStore.getState().markAllOwned() // restore
   })
 })

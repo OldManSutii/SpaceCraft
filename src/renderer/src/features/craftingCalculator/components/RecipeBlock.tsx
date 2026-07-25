@@ -3,11 +3,13 @@ import { fmtSigned } from '../format'
 import { ITEMS } from '../data'
 import type { Recipe } from '../types'
 import MatChip from './MatChip'
+import OwnershipBadge from '../../../components/OwnershipBadge'
 
 export default function RecipeBlock({
   itemName,
   recipe,
   active,
+  owned,
   qty,
   onSelect,
   onJump
@@ -15,6 +17,8 @@ export default function RecipeBlock({
   itemName: string
   recipe: Recipe
   active: boolean
+  /** Blueprint ownership state for this specific recipe (roadmap Item 4) — see useOwnedRecipes.ts. */
+  owned: boolean
   /** current target output, used to scale the displayed input/output chip quantities */
   qty: number
   onSelect: () => void
@@ -49,6 +53,7 @@ export default function RecipeBlock({
         ))}
       </div>
       <div className="machine-row">
+        <OwnershipBadge owned={owned} />
         <span className="machine-badge">@ {recipe.machine}</span>
         <span className="stat-badge">
           <span className="ic">⚙</span>

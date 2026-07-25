@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { createElectronStorage } from '../../store/persist'
 import { ITEMS } from './data'
-import { bestRecipeIndex } from './dataAccess'
+import { bestOwnedRecipeIndex } from './blueprintStore'
 import type { CraftingPlan, PlanState, PlansRegistry } from './types'
 
 function blankPlanState(): PlanState {
@@ -66,12 +66,12 @@ export const useCraftingPlansStore = create<CraftingPlansStore>()(
       activeState: () => get().activePlan().state,
       selectedRecipeFor: (name) => {
         const saved = get().activeState().selectedRecipe[name]
-        return saved !== undefined ? saved : bestRecipeIndex(name)
+        return saved !== undefined ? saved : bestOwnedRecipeIndex(name)
       },
       qtyFor: (name) => {
         const saved = get().activeState().qty[name]
         if (saved !== undefined) return saved
-        return ITEMS[name].recipes[bestRecipeIndex(name)].output
+        return ITEMS[name].recipes[bestOwnedRecipeIndex(name)].output
       },
 
       toggleFlag: (name) =>

@@ -199,3 +199,43 @@ select {
   font-size: 13px;
   cursor: pointer;
 }
+
+.blueprint-manager-panel {
+  width: 560px;
+  max-height: 80vh;
+}
+.blueprint-manager-bulk-row {
+  display: flex;
+  gap: 8px;
+}
+.blueprint-manager-list {
+  overflow-y: auto;
+  max-height: 50vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 4px;
+}
+.blueprint-manager-item-name {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.blueprint-manager-recipe-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 2px 0 2px 12px;
+  cursor: pointer;
+}
+.blueprint-manager-recipe-via {
+  flex: 1;
+}
+.blueprint-manager-recipe-via .sub {
+  color: var(--text-muted);
+  opacity: 0.7;
+}

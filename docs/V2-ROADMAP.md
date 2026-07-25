@@ -405,17 +405,17 @@ Extend `BuildingDef.config` with a new kind, `RecipeConfig { type: 'recipe', fie
 
 ---
 
-## Item 4 — Blueprint ownership system
+## Item 4 — Blueprint ownership system ✅ *Done*
 
-**Approach**: global (account-wide), not per-plan — flagged assumption, matches how blueprint ownership works in-game.
+**Approach**: global (account-wide), not per-plan — matches how blueprint ownership works in-game.
 
-**Data model**: stable recipe key = composite `"${itemName}#${recipeIndex}"` (avoids migrating `items.json` to add real ids; note the fragility — reordering recipes in `items.json` would silently reassign ownership). New store `craftingCalculator/blueprintStore.ts`: `{ ownedRecipeKeys: string[] }`, new `STORE_FILES.blueprintOwnership` entry. Migration: default to **all owned** for both upgrading and new users (so nothing already in use suddenly disappears; safest default either way).
+**Data model**: stable recipe key = composite `"${itemName}#${recipeIndex}"` (avoids migrating `items.json` to add real ids; reordering recipes in `items.json` would silently reassign ownership — documented on `recipeKey()`). `craftingCalculator/blueprintStore.ts`: `{ ownedRecipeKeys: Set<string> }`, persisted via `STORE_FILES.blueprintOwnership`. Migration: defaults to **all owned** for both upgrading and new users (a persisted-but-empty array from an explicit "mark all unowned" is respected as-is, not treated as "missing").
 
-**Gating**: `bestRecipeIndex()` (`dataAccess.ts`) and `buildCraftsRequired()` (`craftLogic.ts`) must only auto-select/auto-plan owned recipes, falling back to best-of-all (visually flagged as unowned) if an item has zero owned recipes, so the UI never breaks. UI: unowned recipes shown greyed with an "unowned" badge, manually selectable but excluded from auto-selection — preserves discoverability per the original ask.
+**Gating**: `bestOwnedRecipeIndex()` lives in `blueprintStore.ts` (not `dataAccess.ts`) — `blueprintStore.ts` already imports from `dataAccess.ts` for `recipeKey`, so putting the ownership-aware selector there instead of the reverse avoids a circular import; `dataAccess.ts`'s own `bestRecipeIndex()` stays ownership-agnostic. It prefers the highest-gain recipe among owned + currently-available ones, falling back to plain `bestRecipeIndex()` if an item has zero owned recipes — so auto-selection/auto-plans never break, just fall back to a recipe the UI flags as unowned rather than gating on it. Wired into every auto-selection call site: `ItemCard.tsx`, `store.ts` (`qtyFor`/`selectedRecipeFor`), `planSummary.ts`, `craftLogic.ts` (`resolveCraftTree` + `buildCraftsRequired`), and `data/itemInfo.ts`'s `bestRecipeInputs` (so Ship Planner's cost estimates agree with the Crafting Calculator's own selection).
 
-**New UI**: `components/BlueprintManager.tsx` — per-item/recipe checkboxes + bulk "mark all owned" action, reachable from Crafting Calculator's toolbar.
+**UI**: `OwnershipBadge` sits in each `RecipeBlock`'s machine-row (not the absolutely-positioned corner like "IN USE", to avoid overlapping it) — flags unowned recipes without hiding them. `HideUnownedToggle` + a "Manage Blueprints" button sit in a new toolbar row in `CraftingCalculatorView.tsx`, just below the search box. `components/BlueprintManager.tsx` — a modal (mirrors `SettingsDialog`'s overlay/panel chrome) listing every visible item's available recipes with per-recipe ownership checkboxes, a filter box, and bulk "Mark all owned"/"Mark all unowned" buttons. Respects the same `isItemVisible`/`isRecipeAvailable` filtering as everywhere else — no point managing ownership of debug-only/Cannot_Unlock content.
 
-**Files**: new `craftingCalculator/blueprintStore.ts`, `components/BlueprintManager.tsx`, test. Modify `src/main/store.ts`, `dataAccess.ts`, `craftLogic.ts`, `ItemCard.tsx`/`RecipeBlock.tsx`.
+**Files**: new `craftingCalculator/blueprintStore.ts` (`bestOwnedRecipeIndex` added), `components/{useOwnedRecipes.ts,OwnershipBadge.tsx,HideUnownedToggle.tsx,BlueprintManager.tsx}`, tests. Modified `dataAccess.ts` (`recipeKey`/`recipeFromKey`), `craftLogic.ts`, `store.ts`, `planSummary.ts`, `itemInfo.ts`, `ItemCard.tsx`/`RecipeBlock.tsx`, `CraftingCalculatorView.tsx`, `ShipTotalsPanel.tsx`/`PlanSummaryPanel.tsx` (added `ownedRecipeKeys` to memoization deps, since ownership is read outside React's data flow).
 
 ---
 
