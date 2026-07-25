@@ -98,7 +98,23 @@ export interface Layout {
   active?: boolean
 }
 
+/**
+ * A user-declared "feeds into" relationship between two layouts (roadmap
+ * Item 2b) — e.g. a mining base's output feeding a factory base's crafting.
+ * Purely explicit/documentation: no automatic inference exists, and the
+ * v2.0 scope is visualization only (compare the `from` layout's output/hr
+ * against the `to` layout's material needs side by side), not a true
+ * supply/demand balance calculator.
+ */
+export interface LayoutLink {
+  id: string
+  fromLayoutId: string
+  toLayoutId: string
+  note?: string
+}
+
 export interface LayoutsState {
   layouts: Layout[]
   activeLayoutId: string
+  layoutLinks: LayoutLink[]
 }

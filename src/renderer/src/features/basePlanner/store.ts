@@ -7,7 +7,11 @@ import type { LayoutData, LayoutsState, PlacedBuilding, PlacedSettings } from '.
 
 function freshState(): LayoutsState {
   const id = makeLayoutId()
-  return { layouts: [{ id, name: 'Layout 1', data: blankLayoutData() }], activeLayoutId: id }
+  return { layouts: [{ id, name: 'Layout 1', data: blankLayoutData() }], activeLayoutId: id, layoutLinks: [] }
+}
+
+function makeLayoutLinkId(): string {
+  return 'LL' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36)
 }
 
 interface BasePlannerStore {
@@ -23,6 +27,8 @@ interface BasePlannerStore {
   deleteLayout: () => void
   moveLayoutOrder: (from: number, to: number) => void
   toggleActive: (id: string) => void
+  addLayoutLink: (fromLayoutId: string, toLayoutId: string, note?: string) => void
+  removeLayoutLink: (id: string) => void
 
   resizeGrid: (cols: number, rows: number) => void
   setCellSize: (cell: number) => void
@@ -70,7 +76,11 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
       newLayout: (name) => {
         const id = makeLayoutId()
         set((st) => ({
-          layoutsState: { layouts: [...st.layoutsState.layouts, { id, name, data: blankLayoutData() }], activeLayoutId: id }
+          layoutsState: {
+            ...st.layoutsState,
+            layouts: [...st.layoutsState.layouts, { id, name, data: blankLayoutData() }],
+            activeLayoutId: id
+          }
         }))
       },
 
@@ -79,6 +89,7 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
         const id = makeLayoutId()
         set((st) => ({
           layoutsState: {
+            ...st.layoutsState,
             layouts: [...st.layoutsState.layouts, { id, name, data: JSON.parse(JSON.stringify(current)) }],
             activeLayoutId: id
           }
@@ -96,8 +107,13 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
       deleteLayout: () =>
         set((st) => {
           if (st.layoutsState.layouts.length <= 1) return st
-          const remaining = st.layoutsState.layouts.filter((l) => l.id !== st.layoutsState.activeLayoutId)
-          return { layoutsState: { layouts: remaining, activeLayoutId: remaining[0].id } }
+          const deletedId = st.layoutsState.activeLayoutId
+          const remaining = st.layoutsState.layouts.filter((l) => l.id !== deletedId)
+          // Drop any link that pointed at the deleted layout -- a dangling
+          // fromLayoutId/toLayoutId would otherwise silently reference a
+          // layout that no longer exists.
+          const layoutLinks = st.layoutsState.layoutLinks.filter((l) => l.fromLayoutId !== deletedId && l.toLayoutId !== deletedId)
+          return { layoutsState: { layouts: remaining, activeLayoutId: remaining[0].id, layoutLinks } }
         }),
 
       moveLayoutOrder: (from, to) =>
@@ -115,6 +131,19 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
             ...st.layoutsState,
             layouts: st.layoutsState.layouts.map((l) => (l.id === id ? { ...l, active: !l.active } : l))
           }
+        })),
+
+      addLayoutLink: (fromLayoutId, toLayoutId, note) =>
+        set((st) => ({
+          layoutsState: {
+            ...st.layoutsState,
+            layoutLinks: [...st.layoutsState.layoutLinks, { id: makeLayoutLinkId(), fromLayoutId, toLayoutId, note }]
+          }
+        })),
+
+      removeLayoutLink: (id) =>
+        set((st) => ({
+          layoutsState: { ...st.layoutsState, layoutLinks: st.layoutsState.layoutLinks.filter((l) => l.id !== id) }
         })),
 
       resizeGrid: (cols, rows) =>
@@ -207,7 +236,10 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
       partialize: (s) => ({ layoutsState: s.layoutsState }),
       merge: (persisted, current) => {
         const incoming = (persisted as Partial<BasePlannerStore>)?.layoutsState
-        return { ...current, layoutsState: incoming ?? freshState(), hydrated: true }
+        // layoutLinks didn't exist before Item 2b -- default it for anyone
+        // upgrading from a persisted file that predates it.
+        const layoutsState = incoming ? { ...incoming, layoutLinks: incoming.layoutLinks ?? [] } : freshState()
+        return { ...current, layoutsState, hydrated: true }
       }
     }
   )

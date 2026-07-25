@@ -1,0 +1,184 @@
+import { useState } from 'react'
+import { useBasePlannerStore } from '../store'
+import { BMAP } from '../data'
+import { computeCombinedSummary, computeLayoutOutputRates, computeMaterialsTotals } from '../layoutLogic'
+import { fmt } from '../../craftingCalculator/format'
+
+/**
+ * Combined totals across active bases + "feeds into" links between layouts
+ * (roadmap Item 2b). Mirrors BlueprintManager/SettingsDialog's overlay/panel
+ * chrome rather than introducing new modal styling.
+ */
+export default function CombinedOutputView({ onClose }: { onClose: () => void }): React.JSX.Element {
+  const layouts = useBasePlannerStore((s) => s.layoutsState.layouts)
+  const layoutLinks = useBasePlannerStore((s) => s.layoutsState.layoutLinks)
+  const addLayoutLink = useBasePlannerStore((s) => s.addLayoutLink)
+  const removeLayoutLink = useBasePlannerStore((s) => s.removeLayoutLink)
+
+  const activeLayouts = layouts.filter((l) => l.active)
+  const combined = computeCombinedSummary(activeLayouts)
+
+  const [fromId, setFromId] = useState(layouts[0]?.id ?? '')
+  const [toId, setToId] = useState(layouts[0]?.id ?? '')
+  const [note, setNote] = useState('')
+
+  function layoutName(id: string): string {
+    return layouts.find((l) => l.id === id)?.name ?? '(deleted layout)'
+  }
+
+  function handleAddLink(): void {
+    if (!fromId || !toId) return
+    addLayoutLink(fromId, toId, note.trim() || undefined)
+    setNote('')
+  }
+
+  return (
+    <div
+      className="prompt-dialog-overlay"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose()
+      }}
+    >
+      <div className="prompt-dialog-panel combined-output-panel">
+        <div className="prompt-dialog-title">Combined Output & Base Links</div>
+
+        <div className="combined-output-section">
+          <div className="combined-output-heading">
+            Combined totals across active bases
+            <span className="sub"> — {activeLayouts.length === 0 ? 'none marked active' : activeLayouts.map((l) => l.name).join(', ')}</span>
+          </div>
+          {activeLayouts.length === 0 ? (
+            <div className="no-results">Mark a layout &quot;Active base&quot; (next to the layout selector) to include it here.</div>
+          ) : (
+            <div className="combined-output-grid">
+              <div className="row">
+                <span>Power</span>
+                <span>
+                  {fmt(combined.powerUsed)}/{fmt(combined.powerAvail)} ({combined.netPower >= 0 ? '+' : ''}
+                  {fmt(combined.netPower)})
+                </span>
+              </div>
+              <div className="row">
+                <span>Footprint</span>
+                <span>
+                  {fmt(combined.fpUsed)}/{fmt(combined.fpAvail)} ({combined.netFootprint >= 0 ? '+' : ''}
+                  {fmt(combined.netFootprint)})
+                </span>
+              </div>
+              {Object.entries(combined.outputRates).length > 0 && (
+                <>
+                  <div className="row total">
+                    <span>Output rates</span>
+                    <span />
+                  </div>
+                  {Object.entries(combined.outputRates)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([name, perHour]) => (
+                      <div className="row" key={name}>
+                        <span>{name}</span>
+                        <span>{fmt(perHour)}/hr</span>
+                      </div>
+                    ))}
+                </>
+              )}
+              <div className="row total">
+                <span>Building counts</span>
+                <span />
+              </div>
+              {Object.entries(combined.counts)
+                .sort((a, b) => a[0].localeCompare(b[0]))
+                .map(([key, qty]) => (
+                  <div className="row" key={key}>
+                    <span>{BMAP[key]?.name || key}</span>
+                    <span>{qty}</span>
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+
+        <div className="combined-output-section">
+          <div className="combined-output-heading">Feeds into</div>
+          {layoutLinks.length === 0 && <div className="no-results">No links declared yet.</div>}
+          {layoutLinks.map((link) => {
+            const fromLayout = layouts.find((l) => l.id === link.fromLayoutId)
+            const toLayout = layouts.find((l) => l.id === link.toLayoutId)
+            const outputRates = fromLayout ? computeLayoutOutputRates(fromLayout.data) : {}
+            const materialNeeds = toLayout ? computeMaterialsTotals(toLayout.data) : {}
+            return (
+              <div className="layout-link-row" key={link.id}>
+                <div className="layout-link-header">
+                  <span>
+                    <b>{layoutName(link.fromLayoutId)}</b> → <b>{layoutName(link.toLayoutId)}</b>
+                    {link.note && <span className="sub"> — {link.note}</span>}
+                  </span>
+                  <button type="button" className="danger" onClick={() => removeLayoutLink(link.id)}>
+                    ✕
+                  </button>
+                </div>
+                <div className="layout-link-compare">
+                  <div>
+                    <div className="sub">{layoutName(link.fromLayoutId)} produces</div>
+                    {Object.keys(outputRates).length === 0 ? (
+                      <div className="sub">no recipe-designated output</div>
+                    ) : (
+                      Object.entries(outputRates).map(([name, perHour]) => (
+                        <div className="row" key={name}>
+                          <span>{name}</span>
+                          <span>{fmt(perHour)}/hr</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                  <div>
+                    <div className="sub">{layoutName(link.toLayoutId)} needs (to build)</div>
+                    {Object.entries(materialNeeds)
+                      .sort((a, b) => b[1] - a[1])
+                      .slice(0, 6)
+                      .map(([name, qty]) => (
+                        <div className="row" key={name}>
+                          <span>{name}</span>
+                          <span>{fmt(qty)}</span>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+
+          <div className="layout-link-add-row">
+            <select value={fromId} onChange={(e) => setFromId(e.target.value)} aria-label="From layout">
+              {layouts.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+            <span>feeds into</span>
+            <select value={toId} onChange={(e) => setToId(e.target.value)} aria-label="To layout">
+              {layouts.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+            <input type="text" placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+            <button type="button" className="btn" onClick={handleAddLink}>
+              Add link
+            </button>
+          </div>
+        </div>
+
+        <div className="prompt-dialog-actions">
+          <button type="button" className="prompt-dialog-btn prompt-dialog-btn--primary" onClick={onClose}>
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

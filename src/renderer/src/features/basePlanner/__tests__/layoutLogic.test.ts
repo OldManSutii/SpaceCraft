@@ -56,11 +56,32 @@ const BUILDINGS: BuildingDef[] = [
       ]
     }
   },
-  { key: 'pylon', name: 'Pylon', category: 'Pylon', w: 1, h: 1, overlay: true, power: 0, footprint: 0, icon: 'pylon', mats: { 'Magnetic Coil': 1 } }
+  { key: 'pylon', name: 'Pylon', category: 'Pylon', w: 1, h: 1, overlay: true, power: 0, footprint: 0, icon: 'pylon', mats: { 'Magnetic Coil': 1 } },
+  {
+    key: 'assembler',
+    name: 'Assembler',
+    category: 'Crafting',
+    w: 1,
+    h: 1,
+    overlay: false,
+    power: 4,
+    footprint: 3,
+    icon: 'assembler',
+    mats: { Concrete: 40 },
+    config: { type: 'recipe', field: 'recipe', default: '' }
+  }
 ]
 const BMAP = Object.fromEntries(BUILDINGS.map((b) => [b.key, b]))
 
 vi.mock('../data', () => ({ BUILDINGS, BMAP, CATEGORY_ORDER: ['Command', 'Crafting', 'Power', 'Pylon'] }))
+
+vi.mock('../../../data/machineRecipes', () => ({
+  outputRateForRecipeKey: (key: string | undefined) => {
+    if (key === 'Wire#0') return { itemName: 'Wire', perHour: 80 }
+    if (key === 'Nut and Bolt#0') return { itemName: 'Nut and Bolt', perHour: 40 }
+    return null
+  }
+}))
 
 const {
   fitsInBounds,
@@ -71,7 +92,9 @@ const {
   computeSummary,
   occupancyMap,
   blankLayoutData,
-  summedBuildingCountsAcrossActiveLayouts
+  summedBuildingCountsAcrossActiveLayouts,
+  computeLayoutOutputRates,
+  computeCombinedSummary
 } = await import('../layoutLogic')
 
 function blankLayout(overrides: Partial<LayoutData> = {}): LayoutData {
@@ -207,5 +230,68 @@ describe('summedBuildingCountsAcrossActiveLayouts', () => {
   it('returns an empty object when no layout is active', () => {
     const layouts = [layout('a', false, [{ id: 1, key: 'smelter', col: 0, row: 0, w: 1, h: 1, rot: false }])]
     expect(summedBuildingCountsAcrossActiveLayouts(layouts)).toEqual({})
+  })
+})
+
+describe('computeLayoutOutputRates', () => {
+  it('sums output rate for recipe-config buildings with a chosen recipe', () => {
+    const layout = blankLayout({
+      placed: [
+        { id: 1, key: 'assembler', col: 0, row: 0, w: 1, h: 1, rot: false, settings: { recipe: 'Wire#0' } },
+        { id: 2, key: 'assembler', col: 1, row: 0, w: 1, h: 1, rot: false, settings: { recipe: 'Wire#0' } },
+        { id: 3, key: 'assembler', col: 2, row: 0, w: 1, h: 1, rot: false, settings: { recipe: 'Nut and Bolt#0' } }
+      ]
+    })
+    expect(computeLayoutOutputRates(layout)).toEqual({ Wire: 160, 'Nut and Bolt': 40 })
+  })
+
+  it('ignores an assembler with no recipe chosen yet, without erroring', () => {
+    const layout = blankLayout({
+      placed: [{ id: 1, key: 'assembler', col: 0, row: 0, w: 1, h: 1, rot: false, settings: { recipe: '' } }]
+    })
+    expect(computeLayoutOutputRates(layout)).toEqual({})
+  })
+
+  it('ignores buildings with no recipe config at all', () => {
+    const layout = blankLayout({ placed: [{ id: 1, key: 'smelter', col: 0, row: 0, w: 1, h: 1, rot: false }] })
+    expect(computeLayoutOutputRates(layout)).toEqual({})
+  })
+})
+
+describe('computeCombinedSummary', () => {
+  function layout(id: string, placed: PlacedBuilding[]): Layout {
+    return { id, name: id, data: blankLayout({ placed }) }
+  }
+
+  it('sums power/footprint/materials/counts/output-rates across every given layout', () => {
+    const layouts = [
+      layout('a', [
+        { id: 1, key: 'hub', col: 0, row: 0, w: 1, h: 1, rot: false },
+        { id: 2, key: 'assembler', col: 1, row: 0, w: 1, h: 1, rot: false, settings: { recipe: 'Wire#0' } }
+      ]),
+      layout('b', [{ id: 1, key: 'assembler', col: 0, row: 0, w: 1, h: 1, rot: false, settings: { recipe: 'Wire#0' } }])
+    ]
+    const combined = computeCombinedSummary(layouts)
+    // hub generates 50, two assemblers draw 4 each -> net = -(-50 + 8) = 42
+    expect(combined.netPower).toBe(42)
+    expect(combined.counts).toEqual({ hub: 1, assembler: 2 })
+    expect(combined.materials).toEqual({ Concrete: 80 }) // 2 assemblers x 40
+    expect(combined.outputRates).toEqual({ Wire: 160 }) // 80/hr x 2 assemblers
+  })
+
+  it('returns all-zero/empty totals for an empty layout list', () => {
+    const combined = computeCombinedSummary([])
+    expect(combined).toEqual({
+      netPower: 0,
+      powerUsed: 0,
+      powerAvail: 0,
+      netFootprint: 0,
+      fpUsed: 0,
+      fpAvail: 0,
+      materials: {},
+      counts: {},
+      powerByType: {},
+      outputRates: {}
+    })
   })
 })

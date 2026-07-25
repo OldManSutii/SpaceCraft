@@ -1,4 +1,5 @@
 import { BMAP } from './data'
+import { outputRateForRecipeKey } from '../../data/machineRecipes'
 import type { BuildingDef, Layout, LayoutData, PlacedBuilding } from './types'
 
 export function blankLayoutData(): LayoutData {
@@ -182,6 +183,67 @@ export function summedBuildingCountsAcrossActiveLayouts(layouts: Layout[]): Reco
     if (!layout.active) continue
     const { counts } = computeSummary(layout.data)
     for (const [key, qty] of Object.entries(counts)) totals[key] = (totals[key] || 0) + qty
+  }
+  return totals
+}
+
+/**
+ * Item name -> combined output/hour across every recipe-designated machine
+ * placed in this one layout (roadmap Item 2b, building on 2a's RecipeConfig).
+ * A building with a 'recipe' config but no recipe chosen yet (empty
+ * settings value) contributes nothing, silently — that's an incomplete
+ * setup, not an error.
+ */
+export function computeLayoutOutputRates(layout: LayoutData): Record<string, number> {
+  const rates: Record<string, number> = {}
+  for (const p of layout.placed) {
+    const def = BMAP[p.key]
+    if (def?.config?.type !== 'recipe') continue
+    const resolved = outputRateForRecipeKey(p.settings?.[def.config.field])
+    if (!resolved) continue
+    rates[resolved.itemName] = (rates[resolved.itemName] || 0) + resolved.perHour
+  }
+  return rates
+}
+
+export interface CombinedSummaryTotals extends SummaryTotals {
+  /** Item name -> combined output/hour, summed via computeLayoutOutputRates across every included layout. */
+  outputRates: Record<string, number>
+}
+
+/**
+ * Generalizes computeSummary/computeLayoutOutputRates across several
+ * layouts at once (roadmap Item 2b's "combined output view") — the caller
+ * decides which layouts to include (e.g. every layout marked `active`).
+ * Pure display-layer aggregation: no new persisted concept, and
+ * deliberately not a supply/demand balance calculation (see LayoutLink's
+ * doc comment) — just combined totals for the player to read at a glance.
+ */
+export function computeCombinedSummary(layouts: Layout[]): CombinedSummaryTotals {
+  const totals: CombinedSummaryTotals = {
+    netPower: 0,
+    powerUsed: 0,
+    powerAvail: 0,
+    netFootprint: 0,
+    fpUsed: 0,
+    fpAvail: 0,
+    materials: {},
+    counts: {},
+    powerByType: {},
+    outputRates: {}
+  }
+  for (const layout of layouts) {
+    const s = computeSummary(layout.data)
+    totals.netPower += s.netPower
+    totals.powerUsed += s.powerUsed
+    totals.powerAvail += s.powerAvail
+    totals.netFootprint += s.netFootprint
+    totals.fpUsed += s.fpUsed
+    totals.fpAvail += s.fpAvail
+    for (const [k, v] of Object.entries(s.materials)) totals.materials[k] = (totals.materials[k] || 0) + v
+    for (const [k, v] of Object.entries(s.counts)) totals.counts[k] = (totals.counts[k] || 0) + v
+    for (const [k, v] of Object.entries(s.powerByType)) totals.powerByType[k] = (totals.powerByType[k] || 0) + v
+    for (const [k, v] of Object.entries(computeLayoutOutputRates(layout.data))) totals.outputRates[k] = (totals.outputRates[k] || 0) + v
   }
   return totals
 }

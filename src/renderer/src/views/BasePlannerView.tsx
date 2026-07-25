@@ -7,6 +7,7 @@ import BulkToolbar from '../features/basePlanner/components/BulkToolbar'
 import LayoutBar from '../features/basePlanner/components/LayoutBar'
 import GridControls from '../features/basePlanner/components/GridControls'
 import { SummaryPanel, MaterialsPanel, CountsPanel, PowerBreakdownPanel } from '../features/basePlanner/components/SidePanels'
+import CombinedOutputView from '../features/basePlanner/components/CombinedOutputView'
 import { BMAP } from '../features/basePlanner/data'
 import { alertDialog } from '../lib/nativeDialogs'
 import '../features/basePlanner/basePlanner.css'
@@ -33,6 +34,7 @@ export default function BasePlannerView(): React.JSX.Element {
   const [zoomMode, setZoomMode] = useState<'auto' | 'manual'>('auto')
   const [manualZoomPct, setManualZoomPct] = useState(100)
   const [currentZoom, setCurrentZoom] = useState(1)
+  const [combinedOutputOpen, setCombinedOutputOpen] = useState(false)
 
   const gridRef = useRef<HTMLDivElement>(null)
   const canvasWrapRef = useRef<HTMLDivElement>(null)
@@ -144,7 +146,11 @@ export default function BasePlannerView(): React.JSX.Element {
           <h1>Base Planner</h1>
         </div>
         <LayoutBar />
+        <button type="button" className="btn" onClick={() => setCombinedOutputOpen(true)}>
+          Combined Output & Links
+        </button>
       </div>
+      {combinedOutputOpen && <CombinedOutputView onClose={() => setCombinedOutputOpen(false)} />}
 
       <GridControls layout={layout} zoomMode={zoomMode} currentZoom={currentZoom} onZoomChange={handleZoomChange} />
 

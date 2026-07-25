@@ -406,15 +406,23 @@ already existed as a foundational task). `basePlanner/types.ts` (`RecipeConfig`)
 `basePlanner/store.ts` (`placeBuilding`'s recipe-config default), `data/buildings.json`
 (5 buildings tagged), `components/FloatToolbar.tsx` + `basePlanner.css`.
 
-### 2b. Combined output view across bases + "feeds into" linkage
+### 2b. Combined output view across bases + "feeds into" linkage ✅ *Done*
 
 **Approach**: minimal, explicit, user-declared graph — no automatic inference exists or is feasible today.
 
-**Data model**: `LayoutLink { id, fromLayoutId, toLayoutId, note? }`, stored as `layoutLinks: LayoutLink[]` on `LayoutsState`. New `computeCombinedSummary(layouts: Layout[])` in `layoutLogic.ts` generalizing the existing single-layout `computeMaterialsTotals`/`computeSummary` to sum across many. The "feeds into" view overlays a `to` layout's material needs against a `from` layout's output/hr (from 2a) — display-layer computation, no new persisted concept beyond the link list.
+**Data model**: `LayoutLink { id, fromLayoutId, toLayoutId, note? }`, stored as `layoutLinks: LayoutLink[]` on `LayoutsState`. `addLayoutLink`/`removeLayoutLink` in `store.ts`; `deleteLayout` now also drops any link pointing at the deleted layout, so a link can never dangle on a layout that no longer exists. `computeLayoutOutputRates(layout)` in `layoutLogic.ts` sums output/hour per item across every recipe-designated machine (2a) placed in one layout, resolving each placed building's chosen `RecipeConfig` value via a new `outputRateForRecipeKey(key)` in the shared `data/machineRecipes.ts` boundary (keeps the "basePlanner never reaches into craftingCalculator directly" rule intact). `computeCombinedSummary(layouts)` generalizes `computeSummary` + `computeLayoutOutputRates` across however many layouts the caller passes in — the "combined totals" section feeds it every layout marked `active` (Item 3), reusing that field rather than inventing a second "which bases count" concept.
 
-**Files**: modify `basePlanner/types.ts`, `store.ts` (link CRUD), `layoutLogic.ts`. New `components/CombinedOutputView.tsx` + test.
+**Bug found and fixed along the way**: `newLayout`/`duplicateLayout` built their next `layoutsState` from scratch instead of spreading the existing one, so creating or duplicating a layout would have silently wiped `layoutLinks` (and any other future top-level field). Fixed to spread `...st.layoutsState` like every other action already does.
 
-**Open decision**: documentation/visualization only (labeled graph + combined totals) vs. true supply/demand balance calculator — default: visualization only for v2.0; true balance-matching is materially harder, defer to v2.x. Note: do **not** repurpose `activeLayoutId` (means "open in editor") for anything here — item 3's "active" tag is a separate new field.
+**"Feeds into" view**: per link, shows the `from` layout's output rates (`computeLayoutOutputRates`) side by side with the `to` layout's build materials (`computeMaterialsTotals`, already existed) — the player reads both lists and judges the balance themselves. No automatic supply/demand matching, per the resolved open decision below.
+
+**UI**: `components/CombinedOutputView.tsx`, a modal (opened via a "Combined Output & Links" button in `BasePlannerView`'s header) mirroring `BlueprintManager`'s overlay/panel chrome — combined totals up top, then existing links with a delete button each, then an add-link form (from/to layout selects + optional note).
+
+**Verified live**: two layouts, one Assembler producing Wire (80/hr) marked active in Layout 1, a Warehouse marked active in Layout 2 — combined totals correctly showed both layouts' power/footprint/counts summed and "Wire 80/hr"; linking Layout 1 → Layout 2 showed Layout 1's "Wire 80/hr" next to Layout 2's actual build materials; removing the link worked.
+
+**Files**: `basePlanner/types.ts` (`LayoutLink`), `store.ts` (link CRUD + the `newLayout`/`duplicateLayout` fix), `layoutLogic.ts` (`computeLayoutOutputRates`, `computeCombinedSummary` + tests), `data/machineRecipes.ts` (`outputRateForRecipeKey` + tests). New `basePlanner/components/CombinedOutputView.tsx`. Modified `views/BasePlannerView.tsx` (open button) and `basePlanner.css`.
+
+**Open decision resolved**: documentation/visualization only (labeled graph + combined totals + side-by-side output/needs lists) — no true supply/demand balance calculator, deferred to v2.x as planned. `activeLayoutId` ("open in editor") was left untouched; the combined view reuses Item 3's separate `active` field instead.
 
 ---
 

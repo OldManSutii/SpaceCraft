@@ -1,5 +1,5 @@
 import { ITEMS } from '../features/craftingCalculator/data'
-import { recipeGain, recipeKey, isItemVisible, isRecipeAvailable } from '../features/craftingCalculator/dataAccess'
+import { recipeGain, recipeKey, recipeFromKey, isItemVisible, isRecipeAvailable } from '../features/craftingCalculator/dataAccess'
 import { parseDuration } from '../features/craftingCalculator/format'
 import type { Recipe } from '../features/craftingCalculator/types'
 
@@ -57,6 +57,19 @@ export function recipeOptionsForMachine(machineName: string): RecipeOption[] {
 export function outputPerHour(recipe: Recipe): number {
   const seconds = parseDuration(recipe.machineTime)
   return seconds > 0 ? recipe.output * (3600 / seconds) : 0
+}
+
+/**
+ * Resolves a recipeKey (as stored in a RecipeConfig-driven placed building's
+ * settings field, see recipeOptionsForMachine) back to its item name and
+ * output/hour (roadmap Item 2b's combined-output/"feeds into" view). Null
+ * for an empty/unselected or stale key, so callers can skip it silently.
+ */
+export function outputRateForRecipeKey(key: string | undefined): { itemName: string; perHour: number } | null {
+  if (!key) return null
+  const resolved = recipeFromKey(key)
+  if (!resolved) return null
+  return { itemName: resolved.itemName, perHour: outputPerHour(resolved.recipe) }
 }
 
 /**

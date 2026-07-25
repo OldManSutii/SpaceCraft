@@ -77,8 +77,15 @@ const RAW_INFO: RawInfoMap = {}
 
 vi.mock('../../features/craftingCalculator/data', () => ({ ITEMS, RAW_INFO }))
 
-const { recipesForMachine, recipeOptionsForMachine, outputPerHour, bestOutputPerHour, BUILDING_TO_MACHINE, MANUAL_OPERATION_MACHINES } =
-  await import('../machineRecipes')
+const {
+  recipesForMachine,
+  recipeOptionsForMachine,
+  outputPerHour,
+  outputRateForRecipeKey,
+  bestOutputPerHour,
+  BUILDING_TO_MACHINE,
+  MANUAL_OPERATION_MACHINES
+} = await import('../machineRecipes')
 
 describe('recipesForMachine', () => {
   it('collects every recipe across every item whose machine matches, ignoring others', () => {
@@ -115,6 +122,23 @@ describe('outputPerHour', () => {
 
   it('returns 0 for an unparseable/empty machineTime instead of dividing by zero', () => {
     expect(outputPerHour(ITEMS.Broken.recipes[0])).toBe(0)
+  })
+})
+
+describe('outputRateForRecipeKey', () => {
+  it('resolves a valid recipeKey to its item name and output/hour', () => {
+    expect(outputRateForRecipeKey('Iron Ingot#0')).toEqual({ itemName: 'Iron Ingot', perHour: 3600 })
+    expect(outputRateForRecipeKey('Widget#0')).toEqual({ itemName: 'Widget', perHour: 240 })
+  })
+
+  it('returns null for an empty/unselected key', () => {
+    expect(outputRateForRecipeKey('')).toBeNull()
+    expect(outputRateForRecipeKey(undefined)).toBeNull()
+  })
+
+  it('returns null for a stale/unknown key rather than throwing', () => {
+    expect(outputRateForRecipeKey('Nonexistent Item#0')).toBeNull()
+    expect(outputRateForRecipeKey('Iron Ingot#5')).toBeNull()
   })
 })
 
