@@ -456,15 +456,23 @@ already existed as a foundational task). `basePlanner/types.ts` (`RecipeConfig`)
 
 ---
 
-## Item 5 — Better image recognition for Corp Requests (offline pipeline improvements)
+## Item 5 — Better image recognition for Corp Requests (offline pipeline improvements) — 2 of 3 done
 
-1. **Surface confidence scores**: `recognizeText()` in `src/main/ocr.ts` currently discards `data.confidence`/`data.words[].confidence`. Return both; thread through the `ocr:recognize` IPC channel and preload `OcrApi`, into `importParsing.ts`'s output, and highlight low-confidence fields (e.g. below ~70) in `ImportRequestsModal.tsx`'s review UI.
-2. **Region-based cropping**: crop to the game card's known title/level/rewards/items zones (via Jimp, already a dependency) before per-region OCR, instead of one whole-image pass + regex splitting. Higher calibration risk (fixed offsets breaking if the game UI changes) — ship as an incremental enhancement with fallback to whole-image OCR if a region crop looks implausible (empty, wrong aspect ratio).
-3. **Parallelize multi-image import**: replace the current serial per-image loop with a small bounded worker pool (2-4 workers) in `src/main/ocr.ts` for batch imports; keep the existing single persistent worker for single-image recognition.
+1. **Surface confidence scores** ✅ *Done*. `recognizeText()` in `src/main/ocr.ts` now returns `{ text, confidence, words: [{text, confidence}] }` instead of a plain string (Tesseract's whole-page score plus every recognized word's own score). Threaded through the `ocr:recognize`/new `ocr:recognizeBatch` IPC channels and preload `OcrApi` (the `OcrResult`/`OcrWord`/`OcrError` shapes are duplicated in `src/preload/index.ts` rather than imported from `src/main/ocr.ts` — `preload/index.d.ts` is included in the renderer's tsconfig project, which doesn't include `src/main`, so a cross-project type import fails tsc's project-reference check even though it's erased at compile time).
 
-**Files**: modify `src/main/ocr.ts`, `src/preload/index.ts`, `corpRequests/importParsing.ts`, `components/ImportRequestsModal.tsx`. New `src/main/ocrRegions.ts` if pursuing region cropping.
+   `importParsing.ts` gained `confidenceForField(words, fieldValue)` and `computeFieldConfidences(parsed, words)` as a **separate enrichment step** over the existing, still-pure `parseCardText()` — deliberately *not* implemented by tracking character/line offsets through `splitIntoCardBlocks`/`parseCardText`'s string slicing. That approach was tried first and abandoned: trimming and block-splitting shift line indices in ways that are easy to get subtly wrong, and a wrong attribution is worse than none (it points the user at the wrong field). Instead, confidence is found by text-matching: the lowest confidence among every OCR word that's also a token of the parsed field's own value. Conservative rather than exact — two fields that happen to read the same number would each see the more cautious of the two scores — but robust to the parsing pipeline's own trimming/splitting.
 
-**Sequencing note**: do this before item 6 — the overlay tool's polling loop reuses/extends this same OCR worker infrastructure, so stabilize it once here first.
+   `ImportRequestsModal.tsx`: a `ConfidenceFlag` (⚠, threshold 70) next to title/level/currency/tokens/xp/each item row, plus the whole-image OCR confidence shown next to each screenshot's "N cards found" status line.
+
+2. **Region-based cropping** — **not attempted**, and not silently dropped: this needs real screenshots of the game's own request-card UI to calibrate fixed pixel offsets against, which weren't available. Shipping guessed offsets risks making OCR *worse* with no way to verify it — worse than the status quo, not an improvement. Revisit if/when real sample screenshots are available to calibrate against.
+
+3. **Parallelize multi-image import** ✅ *Done*. New `recognizeBatch(imagesBytes)` in `src/main/ocr.ts` using a small pool (`BATCH_POOL_SIZE = 4`) sharing the same worker-creation/preprocessing code as the single persistent worker; each pool worker pulls the next unprocessed index off a shared counter (no separate queue/scheduler needed), so results land in the same order as the input regardless of which worker produced them. A per-image failure (e.g. a corrupt/non-image file) is caught **inside** that loop and returned as an `{ error }` entry rather than left to reject the whole `Promise.all` — otherwise one bad file in a multi-file selection would have silently discarded every other image's already-completed results too. Falls back to the single persistent worker for 0-1 images. New `ocr:recognizeBatch` IPC channel + preload method; `ImportRequestsModal.tsx`'s `handleFiles` now sends every selected file in one `recognizeBatch` call instead of awaiting `recognize()` once per file in a loop.
+
+**Verified live**: since no real corp-request screenshots were available, verification used real screenshots of the app's own UI (still genuine Tesseract OCR, just not a game card) — a batch of 2 valid images + 1 corrupted "image" (a text file with a `.png` extension) came back with the 2 valid images correctly recognized (distinct confidence scores, 92% and 79%) and the corrupt file isolated as its own error row, with the other two results intact.
+
+**Files**: modified `src/main/ocr.ts`, `src/main/index.ts` (new IPC channel), `src/preload/index.ts`, `corpRequests/importParsing.ts` + test, `components/ImportRequestsModal.tsx` + `corpRequests.css`.
+
+**Sequencing note**: do this before item 6 — the overlay tool's polling loop reuses/extends this same OCR worker infrastructure, so stabilize it once here first. The batch-pool work above directly satisfies that.
 
 ---
 

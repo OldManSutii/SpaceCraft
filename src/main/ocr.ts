@@ -15,8 +15,6 @@ const { createWorker, OEM } = Tesseract
 
 const ENG_LANG_PATH = join(dirname(nodeRequire.resolve('@tesseract.js-data/eng/package.json')), '4.0.0')
 
-let workerPromise: ReturnType<typeof createWorker> | null = null
-
 /**
  * tesseract.js's `is-electron`-based environment detection reports this
  * process (Electron's main process, which is genuine Node.js) as
@@ -43,13 +41,18 @@ async function ensureCachedTrainedData(cachePath: string): Promise<void> {
   await writeFile(cacheFile, gunzipSync(gz))
 }
 
-async function getWorker(): ReturnType<typeof createWorker> {
-  if (!workerPromise) {
-    const cachePath = join(app.getPath('userData'), 'ocr-cache')
-    await mkdir(cachePath, { recursive: true })
-    await ensureCachedTrainedData(cachePath)
-    workerPromise = createWorker('eng', OEM.LSTM_ONLY, { langPath: ENG_LANG_PATH, cachePath, gzip: true })
-  }
+async function createOcrWorker(): Promise<Tesseract.Worker> {
+  const cachePath = join(app.getPath('userData'), 'ocr-cache')
+  await mkdir(cachePath, { recursive: true })
+  await ensureCachedTrainedData(cachePath)
+  return createWorker('eng', OEM.LSTM_ONLY, { langPath: ENG_LANG_PATH, cachePath, gzip: true })
+}
+
+// Single persistent worker for one-off/single-image recognition — created
+// lazily once and reused for the lifetime of the app.
+let workerPromise: ReturnType<typeof createOcrWorker> | null = null
+async function getWorker(): Promise<Tesseract.Worker> {
+  if (!workerPromise) workerPromise = createOcrWorker()
   return workerPromise
 }
 
@@ -81,10 +84,96 @@ async function preprocessForOcr(imageBytes: Uint8Array): Promise<Buffer> {
   return image.getBuffer(JimpMime.png)
 }
 
-/** Runs OCR on raw image bytes (PNG/JPEG/etc.) and returns the recognized text. */
-export async function recognizeText(imageBytes: Uint8Array): Promise<string> {
+export interface OcrWord {
+  text: string
+  confidence: number
+}
+
+export interface OcrResult {
+  text: string
+  /** Tesseract's own whole-page confidence estimate (0-100). */
+  confidence: number
+  /** Every recognized word with its own confidence — lets the renderer flag specific low-confidence fields by matching word text against a parsed field's value, rather than trusting the page-level score alone. */
+  words: OcrWord[]
+}
+
+function toOcrResult(data: Tesseract.Page): OcrResult {
+  return {
+    text: data.text,
+    confidence: data.confidence,
+    words: data.words.map((w) => ({ text: w.text, confidence: w.confidence }))
+  }
+}
+
+/** Runs OCR on raw image bytes (PNG/JPEG/etc.) and returns the recognized text plus confidence data. */
+export async function recognizeText(imageBytes: Uint8Array): Promise<OcrResult> {
   const worker = await getWorker()
   const preprocessed = await preprocessForOcr(imageBytes)
   const { data } = await worker.recognize(preprocessed)
-  return data.text
+  return toOcrResult(data)
+}
+
+// Small bounded pool for batch imports (roadmap Item 5) — the single
+// persistent worker above serializes everything through one Tesseract
+// instance, which is fine for a single screenshot but leaves a multi-image
+// import waiting on N sequential recognize() calls. 4 workers is a
+// deliberately modest cap: each one holds its own copy of the trained-data
+// model in memory, so this isn't "more is free."
+const BATCH_POOL_SIZE = 4
+let poolPromise: Promise<Tesseract.Worker[]> | null = null
+async function getWorkerPool(): Promise<Tesseract.Worker[]> {
+  if (!poolPromise) poolPromise = Promise.all(Array.from({ length: BATCH_POOL_SIZE }, () => createOcrWorker()))
+  return poolPromise
+}
+
+/** A per-image failure within a batch (e.g. a corrupt/unreadable file) — kept separate from a successful OcrResult so one bad image in a batch doesn't lose results for every other image in it. */
+export interface OcrError {
+  error: string
+}
+
+export type OcrBatchEntry = OcrResult | OcrError
+
+export function isOcrError(entry: OcrBatchEntry): entry is OcrError {
+  return 'error' in entry
+}
+
+/**
+ * Recognizes several images concurrently across a small worker pool,
+ * returning results in the same order as the input (each pool worker pulls
+ * the next unprocessed index off a shared counter, so results land wherever
+ * their own slot is regardless of which worker produced them — no separate
+ * queue/scheduler needed). Falls back to the single persistent worker for
+ * 0 or 1 images, since spinning up the pool has no benefit there.
+ *
+ * A failure on one image (e.g. Jimp can't decode a corrupt/non-image file)
+ * is caught per-image rather than left to reject the whole Promise.all —
+ * otherwise one bad file in a multi-file selection would silently discard
+ * every other image's already-completed OCR results too.
+ */
+export async function recognizeBatch(imagesBytes: Uint8Array[]): Promise<OcrBatchEntry[]> {
+  if (imagesBytes.length === 0) return []
+  if (imagesBytes.length === 1) {
+    try {
+      return [await recognizeText(imagesBytes[0])]
+    } catch (err) {
+      return [{ error: (err as Error).message }]
+    }
+  }
+  const pool = await getWorkerPool()
+  const results: OcrBatchEntry[] = new Array(imagesBytes.length)
+  let nextIndex = 0
+  async function runOn(worker: Tesseract.Worker): Promise<void> {
+    while (nextIndex < imagesBytes.length) {
+      const i = nextIndex++
+      try {
+        const preprocessed = await preprocessForOcr(imagesBytes[i])
+        const { data } = await worker.recognize(preprocessed)
+        results[i] = toOcrResult(data)
+      } catch (err) {
+        results[i] = { error: (err as Error).message }
+      }
+    }
+  }
+  await Promise.all(pool.map(runOn))
+  return results
 }

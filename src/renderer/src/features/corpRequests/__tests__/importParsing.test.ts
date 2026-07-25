@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { REQUESTS } from '../data'
 import {
+  computeFieldConfidences,
+  confidenceForField,
   findDuplicate,
   findNearMatch,
   makeImportId,
   parseCardText,
   requestSignature,
   splitIntoCardBlocks,
-  toTitleCase
+  toTitleCase,
+  type OcrWord
 } from '../importParsing'
 
 describe('toTitleCase', () => {
@@ -229,5 +232,60 @@ describe('makeImportId', () => {
   it('produces a clean slug when there is no collision', () => {
     const id = makeImportId('imp', 'Brand New Request', new Set())
     expect(id).toBe('imp-brand-new-request')
+  })
+})
+
+describe('confidenceForField', () => {
+  const words: OcrWord[] = [
+    { text: 'Cart', confidence: 95 },
+    { text: 'Pushers', confidence: 40 },
+    { text: 'Level', confidence: 90 },
+    { text: '4', confidence: 55 }
+  ]
+
+  it('returns the lowest confidence among every word that matches a token of the field value', () => {
+    expect(confidenceForField(words, 'Cart Pushers')).toBe(40) // min(95, 40)
+  })
+
+  it('matches case-insensitively', () => {
+    expect(confidenceForField(words, 'CART pushers')).toBe(40)
+  })
+
+  it('returns null for null or empty field values', () => {
+    expect(confidenceForField(words, null)).toBeNull()
+    expect(confidenceForField(words, '')).toBeNull()
+  })
+
+  it('returns null when no word matches any token of the field value', () => {
+    expect(confidenceForField(words, 'Totally Different Text')).toBeNull()
+  })
+
+  it('works for a numeric field value', () => {
+    expect(confidenceForField(words, 4)).toBe(55)
+  })
+})
+
+describe('computeFieldConfidences', () => {
+  it('computes confidence for every extractable field, aligned by index for items', () => {
+    const parsed = parseCardText(['Cart Pushers', 'Level 4', 'Rewards: 500 300 +100 XP', 'Iron Ore x20', 'Accept Request'].join('\n'))
+    const words: OcrWord[] = [
+      { text: 'Cart', confidence: 95 },
+      { text: 'Pushers', confidence: 88 },
+      { text: '4', confidence: 30 }, // the level digit — deliberately low
+      { text: '100', confidence: 92 },
+      { text: '500', confidence: 91 },
+      { text: '300', confidence: 90 },
+      { text: 'Iron', confidence: 85 },
+      { text: 'Ore', confidence: 20 }, // item name token — deliberately low
+      { text: '20', confidence: 93 }
+    ]
+    const confidences = computeFieldConfidences(parsed, words)
+    expect(confidences.title).toBe(88) // min(Cart:95, Pushers:88)
+    expect(confidences.level).toBe(30)
+    expect(confidences.xp).toBe(92)
+    expect(confidences.currency).toBe(91)
+    expect(confidences.tokens).toBe(90)
+    expect(confidences.items).toHaveLength(1)
+    expect(confidences.items[0]).toBe(20) // min across "Iron Ore 20"'s tokens
   })
 })

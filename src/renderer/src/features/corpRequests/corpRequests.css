@@ -780,6 +780,15 @@
 .corp-requests-view .import-image-row.error {
   color: var(--red-warn);
 }
+.corp-requests-view .import-confidence.low {
+  color: var(--amber);
+}
+.corp-requests-view .import-confidence-flag {
+  color: var(--amber);
+  font-size: 13px;
+  cursor: help;
+  margin-left: 2px;
+}
 .corp-requests-view .import-result {
   margin: 10px 18px 0;
   padding: 8px 12px;
@@ -957,6 +966,12 @@
   font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  position: relative;
+}
+.corp-requests-view .import-fields-row .import-confidence-flag {
+  position: absolute;
+  top: 14px;
+  right: -14px;
 }
 .corp-requests-view .import-fields-row input {
   width: 90px;

@@ -20,6 +20,65 @@ export interface ParsedCardDraft {
   items: ParsedItemDraft[]
 }
 
+export interface OcrWord {
+  text: string
+  confidence: number
+}
+
+/** Confidence (0-100) for each extractable field of one parsed card, or null where nothing was extracted/matched. */
+export interface FieldConfidences {
+  title: number | null
+  level: number | null
+  currency: number | null
+  tokens: number | null
+  xp: number | null
+  /** Aligned by index with ParsedCardDraft.items. */
+  items: (number | null)[]
+}
+
+function tokensOf(s: string): string[] {
+  return s.split(/\s+/).map((t) => t.trim()).filter(Boolean)
+}
+
+/**
+ * Lowest confidence among every OCR word that's also a whitespace-separated
+ * token of `fieldValue` — a conservative (worst-case) proxy for "how sure
+ * was OCR about this specific field." Built by text matching against the
+ * flat word list Tesseract returns, rather than tracking character/line
+ * offsets through splitIntoCardBlocks/parseCardText's string slicing (which
+ * would be fragile — trimming and block-splitting shift indices in ways
+ * that are easy to get subtly wrong, and a wrong attribution is worse than
+ * no attribution, since it would point the user at the wrong field).
+ * Multiple identical tokens elsewhere on the card (e.g. two fields that
+ * happen to both read "20") are an accepted imprecision: taking the min
+ * across all matches only ever makes this MORE cautious, never hides a
+ * real low-confidence read.
+ */
+export function confidenceForField(words: OcrWord[], fieldValue: string | number | null): number | null {
+  if (fieldValue === null || fieldValue === '') return null
+  const wanted = new Set(tokensOf(String(fieldValue)).map((t) => t.toLowerCase()))
+  if (wanted.size === 0) return null
+  let min: number | null = null
+  for (const w of words) {
+    const norm = w.text.trim().toLowerCase()
+    if (!norm || !wanted.has(norm)) continue
+    if (min === null || w.confidence < min) min = w.confidence
+  }
+  return min
+}
+
+/** Per-field confidence for every extractable field of one already-parsed card, given the OCR words for the screenshot it came from. */
+export function computeFieldConfidences(parsed: ParsedCardDraft, words: OcrWord[]): FieldConfidences {
+  return {
+    title: confidenceForField(words, parsed.title),
+    level: confidenceForField(words, parsed.level),
+    currency: confidenceForField(words, parsed.rewards.currency),
+    tokens: confidenceForField(words, parsed.rewards.tokens),
+    xp: confidenceForField(words, parsed.rewards.xp),
+    items: parsed.items.map((i) => confidenceForField(words, `${i.name} ${i.needed}`))
+  }
+}
+
 const ACCEPT_MARKER = /accept\s*request/gi
 // Must start with a digit — a bare `[\d,]+` also matches a lone stray comma (OCR noise from a
 // reward icon glyph sitting between two numbers), which then eats a match slot in the rewards-line
