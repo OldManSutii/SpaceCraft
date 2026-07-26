@@ -6,7 +6,7 @@ import { useSettingsStore } from '../../../store/settings'
 import { useBlueprintOwnershipStore } from '../../craftingCalculator/blueprintStore'
 import { fmt } from '../../craftingCalculator/format'
 import { itemValue, itemCraftWeight } from '../../../data/itemInfo'
-import { isIntegrityCritical, isIntegrityWarning, isSystemSupportCritical, isSystemSupportWarning } from '../shipFormulas'
+import { isIntegrityCritical, isIntegrityWarning, isSystemSupportWarning } from '../shipFormulas'
 import AddedPartsList from './AddedPartsList'
 
 type StatStatus = 'critical' | 'warning' | undefined
@@ -34,11 +34,9 @@ export default function ShipTotalsPanel(): React.JSX.Element {
   const hasAddedParts = Object.values(activeBuild.parts).some((qty) => qty > 0)
   const materialRows = Object.entries(t.materialsNeeded)
 
-  const systemSupportStatus: StatStatus = isSystemSupportCritical(t.systemSupport, t.systemRequirements)
-    ? 'critical'
-    : isSystemSupportWarning(t.systemSupport, t.systemRequirements)
-      ? 'warning'
-      : undefined
+  const systemSupportStatus: StatStatus = isSystemSupportWarning(t.systemSupport, t.systemRequirements)
+    ? 'warning'
+    : undefined
   const integrityStatus: StatStatus = isIntegrityCritical(t.integrityPercent)
     ? 'critical'
     : isIntegrityWarning(t.integrityPercent)

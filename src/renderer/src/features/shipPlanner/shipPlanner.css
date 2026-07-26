@@ -101,8 +101,16 @@
 .ship-planner-view .hull-stat-value {
   font-size: 16px;
   font-weight: 600;
+  line-height: 1.25;
+  /* Reserve room for 2 lines up front — Requirement/Support (and similar
+     "X / Y" values) wrap to 2 lines once either number gets long, and
+     without a fixed min-height that reflow shifts every stat box below it,
+     which causes missclicks on quantity inputs further down the page. */
+  min-height: calc(16px * 1.25 * 2);
+  display: flex;
+  align-items: center;
 }
-/* Stat is outside the game's own requirement — see isSystemSupportCritical/Warning,
+/* Stat is outside the game's own requirement — see isSystemSupportWarning,
    isIntegrityCritical/Warning in shipFormulas.ts for exactly what triggers each. */
 .ship-planner-view .hull-stat--warning {
   border-color: var(--amber);
@@ -153,7 +161,6 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   overflow: hidden;
-  font-size: 12.5px;
 }
 .ship-planner-view .plan-row {
   display: grid;
@@ -162,6 +169,7 @@
   align-items: center;
   padding: 8px 10px;
   border-top: 1px solid var(--border);
+  font-size: 12px;
 }
 .ship-planner-view .plan-row:first-child {
   border-top: none;
@@ -176,13 +184,11 @@
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--text-muted);
+  border-top: none;
 }
 .ship-planner-view .plan-total-row {
   background: var(--panel-alt);
   font-weight: 600;
-}
-.ship-planner-view .plan-cell.name {
-  font-family: var(--font-mono);
 }
 .ship-planner-view .plan-cell input[type='number'] {
   width: 100%;

@@ -213,9 +213,6 @@ select {
   color: var(--teal);
   border-color: var(--teal);
 }
-.hide-unowned-toggle input[type='checkbox'] {
-  margin: 0;
-}
 
 .blueprint-manager-panel {
   width: 560px;

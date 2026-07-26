@@ -90,9 +90,6 @@
   color: var(--teal);
   border-color: var(--teal);
 }
-.base-planner-view .layout-active-toggle input[type='checkbox'] {
-  margin: 0;
-}
 
 .base-planner-view .grid-controls {
   display: flex;

@@ -1,8 +1,8 @@
 import { useHideUnownedStore } from './useOwnedRecipes'
 
 /**
- * Checkbox controlling the shared "hide unowned recipes" preference (see
- * useOwnedRecipes.ts). Self-contained — reads/writes the shared store
+ * Toggle button controlling the shared "hide unowned recipes" preference
+ * (see useOwnedRecipes.ts). Self-contained — reads/writes the shared store
  * directly, so it can be dropped identically into any tool's toolbar.
  */
 export default function HideUnownedToggle(): React.JSX.Element {
@@ -10,9 +10,13 @@ export default function HideUnownedToggle(): React.JSX.Element {
   const toggleHideUnowned = useHideUnownedStore((s) => s.toggleHideUnowned)
 
   return (
-    <label className={`hide-unowned-toggle${hideUnowned ? ' active' : ''}`}>
-      <input type="checkbox" checked={hideUnowned} onChange={toggleHideUnowned} />
+    <button
+      type="button"
+      className={`hide-unowned-toggle${hideUnowned ? ' active' : ''}`}
+      aria-pressed={hideUnowned}
+      onClick={toggleHideUnowned}
+    >
       Hide unowned recipes
-    </label>
+    </button>
   )
 }

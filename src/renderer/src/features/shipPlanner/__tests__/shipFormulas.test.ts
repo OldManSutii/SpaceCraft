@@ -13,7 +13,6 @@ import {
   isUnderpowered,
   isIntegrityCritical,
   isIntegrityWarning,
-  isSystemSupportCritical,
   isSystemSupportWarning
 } from '../shipFormulas'
 
@@ -133,20 +132,13 @@ describe('warning-threshold constants (from the game\'s own constant sheet)', ()
     expect(isIntegrityWarning(10)).toBe(false) // critical, not "just" a warning
   })
 
-  it('system support is critical exactly when Requirement exceeds Support', () => {
-    expect(isSystemSupportCritical(100, 101)).toBe(true)
-    expect(isSystemSupportCritical(100, 100)).toBe(false)
-    expect(isSystemSupportCritical(100, 99)).toBe(false)
-  })
-
-  it('system support is a warning once Support has less than a 1.1x margin over Requirement, but not once already critical', () => {
+  it('system support is a warning once Support has less than a 1.1x margin over Requirement — including once Requirement has actually exceeded Support, since no harder "critical" tier is confirmed for this stat', () => {
     expect(isSystemSupportWarning(105, 100)).toBe(true) // 1.05x margin, under 1.1x
     expect(isSystemSupportWarning(115, 100)).toBe(false) // comfortably over 1.1x margin
-    expect(isSystemSupportWarning(90, 100)).toBe(false) // already critical (deficit), not "just" a warning
+    expect(isSystemSupportWarning(90, 100)).toBe(true) // deficit — still just the one warning state, not critical
   })
 
-  it('system support has no warning/critical state with zero requirement', () => {
-    expect(isSystemSupportCritical(0, 0)).toBe(false)
+  it('system support has no warning state with zero requirement', () => {
     expect(isSystemSupportWarning(0, 0)).toBe(false)
   })
 })

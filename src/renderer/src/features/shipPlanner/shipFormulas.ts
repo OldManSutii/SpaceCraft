@@ -43,6 +43,17 @@ const C = {
   // formula (see maneuverability() below), not a 0-1 ratio, and no consuming formula
   // for that constant was recoverable from the data alone — applying 0.6 to it
   // directly would be a guess, not a verified fact, so it's deliberately left uncolored.
+  //
+  // System Support has no confirmed hard-block threshold: the game's own ship-editor
+  // validation text catalog (CDB `skill` sheet, id `StationEditShip`) splits every
+  // condition into a hard-blocking "Low*" kind and a non-blocking "Warn*" kind, and
+  // `WarnSystemSupport`'s own text says a ship in this state is degraded (overheating,
+  // reduced speed) but still describes recovering it, not that the ship is unbuildable —
+  // matching direct player confirmation that a ship stays operable below 100% System
+  // Efficiency. No distinct ratio for `LowSystemSupport` exists anywhere in the data, so
+  // treating "Requirement > Support" as "critical" (as this file previously did) was an
+  // unverified guess and has been removed — System Support now only ever renders the
+  // single confirmed `warnSystemSupport` state.
   minIntegrity: 0.2,
   warnSystemSupport: 1.1,
   warnIntegrity: 0.5
@@ -125,14 +136,16 @@ export function isIntegrityWarning(integrityPercent: number): boolean {
   return integrityPercent < C.warnIntegrity * 100 && !isIntegrityCritical(integrityPercent)
 }
 
-/** Requirement has actually exceeded Support — systemEfficiency() is already measurably below 1 at this point, a real effect, not just a UI alert. */
-export function isSystemSupportCritical(support: number, requirement: number): boolean {
-  return requirement > support
-}
-
-/** Support/Requirement has dropped under the game's own `ShipStat_WarnSystemSupport` safety-margin ratio (support is less than 1.1x requirement) but hasn't yet crossed into an actual deficit. */
+/**
+ * Support/Requirement has dropped under the game's own `ShipStat_WarnSystemSupport`
+ * safety-margin ratio (support is less than 1.1x requirement) — covers the whole
+ * range the real game flags via its non-blocking `WarnSystemSupport` message,
+ * including once Requirement has actually exceeded Support (System Efficiency
+ * measurably below 100%). There is no confirmed harder "critical" tier for this
+ * stat — see the `C.warnSystemSupport` comment above — so this is the only
+ * System Support status this planner renders.
+ */
 export function isSystemSupportWarning(support: number, requirement: number): boolean {
-  if (isSystemSupportCritical(support, requirement)) return false
   if (requirement <= 0) return false
   return support < requirement * C.warnSystemSupport
 }
