@@ -80,10 +80,10 @@ export function resolvePower(def: BuildingDef, settings: PlacedSettings | undefi
     return opt ? opt.power : def.power
   }
   if (config.type === 'recipe') {
-    // Real per-recipe power isn't modeled for every machine in the source data (e.g.
-    // Crystallizer/Factory recipes are frequently null there) — fall back to the building's
-    // own static default rather than showing 0/nothing when a selected recipe just doesn't
-    // have this figure yet.
+    // Real per-recipe power isn't modeled for every machine in the source data (Factory,
+    // Bottling Plant, and most Chemical Factory recipes have none at all — Crystallizer is
+    // fully covered) — fall back to the building's own static default rather than showing
+    // 0/nothing when a selected recipe just doesn't have this figure yet.
     const power = recipePowerForKey(settings?.[config.field])
     return power !== null ? power : def.power
   }

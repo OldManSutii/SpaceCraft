@@ -481,7 +481,7 @@
         "machine": "Chemical Factory",
         "machineTime": "3m",
         "handTime": null,
-        "power": null
+        "power": "12 MA·s"
       }
     ]
   },
@@ -705,7 +705,7 @@
         "machine": "Chemical Factory",
         "machineTime": "15m",
         "handTime": null,
-        "power": null
+        "power": "5 MA·s"
       },
       {
         "inputs": {
@@ -717,7 +717,7 @@
         "machine": "Chemical Factory",
         "machineTime": "3m",
         "handTime": null,
-        "power": null
+        "power": "5 MA·s"
       }
     ]
   },
@@ -6502,7 +6502,7 @@
         "machine": "Crystallizer",
         "machineTime": "1h",
         "handTime": null,
-        "power": null
+        "power": "10 MA·s"
       }
     ]
   },
@@ -6531,7 +6531,7 @@
         "machine": "Crystallizer",
         "machineTime": "1h",
         "handTime": null,
-        "power": null
+        "power": "15 MA·s"
       }
     ]
   },
@@ -6558,7 +6558,7 @@
         "machine": "Crystallizer",
         "machineTime": "12h",
         "handTime": null,
-        "power": null
+        "power": "40 MA·s"
       }
     ]
   },
@@ -6586,7 +6586,7 @@
         "machine": "Crystallizer",
         "machineTime": "3h",
         "handTime": null,
-        "power": null
+        "power": "25 MA·s"
       }
     ]
   },
@@ -6613,7 +6613,7 @@
         "machine": "Crystallizer",
         "machineTime": "30m",
         "handTime": null,
-        "power": null
+        "power": "10 MA·s"
       }
     ]
   },
@@ -6640,7 +6640,7 @@
         "machine": "Crystallizer",
         "machineTime": "1h",
         "handTime": null,
-        "power": null
+        "power": "10 MA·s"
       }
     ]
   },
@@ -6702,7 +6702,7 @@
         "machine": "Crystallizer",
         "machineTime": "1h",
         "handTime": null,
-        "power": null
+        "power": "10 MA·s"
       }
     ]
   },
@@ -6741,7 +6741,7 @@
         "machine": "Crystallizer",
         "machineTime": "1h",
         "handTime": null,
-        "power": null
+        "power": "10 MA·s"
       }
     ]
   },
@@ -7152,7 +7152,7 @@
         "machine": "Chemical Factory",
         "machineTime": "18s",
         "handTime": null,
-        "power": null
+        "power": "10 MA·s"
       },
       {
         "inputs": {
@@ -7299,7 +7299,7 @@
         "machine": "Crystallizer",
         "machineTime": "30m",
         "handTime": null,
-        "power": null
+        "power": "10 MA·s"
       }
     ]
   },

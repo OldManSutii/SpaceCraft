@@ -59,7 +59,7 @@ export function outputPerHour(recipe: Recipe): number {
   return seconds > 0 ? recipe.output * (3600 / seconds) : 0
 }
 
-/** Parses a recipe's power-cost field (e.g. "4 MA·s", from craftingCalculator's items.json) into a plain number -- null if unmodeled (many recipes on some machines, e.g. Crystallizer/Factory, simply don't have this in the source data) or unparseable. parseFloat stops at the first non-numeric character, so the unit suffix doesn't need stripping separately. */
+/** Parses a recipe's power-cost field (e.g. "4 MA·s", from craftingCalculator's items.json) into a plain number -- null if unmodeled (Factory, Bottling Plant, and most Chemical Factory recipes have no autoPowerCost at all in the game's own data; Crystallizer and Smelter are fully/mostly covered) or unparseable. parseFloat stops at the first non-numeric character, so the unit suffix doesn't need stripping separately. */
 export function recipePower(recipe: Recipe): number | null {
   if (!recipe.power) return null
   const n = parseFloat(recipe.power)
