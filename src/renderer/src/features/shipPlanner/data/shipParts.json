@@ -76,7 +76,11 @@
         "value": 0,
         "unit": "%/s"
       }
-    }
+    },
+    "patchFamilies": [
+      "System",
+      "Battery"
+    ]
   },
   {
     "key": "battery__battery-module",
@@ -107,7 +111,11 @@
         "value": 0,
         "unit": "%/s"
       }
-    }
+    },
+    "patchFamilies": [
+      "System",
+      "Battery"
+    ]
   },
   {
     "key": "battery__crude-battery",
@@ -169,7 +177,11 @@
         "value": 0.008,
         "unit": "%/s"
       }
-    }
+    },
+    "patchFamilies": [
+      "System",
+      "Battery"
+    ]
   },
   {
     "key": "battery__paradoxical-battery",
@@ -223,7 +235,12 @@
         "value": 500,
         "unit": "MW"
       }
-    }
+    },
+    "patchFamilies": [
+      "System",
+      "HeatAbsorber",
+      "PowerEfficiency"
+    ]
   },
   {
     "key": "cockpit__anvil-cockpit",
@@ -932,7 +949,11 @@
         "unit": ""
       }
     },
-    "installOnceTag": "FTL Engine"
+    "installOnceTag": "FTL Engine",
+    "patchFamilies": [
+      "System",
+      "FTLEngine"
+    ]
   },
   {
     "key": "ftl-module__advanced-ftl-engine-support",
@@ -964,7 +985,11 @@
         "unit": ""
       }
     },
-    "installOnceTag": "FTL Engine"
+    "installOnceTag": "FTL Engine",
+    "patchFamilies": [
+      "System",
+      "FTLEngine"
+    ]
   },
   {
     "key": "ftl-module__big-mag-plasma-tank",
@@ -984,7 +1009,10 @@
         "unit": "L"
       }
     },
-    "hidden": true
+    "hidden": true,
+    "patchFamilies": [
+      "System"
+    ]
   },
   {
     "key": "ftl-module__cosmic-navigator",
@@ -1031,7 +1059,11 @@
         "unit": ""
       }
     },
-    "installOnceTag": "FTL Engine"
+    "installOnceTag": "FTL Engine",
+    "patchFamilies": [
+      "System",
+      "FTLEngine"
+    ]
   },
   {
     "key": "ftl-module__ftl-engine-heavy",
@@ -1067,7 +1099,11 @@
         "unit": "t"
       }
     },
-    "installOnceTag": "FTL Engine"
+    "installOnceTag": "FTL Engine",
+    "patchFamilies": [
+      "System",
+      "FTLEngine"
+    ]
   },
   {
     "key": "ftl-module__ftl-engine-light",
@@ -1103,7 +1139,11 @@
         "unit": "t"
       }
     },
-    "installOnceTag": "FTL Engine"
+    "installOnceTag": "FTL Engine",
+    "patchFamilies": [
+      "System",
+      "FTLEngine"
+    ]
   },
   {
     "key": "ftl-module__ftl-engine-mid-weight",
@@ -1139,7 +1179,11 @@
         "unit": "t"
       }
     },
-    "installOnceTag": "FTL Engine"
+    "installOnceTag": "FTL Engine",
+    "patchFamilies": [
+      "System",
+      "FTLEngine"
+    ]
   },
   {
     "key": "ftl-module__mag-plasma-tank",
@@ -1158,7 +1202,10 @@
         "value": 1000,
         "unit": "L"
       }
-    }
+    },
+    "patchFamilies": [
+      "System"
+    ]
   },
   {
     "key": "ftl-module__small-mag-plasma-tank",
@@ -1196,7 +1243,11 @@
         "value": 200,
         "unit": "MA"
       }
-    }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency"
+    ]
   },
   {
     "key": "heat-module__electric-heater",
@@ -1239,7 +1290,10 @@
         "unit": "MJ/K"
       }
     },
-    "hidden": true
+    "hidden": true,
+    "patchFamilies": [
+      "System"
+    ]
   },
   {
     "key": "heat-tools__medium-radiator",
@@ -1262,7 +1316,11 @@
         "value": 16,
         "unit": "MA"
       }
-    }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency"
+    ]
   },
   {
     "key": "heat-tools__small-radiator",
@@ -1285,7 +1343,11 @@
         "value": 5,
         "unit": "MA"
       }
-    }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency"
+    ]
   },
   {
     "key": "inventory-module__cargo-hold",
@@ -1304,7 +1366,10 @@
         "value": 500,
         "unit": "su"
       }
-    }
+    },
+    "patchFamilies": [
+      "System"
+    ]
   },
   {
     "key": "inventory-module__large-cargo-hold",
@@ -1323,7 +1388,10 @@
         "value": 5000,
         "unit": "su"
       }
-    }
+    },
+    "patchFamilies": [
+      "System"
+    ]
   },
   {
     "key": "inventory-module__large-liquid-tank",
@@ -1342,7 +1410,10 @@
         "value": 10000,
         "unit": "L"
       }
-    }
+    },
+    "patchFamilies": [
+      "System"
+    ]
   },
   {
     "key": "inventory-module__large-pressure-chamber",
@@ -1377,7 +1448,10 @@
         "unit": "L"
       }
     },
-    "hidden": true
+    "hidden": true,
+    "patchFamilies": [
+      "System"
+    ]
   },
   {
     "key": "inventory-module__medium-pressure-chamber",
@@ -1566,7 +1640,11 @@
         "value": 15,
         "unit": "MA"
       }
-    }
+    },
+    "patchFamilies": [
+      "System",
+      "Generator"
+    ]
   },
   {
     "key": "power-generator__lr-nitrogenerator",
@@ -1593,7 +1671,12 @@
         "value": 2,
         "unit": ""
       }
-    }
+    },
+    "patchFamilies": [
+      "System",
+      "FuelEfficiency",
+      "Generator"
+    ]
   },
   {
     "key": "power-generator__large-fuel-generator",
@@ -1620,7 +1703,12 @@
         "value": 3,
         "unit": ""
       }
-    }
+    },
+    "patchFamilies": [
+      "System",
+      "FuelEfficiency",
+      "Generator"
+    ]
   },
   {
     "key": "power-generator__power-projector",
@@ -1653,7 +1741,12 @@
         "value": 2,
         "unit": ""
       }
-    }
+    },
+    "patchFamilies": [
+      "System",
+      "FuelEfficiency",
+      "Generator"
+    ]
   },
   {
     "key": "power-tools__large-solar-panel",
@@ -1672,7 +1765,11 @@
         "value": 1000,
         "unit": "MA"
       }
-    }
+    },
+    "patchFamilies": [
+      "System",
+      "Generator"
+    ]
   },
   {
     "key": "power-tools__medium-solar-panel",
@@ -1691,7 +1788,11 @@
         "value": 150,
         "unit": "MA"
       }
-    }
+    },
+    "patchFamilies": [
+      "System",
+      "Generator"
+    ]
   },
   {
     "key": "power-tools__small-solar-panel",
@@ -1762,7 +1863,12 @@
         "value": 500,
         "unit": ""
       }
-    }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Radar"
+    ]
   },
   {
     "key": "radar__simple-resource-detector",
@@ -1785,7 +1891,12 @@
         "value": 1,
         "unit": ""
       }
-    }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Radar"
+    ]
   },
   {
     "key": "radar__spectral-resource-detector",
@@ -1816,7 +1927,12 @@
         "value": 1000,
         "unit": ""
       }
-    }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Radar"
+    ]
   },
   {
     "key": "shield__barrier-shield",
@@ -1860,7 +1976,12 @@
         "unit": ""
       }
     },
-    "installOnceTag": "Shield"
+    "installOnceTag": "Shield",
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Shield"
+    ]
   },
   {
     "key": "shield__heavy-shield",
@@ -1904,7 +2025,12 @@
         "unit": ""
       }
     },
-    "installOnceTag": "Shield"
+    "installOnceTag": "Shield",
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Shield"
+    ]
   },
   {
     "key": "shield__hyper-reactive-shield",
@@ -1948,7 +2074,12 @@
         "unit": ""
       }
     },
-    "installOnceTag": "Shield"
+    "installOnceTag": "Shield",
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Shield"
+    ]
   },
   {
     "key": "shield__large-barrier-shield",
@@ -1992,7 +2123,12 @@
         "unit": ""
       }
     },
-    "installOnceTag": "Shield"
+    "installOnceTag": "Shield",
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Shield"
+    ]
   },
   {
     "key": "shield__large-heavy-shield",
@@ -2036,7 +2172,12 @@
         "unit": ""
       }
     },
-    "installOnceTag": "Shield"
+    "installOnceTag": "Shield",
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Shield"
+    ]
   },
   {
     "key": "shield__magnetokinetic-shield-generator",
@@ -2086,7 +2227,12 @@
         "unit": ""
       }
     },
-    "installOnceTag": "Shield"
+    "installOnceTag": "Shield",
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Shield"
+    ]
   },
   {
     "key": "shield__small-barrier-shield",
@@ -2130,7 +2276,12 @@
         "unit": ""
       }
     },
-    "installOnceTag": "Shield"
+    "installOnceTag": "Shield",
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Shield"
+    ]
   },
   {
     "key": "shield__small-reactive-shield",
@@ -2174,7 +2325,12 @@
         "unit": ""
       }
     },
-    "installOnceTag": "Shield"
+    "installOnceTag": "Shield",
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Shield"
+    ]
   },
   {
     "key": "ship-decorative__big-intake-vent",
@@ -2363,7 +2519,10 @@
           "unit": ""
         }
       }
-    }
+    },
+    "patchFamilies": [
+      "System"
+    ]
   },
   {
     "key": "weapon__gun-turret",
@@ -2410,7 +2569,12 @@
         "value": 1,
         "unit": ""
       }
-    }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Weapon"
+    ]
   },
   {
     "key": "weapon__single-tube-missile-launcher",
@@ -2459,7 +2623,10 @@
           "unit": ""
         }
       }
-    }
+    },
+    "patchFamilies": [
+      "System"
+    ]
   },
   {
     "key": "weapon__small-gun-turret",
@@ -2506,7 +2673,12 @@
         "value": 1,
         "unit": ""
       }
-    }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Weapon"
+    ]
   },
   {
     "key": "wing__catfin-spoiler",

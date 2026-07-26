@@ -51,6 +51,39 @@ export interface ShipPartDef {
    * docs/V2-ROADMAP.md for full provenance.
    */
   installOnceTag?: string
+  /**
+   * Which Patch families (see patches.ts) this part accepts, computed once
+   * from confirmed stat-key presence (e.g. "Battery" iff the part has a
+   * `powerStorage` stat) or, for FTL Engine patches whose effects have no
+   * corresponding tracked stat at all, by reusing `installOnceTag`. Only
+   * set on parts with a positive `patchSlots` stat. See docs/V2-ROADMAP.md.
+   */
+  patchFamilies?: string[]
+}
+
+/**
+ * One effect of a PatchDef (see patches.ts). `statKey` is a normalized stat
+ * key (matching ShipPartDef.stats' keys) the effect modifies — `percent`
+ * true means multiply the target part's existing value by `(1 + value/100)`,
+ * false means add `value` directly. `statKey` is null for effects with no
+ * corresponding tracked stat in this planner (e.g. FTL fuel/jump mechanics,
+ * which this planner doesn't model at all) — informational only, never
+ * applied to any total.
+ */
+export interface PatchEffect {
+  statKey: string | null
+  value: number
+  percent: boolean
+}
+
+export interface PatchDef {
+  key: string
+  /** Matches a craftingCalculator ITEMS key exactly, same convention as ShipPartDef.itemName. */
+  itemName: string
+  /** Groups the I/II/III tiers of the same patch family — see ShipPartDef.patchFamilies. */
+  family: string
+  tier: number
+  effects: PatchEffect[]
 }
 
 /** hullFrame key or ShipPartDef key -> quantity placed. One flat namespace across every category. */
@@ -60,6 +93,8 @@ export interface ShipBuild {
   id: string
   name: string
   parts: ShipParts
+  /** Part key -> assigned Patch keys, applied identically to every unit of that part key (this planner has no per-instance identity — see docs/V2-ROADMAP.md). Capped client-side at that part's own patchSlots value. Optional for builds persisted before this field existed. */
+  patches?: Record<string, string[]>
 }
 
 export interface ShipPlannerState {

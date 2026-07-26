@@ -1,6 +1,7 @@
 import hullFramesJson from './hullFrames.json'
 import shipPartsJson from './shipParts.json'
-import type { HullFrameDef, ShipPartDef } from '../types'
+import patchesJson from './patches.json'
+import type { HullFrameDef, ShipPartDef, PatchDef } from '../types'
 
 // Extracted from the user's SpaceCraft Google Sheet "Ship Frames" table, then
 // corrected and completed against an external reference tool (independently
@@ -26,3 +27,15 @@ export const SHIP_PARTS_BY_KEY: Record<string, ShipPartDef> = Object.fromEntries
 )
 
 export const SHIP_PART_CATEGORIES: string[] = Array.from(new Set(SHIP_PARTS.map((p) => p.category)))
+
+// Patch items attachable to equipped modules with PatchSlots — see PatchDef's
+// doc comment and docs/V2-ROADMAP.md for scope/provenance (a 12-patch
+// Mining/Laser family is deliberately excluded: no Mining Tool part category
+// is modeled in this planner at all yet).
+export const PATCHES = patchesJson as PatchDef[]
+
+export const PATCHES_BY_KEY: Record<string, PatchDef> = Object.fromEntries(PATCHES.map((p) => [p.key, p]))
+
+export function patchesForFamily(family: string): PatchDef[] {
+  return PATCHES.filter((p) => p.family === family).sort((a, b) => a.tier - b.tier)
+}

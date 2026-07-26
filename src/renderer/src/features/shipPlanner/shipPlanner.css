@@ -196,7 +196,7 @@
   border-top: none;
 }
 .ship-planner-view .plan-mats-table.added-parts-table .plan-row {
-  grid-template-columns: 2fr 90px 90px;
+  grid-template-columns: 2fr 90px 100px 90px;
 }
 .ship-planner-view .plan-header-row {
   background: var(--panel-alt);
@@ -224,6 +224,45 @@
 .ship-planner-view .plan-remove-btn:hover {
   color: var(--red-warn);
   border-color: var(--red-warn);
+}
+
+/* Per-part-key Patch assignment (see AddedPartsList.tsx's PatchPanel) — a
+   plain block sitting between two .plan-row siblings, not itself a
+   .plan-row, so it doesn't disturb the added-parts-table's 4-column grid. */
+.ship-planner-view .patch-panel {
+  padding: 8px 10px 10px;
+  border-top: 1px dashed var(--border);
+  background: var(--panel-alt);
+}
+.ship-planner-view .patch-panel-slots {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.ship-planner-view .patch-family-group {
+  margin-bottom: 4px;
+}
+.ship-planner-view .patch-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 12px;
+  cursor: pointer;
+}
+.ship-planner-view .patch-row--disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.ship-planner-view .patch-name {
+  flex: 0 0 220px;
+}
+.ship-planner-view .patch-effects {
+  color: var(--text-muted);
+  font-size: 11px;
 }
 
 /* Part catalog: one <details> section per Hull material / ship part category */

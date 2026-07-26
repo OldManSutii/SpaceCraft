@@ -30,7 +30,10 @@ export default function ShipTotalsPanel(): React.JSX.Element {
   // (materialsNeeded -> bestRecipeInputs -> bestOwnedRecipeIndex reads both
   // stores outside React's data flow), so they have to be explicit
   // dependencies here too.
-  const t = useMemo(() => computeShipTotals(activeBuild.parts), [activeBuild.parts, showUnobtainable, ownedRecipeKeys])
+  const t = useMemo(
+    () => computeShipTotals(activeBuild.parts, activeBuild.patches ?? {}),
+    [activeBuild.parts, activeBuild.patches, showUnobtainable, ownedRecipeKeys]
+  )
   const hasAddedParts = Object.values(activeBuild.parts).some((qty) => qty > 0)
   const materialRows = Object.entries(t.materialsNeeded)
 

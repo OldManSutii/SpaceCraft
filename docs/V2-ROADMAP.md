@@ -620,6 +620,54 @@ New `checkCockpitCount`/`checkInstallOnceCounts`/`checkPowerProduction`/`checkPo
 
 ---
 
+## Post-v2.0 refinements #5: Patches on equipped modules
+
+Implements backlog item #72 — attaching Patch items (a real, fully-modeled game
+mechanic) to equipped ship modules with `PatchSlots`. The CDB has 62 `Patch`-type
+items, each with a compatibility gate (`mustHaveAnyOf`) and one or more numeric
+`effects`; 47 of them already have real crafting recipes in
+`craftingCalculator/data/items.json`, so cost-tracking reuses `itemInfo.ts`'s
+existing helpers rather than inventing a new pricing model.
+
+- **Scope: 50 of the 62 patches, across 9 families.** System, Heat Absorber,
+  Power Efficiency, Fuel Efficiency, Battery (Overload), Weapon (Precision/Wild
+  Shot/Sure Shot), Generator (Power), Radar (Range), Shield (Tough/Fast/Heavy),
+  and FTL Engine (Edge Explorer/Mag-Plasma/Light Dodging/Charted Skies). The
+  remaining 12 — a "Laser"/Mining family — are deliberately excluded: this
+  planner has no "Mining Tool" ship-part category modeled at all, a real,
+  separate data gap worth its own future backlog item rather than bundling a
+  half-supported mechanic into this one.
+- **The CDB's raw attribute names don't mechanically match this planner's own
+  normalized stat keys.** Hand-verified by cross-referencing raw CDB item
+  attributes against `shipParts.json` for `"Cart Pusher" Thruster`, `Gun
+  Turret`, `Simple Resource Detector`/`Mimetic Detector`, and `Boiler
+  Heater`/`Electric Heater`: the original data-collection pass renamed several
+  (`EngineConsumption` → `powerConsumption`, `RadarRange` → `maxRange`, `Damage`
+  → `structuralDamage`, ...). A hand-built mapping table in the data-prep script
+  covers every confirmed pairing; anything without a confirmed match (FTL fuel/
+  jump attributes like `FTOilConsumptionFactor`, `ExplorationLevelReduction`,
+  `FTLDamageAbsorption` — this planner doesn't model FTL fuel/jump range at all)
+  gets `statKey: null` and renders as informational-only text, never applied to
+  any total.
+- **Compatibility is baked as static data, not computed at runtime.** New
+  `ShipPartDef.patchFamilies?: string[]`, computed once via a data-prep pass
+  (same convention as the previous round's `installOnceTag`) from confirmed
+  stat-key presence — e.g. a part qualifies for "Battery" iff it has a
+  `powerStorage` stat, "Shield" iff it has any of `shieldMaxCharge`/
+  `damageNegation`/`regenSpeed`. FTL Engine patches reuse the existing
+  `installOnceTag === 'FTL Engine'` marker instead, since none of their effects
+  have a corresponding tracked stat to gate on. Baked onto all 41 items that
+  already carry a `patchSlots` stat.
+- **Applying every patch effect, letting stat-key presence be the filter, reproduces the CDB's own multi-skill redundancy for free.** A single patch (e.g. "Module Patch: Power Efficiency") lists 4 separate CDB effect entries targeting `PowerUsage`/`BoostConsumption`/`EngineConsumption`/`RegenPowerConsumption` — different raw attributes for different equipped-module skill contexts. Rather than encode the game's own skill graph, `applyPatches()` (`shipLogic.ts`) just tries every effect against the part's actual stat bag and applies whichever keys are present — an Engine genuinely has both `powerConsumption` *and* `boostPowerConsumption`, so both correctly shrink together from one patch.
+- **Patches apply per part key, not per physical instance** — consistent with `ShipParts`' existing "part key → quantity" granularity (this planner has no per-instance identity at all). New `ShipBuild.patches?: Record<string, string[]>` and `setPartPatches()` store action; a part key's assigned patches apply identically to every unit of that key, capped client-side at the part's own `patchSlots` value. No same-family/tier exclusivity rule is enforced — confirmed no CDB `mustNotHave` exists between patch tiers, so none is invented.
+- **Patch cost flows into the existing Build Cost pipeline unchanged.** Since a patch is a physical consumable used once per patched unit, `computeShipTotals()` adds `bestRecipeInputs(patch.itemName) * qty` into `materialsNeeded` and `itemValue`/`itemCraftWeight * qty` into the running totals for every assigned patch — identical in shape to how a part's own recipe inputs are already summed. The 9 Weapon patches currently have no recipe data (`itemExists()` returns false) and are filtered out of the picker by `patchLogic.ts`'s `compatiblePatchesForKey()`, reusing the exact "hide, don't flag" policy `PartCatalog.tsx` already applies to parts — no new policy needed.
+
+New `data/patches.json`/`patches.ts` (`PATCHES`, `PATCHES_BY_KEY`, `patchesForFamily()`), `patchLogic.ts` (`patchSlotsForKey`, `compatiblePatchesForKey`), and a `PatchPanel` in `AddedPartsList.tsx` — a per-row "Patches" toggle revealing every compatible patch (grouped by family, tier order) as checkboxes, disabled past the slot cap, with each patch's effect described via the existing `statLabel()` convention.
+
+**Verified**: `npm run typecheck`/`npm run test` pass (215/215, up from 202 — 13 new tests across `patchLogic.test.ts` and a new `shipLogic.test.ts` "patch effects" block). Live-verified under `xvfb-run` + a transient Playwright Electron driver against the built app: added 2× BESS Module (Power Storage 80,000 MAs), opened its Patches panel, checked "Battery Patch: Overload I" (+25% Power Storage) — the slot counter updated from "0/3" to "1/3", Power Storage recomputed to exactly 100,000 MAs (80,000 × 1.25, confirming the percent effect applied correctly and flowed through to the ship totals), and "Magnetic Coil" (the patch's own recipe input) appeared in the Build Cost materials table.
+
+---
+
 ## Task Breakdown & Sequencing
 
 Two decisions confirmed since the initial roadmap, both affecting task order:

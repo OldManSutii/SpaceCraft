@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { HullFrameDef, ShipPartDef } from '../types'
+import type { HullFrameDef, PatchDef, ShipPartDef } from '../types'
 import type { ItemsMap, RawInfoMap } from '../../craftingCalculator/types'
 
 // Small synthetic catalog, decoupled from the real data files, so expected
@@ -57,6 +57,27 @@ const SHIP_PARTS: ShipPartDef[] = [
 ]
 const SHIP_PARTS_BY_KEY = Object.fromEntries(SHIP_PARTS.map((p) => [p.key, p]))
 
+const PATCHES: PatchDef[] = [
+  {
+    key: 'system__module-patch-system-i',
+    itemName: 'Module Patch: System I',
+    family: 'System',
+    tier: 1,
+    effects: [{ statKey: 'systemRequirements', value: -10, percent: true }]
+  },
+  {
+    key: 'generator__generator-patch-power-i',
+    itemName: 'Generator Patch: Power I',
+    family: 'Generator',
+    tier: 1,
+    effects: [
+      { statKey: 'powerGeneration', value: 5, percent: false },
+      { statKey: null, value: 5, percent: true } // e.g. an FTL-style effect with no tracked stat
+    ]
+  }
+]
+const PATCHES_BY_KEY = Object.fromEntries(PATCHES.map((p) => [p.key, p]))
+
 const ITEMS: ItemsMap = {
   'Steel 4x3x1': {
     category: 'Ship Parts · Hull_Steel',
@@ -78,12 +99,20 @@ const ITEMS: ItemsMap = {
     value: 500,
     weight: 10,
     recipes: [{ inputs: { Microchip: 2 }, output: 1, byproducts: {}, machine: 'Assembler', machineTime: '1m', handTime: null, power: null }]
+  },
+  'Generator Patch: Power I': {
+    category: 'Consumables · Patch',
+    gameTier: null,
+    value: 25,
+    weight: 1,
+    recipes: [{ inputs: { 'Magnetic Coil': 2 }, output: 1, byproducts: {}, machine: 'Assembler', machineTime: '1m', handTime: null, power: null }]
   }
   // 'Alloy X 4x3x1' and 'Small Cartridge' deliberately absent -> no cost data
+  // 'Module Patch: System I' deliberately absent -> exercises a patch with no cost data too
 }
 const RAW_INFO: RawInfoMap = {}
 
-vi.mock('../data', () => ({ HULL_FRAMES, HULL_FRAMES_BY_KEY, SHIP_PARTS, SHIP_PARTS_BY_KEY }))
+vi.mock('../data', () => ({ HULL_FRAMES, HULL_FRAMES_BY_KEY, SHIP_PARTS, SHIP_PARTS_BY_KEY, PATCHES, PATCHES_BY_KEY }))
 vi.mock('../../craftingCalculator/data', () => ({ ITEMS, RAW_INFO }))
 
 const { computeShipTotals } = await import('../shipLogic')
@@ -154,6 +183,44 @@ describe('computeShipTotals', () => {
     expect(totals.totalPieceCount).toBe(0)
     expect(totals.systemEfficiency).toBe(1)
     expect(totals.materialsNeeded).toEqual({})
+  })
+})
+
+describe('patch effects', () => {
+  it('applies a percent effect to the matching stat key, scaled by quantity', () => {
+    const totals = computeShipTotals(
+      { 'engine__cart-pusher': 2 },
+      { 'engine__cart-pusher': ['system__module-patch-system-i'] }
+    )
+    // base systemRequirements 300, -10% -> 270, times qty 2
+    expect(totals.raw.systemRequirements).toBe(540)
+  })
+
+  it('applies a flat effect and silently skips an effect whose statKey is absent or null', () => {
+    const totals = computeShipTotals(
+      { 'power-generator__fusion-generator': 1 },
+      { 'power-generator__fusion-generator': ['generator__generator-patch-power-i'] }
+    )
+    // base powerGeneration 15, flat +5 -> 20; the null-statKey effect is a no-op
+    expect(totals.raw.powerGeneration).toBe(20)
+  })
+
+  it('adds patch material cost/value/weight scaled by the host part quantity, on top of the part\'s own cost', () => {
+    const withoutPatch = computeShipTotals({ 'power-generator__fusion-generator': 2 })
+    const withPatch = computeShipTotals(
+      { 'power-generator__fusion-generator': 2 },
+      { 'power-generator__fusion-generator': ['generator__generator-patch-power-i'] }
+    )
+    expect(withPatch.totalCraftValue).toBe(withoutPatch.totalCraftValue + 25 * 2)
+    expect(withPatch.totalCraftWeight).toBe(withoutPatch.totalCraftWeight + 1 * 2)
+    expect(withPatch.materialsNeeded['Magnetic Coil']).toBe(4)
+    // the patch itself isn't a placed ship piece
+    expect(withPatch.totalPieceCount).toBe(withoutPatch.totalPieceCount)
+  })
+
+  it('ignores a stale patch key not present in the catalog', () => {
+    const totals = computeShipTotals({ 'engine__cart-pusher': 1 }, { 'engine__cart-pusher': ['nonexistent-patch'] })
+    expect(totals.raw.systemRequirements).toBe(300)
   })
 })
 

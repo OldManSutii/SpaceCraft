@@ -4,7 +4,7 @@ import { createElectronStorage } from '../../store/persist'
 import type { ShipBuild, ShipPlannerState } from './types'
 
 function blankBuild(name: string): ShipBuild {
-  return { id: makeBuildId(), name, parts: {} }
+  return { id: makeBuildId(), name, parts: {}, patches: {} }
 }
 
 function makeBuildId(): string {
@@ -16,10 +16,10 @@ function freshState(): ShipPlannerState {
   return { activeBuildId: build.id, builds: { [build.id]: build } }
 }
 
-/** Phase 1 persisted builds under `pieces` (Hull-only); Phase 2 renamed that to `parts` (any category). Old data still loads, just under the new field name. */
+/** Phase 1 persisted builds under `pieces` (Hull-only); Phase 2 renamed that to `parts` (any category). Old data still loads, just under the new field name. Phase 3 added `patches` — defaults to `{}` for builds persisted before it existed. */
 function migrateBuild(build: ShipBuild & { pieces?: Record<string, number> }): ShipBuild {
-  if (build.parts) return build
-  return { id: build.id, name: build.name, parts: build.pieces ?? {} }
+  if (build.parts) return { ...build, patches: build.patches ?? {} }
+  return { id: build.id, name: build.name, parts: build.pieces ?? {}, patches: {} }
 }
 
 interface ShipPlannerStore extends ShipPlannerState {
@@ -28,6 +28,7 @@ interface ShipPlannerStore extends ShipPlannerState {
   activeBuild: () => ShipBuild
 
   setPartQty: (partKey: string, qty: number) => void
+  setPartPatches: (partKey: string, patchKeys: string[]) => void
   clearBuild: () => void
 
   createBuild: (name: string) => void
@@ -52,16 +53,33 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
           const build = st.builds[st.activeBuildId]
           if (!build) return st
           const parts = { ...build.parts }
-          if (qty > 0) parts[partKey] = qty
-          else delete parts[partKey]
-          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts } } }
+          if (qty > 0) {
+            parts[partKey] = qty
+            return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts } } }
+          }
+          delete parts[partKey]
+          // Removing the part entirely also drops any patches assigned to it — a
+          // patch with no host part left to attach to is meaningless.
+          const patches = { ...(build.patches ?? {}) }
+          delete patches[partKey]
+          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts, patches } } }
+        }),
+
+      setPartPatches: (partKey, patchKeys) =>
+        set((st) => {
+          const build = st.builds[st.activeBuildId]
+          if (!build) return st
+          const patches = { ...(build.patches ?? {}) }
+          if (patchKeys.length > 0) patches[partKey] = patchKeys
+          else delete patches[partKey]
+          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, patches } } }
         }),
 
       clearBuild: () =>
         set((st) => {
           const build = st.builds[st.activeBuildId]
           if (!build) return st
-          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts: {} } } }
+          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts: {}, patches: {} } } }
         }),
 
       createBuild: (name) => {

@@ -14,7 +14,7 @@ export function useSendToCraftingPlan(): () => void {
 
   return () => {
     const build = activeBuild()
-    const totals = computeShipTotals(build.parts)
+    const totals = computeShipTotals(build.parts, build.patches ?? {})
     if (Object.keys(totals.materialsNeeded).length === 0) {
       alertDialog("Add some parts first — there's nothing to send yet.")
       return

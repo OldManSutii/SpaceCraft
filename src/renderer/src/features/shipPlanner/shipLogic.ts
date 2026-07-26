@@ -1,4 +1,4 @@
-import { HULL_FRAMES_BY_KEY, SHIP_PARTS_BY_KEY } from './data'
+import { HULL_FRAMES_BY_KEY, SHIP_PARTS_BY_KEY, PATCHES_BY_KEY } from './data'
 import { itemValue, itemCraftWeight, itemExists, bestRecipeInputs } from '../../data/itemInfo'
 import {
   systemEfficiency,
@@ -65,6 +65,31 @@ function resolvePart(key: string): ResolvedPart | null {
   return null
 }
 
+/**
+ * Applies every assigned patch's effects to a part's own stat bag, in place —
+ * percent effects multiply the existing value by `(1 + value/100)`, flat
+ * effects add `value` directly. An effect whose `statKey` isn't present on
+ * this part's bag (or is null — no corresponding tracked stat, e.g. FTL
+ * fuel/jump mechanics) is silently skipped: this is what makes a single
+ * patch's multiple CDB "hidden" effect variants (e.g. Power Efficiency
+ * targeting PowerUsage/BoostConsumption/EngineConsumption/
+ * RegenPowerConsumption at once) resolve correctly per part without needing
+ * to encode the game's own skill-context graph — whichever keys the part
+ * actually has are the ones that apply. See docs/V2-ROADMAP.md.
+ */
+function applyPatches(statsBag: Record<string, number>, patchKeys: string[]): void {
+  for (const patchKey of patchKeys) {
+    const patch = PATCHES_BY_KEY[patchKey]
+    if (!patch) continue // stale key (catalog changed since this build was saved)
+    for (const effect of patch.effects) {
+      if (effect.statKey === null) continue
+      const current = statsBag[effect.statKey]
+      if (current === undefined) continue
+      statsBag[effect.statKey] = effect.percent ? current * (1 + effect.value / 100) : current + effect.value
+    }
+  }
+}
+
 export interface ShipTotals {
   /** Every numeric stat, linearly summed across every selected part — the game's own "blanket rule" with no exceptions. Normalized keys, see docs/V2-ROADMAP.md. */
   raw: Record<string, number>
@@ -112,7 +137,7 @@ export interface ShipTotals {
   validityIssues: ShipValidityIssue[]
 }
 
-export function computeShipTotals(parts: ShipParts): ShipTotals {
+export function computeShipTotals(parts: ShipParts, patches: Record<string, string[]> = {}): ShipTotals {
   const raw: Record<string, number> = {}
   let totalPieceCount = 0
   let noStatsPieceCount = 0
@@ -138,6 +163,25 @@ export function computeShipTotals(parts: ShipParts): ShipTotals {
     if (!itemExists(resolved.itemName)) noCostDataPieceCount += qty
     if (resolved.category === 'Cockpit') cockpitCount += qty
     if (resolved.installOnceTag) installOnceCounts[resolved.installOnceTag] = (installOnceCounts[resolved.installOnceTag] ?? 0) + qty
+
+    const patchKeys = patches[key]
+    if (patchKeys && patchKeys.length > 0) {
+      applyPatches(resolved.statsBag, patchKeys)
+      // A patch is a physical consumable applied to every unit of this part
+      // key (this planner has no per-instance identity — see
+      // ShipBuild.patches), so one is needed per unit, same as the part's
+      // own recipe inputs below.
+      for (const patchKey of patchKeys) {
+        const patch = PATCHES_BY_KEY[patchKey]
+        if (!patch) continue
+        totalCraftValue += itemValue(patch.itemName) * qty
+        totalCraftWeight += itemCraftWeight(patch.itemName) * qty
+        const patchInputs = bestRecipeInputs(patch.itemName)
+        for (const [material, inputQty] of Object.entries(patchInputs)) {
+          materialsNeeded[material] = (materialsNeeded[material] ?? 0) + inputQty * qty
+        }
+      }
+    }
 
     if (!resolved.hasStats) {
       noStatsPieceCount += qty
