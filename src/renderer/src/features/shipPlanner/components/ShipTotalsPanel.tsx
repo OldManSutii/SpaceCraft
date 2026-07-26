@@ -42,6 +42,7 @@ export default function ShipTotalsPanel(): React.JSX.Element {
     : isIntegrityWarning(t.integrityPercent)
       ? 'warning'
       : undefined
+  const decorationStatus: StatStatus = t.decorationPointsUsed > t.decorationCapacity ? 'critical' : undefined
 
   if (t.totalPieceCount === 0) {
     return <div className="plan-empty">No parts added yet — set a quantity on any part below to start budgeting a build.</div>
@@ -59,9 +60,20 @@ export default function ShipTotalsPanel(): React.JSX.Element {
         <Stat label="Hull" value={`${fmt(t.effectiveHull)} / ${fmt(t.hullRaw)}`} />
         <Stat label="Frame" value={fmt(t.raw.frame ?? 0)} />
         <Stat label="Weight" value={`${fmt(t.raw.weight ?? 0)} t`} />
+        <Stat label="Decoration" value={`${fmt(t.decorationPointsUsed)} / ${fmt(t.decorationCapacity)} DP`} status={decorationStatus} />
       </div>
       {t.isUnderpowered && (
         <div className="hull-pending-note">Engine Force is below ship Weight — per the game's own part description, this ship won't be able to move.</div>
+      )}
+      {t.validityIssues.length > 0 && (
+        <div className="hull-invalid-note">
+          <div className="hull-invalid-note-title">This build can't be saved as a ship in-game:</div>
+          <ul>
+            {t.validityIssues.map((issue) => (
+              <li key={issue.id}>{issue.message}</li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <div className="plan-section-label">Heat</div>

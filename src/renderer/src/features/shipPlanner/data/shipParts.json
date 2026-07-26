@@ -931,7 +931,8 @@
         "value": 3,
         "unit": ""
       }
-    }
+    },
+    "installOnceTag": "FTL Engine"
   },
   {
     "key": "ftl-module__advanced-ftl-engine-support",
@@ -962,7 +963,8 @@
         "value": 3,
         "unit": ""
       }
-    }
+    },
+    "installOnceTag": "FTL Engine"
   },
   {
     "key": "ftl-module__big-mag-plasma-tank",
@@ -1028,7 +1030,8 @@
         "value": 1,
         "unit": ""
       }
-    }
+    },
+    "installOnceTag": "FTL Engine"
   },
   {
     "key": "ftl-module__ftl-engine-heavy",
@@ -1063,7 +1066,8 @@
         "value": 5000,
         "unit": "t"
       }
-    }
+    },
+    "installOnceTag": "FTL Engine"
   },
   {
     "key": "ftl-module__ftl-engine-light",
@@ -1098,7 +1102,8 @@
         "value": 500,
         "unit": "t"
       }
-    }
+    },
+    "installOnceTag": "FTL Engine"
   },
   {
     "key": "ftl-module__ftl-engine-mid-weight",
@@ -1133,7 +1138,8 @@
         "value": 1500,
         "unit": "t"
       }
-    }
+    },
+    "installOnceTag": "FTL Engine"
   },
   {
     "key": "ftl-module__mag-plasma-tank",
@@ -1853,7 +1859,8 @@
         "value": 2,
         "unit": ""
       }
-    }
+    },
+    "installOnceTag": "Shield"
   },
   {
     "key": "shield__heavy-shield",
@@ -1896,7 +1903,8 @@
         "value": 2,
         "unit": ""
       }
-    }
+    },
+    "installOnceTag": "Shield"
   },
   {
     "key": "shield__hyper-reactive-shield",
@@ -1939,7 +1947,8 @@
         "value": 3,
         "unit": ""
       }
-    }
+    },
+    "installOnceTag": "Shield"
   },
   {
     "key": "shield__large-barrier-shield",
@@ -1982,7 +1991,8 @@
         "value": 3,
         "unit": ""
       }
-    }
+    },
+    "installOnceTag": "Shield"
   },
   {
     "key": "shield__large-heavy-shield",
@@ -2025,7 +2035,8 @@
         "value": 3,
         "unit": ""
       }
-    }
+    },
+    "installOnceTag": "Shield"
   },
   {
     "key": "shield__magnetokinetic-shield-generator",
@@ -2074,7 +2085,8 @@
         "value": 2,
         "unit": ""
       }
-    }
+    },
+    "installOnceTag": "Shield"
   },
   {
     "key": "shield__small-barrier-shield",
@@ -2117,7 +2129,8 @@
         "value": 1,
         "unit": ""
       }
-    }
+    },
+    "installOnceTag": "Shield"
   },
   {
     "key": "shield__small-reactive-shield",
@@ -2160,7 +2173,8 @@
         "value": 1,
         "unit": ""
       }
-    }
+    },
+    "installOnceTag": "Shield"
   },
   {
     "key": "ship-decorative__big-intake-vent",
@@ -2171,7 +2185,7 @@
         "value": 0,
         "unit": "t"
       },
-      "decorationCapacity": {
+      "decorationPointsCost": {
         "value": 10,
         "unit": "DP"
       }
@@ -2186,7 +2200,7 @@
         "value": 0,
         "unit": "t"
       },
-      "decorationCapacity": {
+      "decorationPointsCost": {
         "value": 2,
         "unit": "DP"
       }
@@ -2201,7 +2215,7 @@
         "value": 0,
         "unit": "t"
       },
-      "decorationCapacity": {
+      "decorationPointsCost": {
         "value": 1,
         "unit": "DP"
       }

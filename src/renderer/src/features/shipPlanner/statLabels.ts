@@ -10,6 +10,7 @@ export const STAT_LABELS: Record<string, string> = {
   partsHeatInterface: 'Parts Heat Interface',
   materialHeatConductivity: 'Material Heat Conductivity',
   decorationCapacity: 'Decoration Capacity',
+  decorationPointsCost: 'Deco Points',
   powerUsage: 'Power Usage',
   heatGeneration: 'Heat Generation',
   force: 'Force',

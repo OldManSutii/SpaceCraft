@@ -13,6 +13,7 @@ import {
   maneuverability,
   isUnderpowered
 } from './shipFormulas'
+import { checkCockpitCount, checkInstallOnceCounts, checkPowerProduction, checkPowerStorage, checkDecorationCap, type ShipValidityIssue } from './shipValidity'
 import type { ShipParts } from './types'
 
 interface ResolvedPart {
@@ -21,6 +22,8 @@ interface ResolvedPart {
   /** Normalized stat bag (see docs/V2-ROADMAP.md for the label->key mapping), or empty when the part genuinely carries no stats in the source data. Dual-mode weapons resolve to their "attack" mode — see the module doc comment below. */
   statsBag: Record<string, number>
   hasStats: boolean
+  /** See ShipPartDef.installOnceTag — undefined for hull frames and every part not subject to the game's "InstallOnce" rule. */
+  installOnceTag?: string
 }
 
 /**
@@ -56,7 +59,7 @@ function resolvePart(key: string): ResolvedPart | null {
     for (const [k, sv] of Object.entries(part.stats)) bag[k] = sv.value
     const modeStats = part.modes?.[DEFAULT_WEAPON_MODE]
     if (modeStats) for (const [k, sv] of Object.entries(modeStats)) bag[k] = sv.value
-    return { itemName: part.itemName, category: part.category, statsBag: bag, hasStats: Object.keys(bag).length > 0 }
+    return { itemName: part.itemName, category: part.category, statsBag: bag, hasStats: Object.keys(bag).length > 0, installOnceTag: part.installOnceTag }
   }
 
   return null
@@ -102,6 +105,11 @@ export interface ShipTotals {
   maxBoostSpeed: number
   maneuverability: number
   isUnderpowered: boolean
+
+  decorationCapacity: number
+  decorationPointsUsed: number
+  /** Real, hard-blocking rules confirmed against the game's own ship-editor validation catalog — see shipValidity.ts. Empty when the build is fully valid. */
+  validityIssues: ShipValidityIssue[]
 }
 
 export function computeShipTotals(parts: ShipParts): ShipTotals {
@@ -116,6 +124,8 @@ export function computeShipTotals(parts: ShipParts): ShipTotals {
   const boostThrustValues: number[] = []
   let powerGenerationSolar = 0
   let powerGenerationGenerators = 0
+  let cockpitCount = 0
+  const installOnceCounts: Record<string, number> = {}
 
   for (const [key, qty] of Object.entries(parts)) {
     if (qty <= 0) continue
@@ -126,6 +136,8 @@ export function computeShipTotals(parts: ShipParts): ShipTotals {
     totalCraftValue += itemValue(resolved.itemName) * qty
     totalCraftWeight += itemCraftWeight(resolved.itemName) * qty
     if (!itemExists(resolved.itemName)) noCostDataPieceCount += qty
+    if (resolved.category === 'Cockpit') cockpitCount += qty
+    if (resolved.installOnceTag) installOnceCounts[resolved.installOnceTag] = (installOnceCounts[resolved.installOnceTag] ?? 0) + qty
 
     if (!resolved.hasStats) {
       noStatsPieceCount += qty
@@ -164,6 +176,18 @@ export function computeShipTotals(parts: ShipParts): ShipTotals {
   const boostThrustTotal = attenuatedBoostThrust(boostThrustValues)
   const speed = maxSpeed(thrustTotal, engineForce, weight, efficiency)
 
+  const decorationCapacity = raw.decorationCapacity ?? 0
+  const decorationPointsUsed = raw.decorationPointsCost ?? 0
+  const totalPowerGeneration = powerGenerationSolar + powerGenerationGenerators
+  const powerStorage = raw.powerStorage ?? 0
+  const validityIssues: ShipValidityIssue[] = [
+    checkCockpitCount(cockpitCount),
+    ...checkInstallOnceCounts(installOnceCounts),
+    checkPowerProduction(totalPowerGeneration),
+    checkPowerStorage(powerStorage),
+    checkDecorationCap(decorationPointsUsed, decorationCapacity)
+  ].filter((issue): issue is ShipValidityIssue => issue !== null)
+
   return {
     raw,
     totalPieceCount,
@@ -190,7 +214,7 @@ export function computeShipTotals(parts: ShipParts): ShipTotals {
     powerGenerationSolar,
     powerGenerationGenerators,
     powerUsage: raw.powerUsage ?? 0,
-    powerStorage: raw.powerStorage ?? 0,
+    powerStorage,
 
     engineForce,
     attenuatedThrust: thrustTotal,
@@ -198,6 +222,10 @@ export function computeShipTotals(parts: ShipParts): ShipTotals {
     maxSpeed: speed,
     maxBoostSpeed: maxBoostSpeed(speed, boostThrustTotal, weight),
     maneuverability: maneuverability(raw.steeringStrength ?? 0, weight),
-    isUnderpowered: isUnderpowered(weight, engineForce)
+    isUnderpowered: isUnderpowered(weight, engineForce),
+
+    decorationCapacity,
+    decorationPointsUsed,
+    validityIssues
   }
 }

@@ -39,6 +39,18 @@ export interface ShipPartDef {
   modes?: Record<string, Record<string, StatValue>>
   /** True for content the game's own data tags unlockType 3 (Cannot_Unlock) -- currently a handful of ship modules whose only recipe is an unimplemented placeholder (one routed through a machine literally called "Uncraftable" in the source data). Hidden from the part catalog unless the "Show unobtainable items" settings toggle is on. */
   hidden?: boolean
+  /**
+   * Set only for items whose CDB `itemTag` carries the `InstallOnce` flag
+   * (bit 0 of the tag's `flags` field — confirmed via the tag sheet's own
+   * column schema, `"10:InstallOnce"`), the game's own "a ship can't have
+   * more than one of these" rule. Confirmed set on exactly two tags: "FTL
+   * Engine" (the 6 real engine items, not the Mag-Plasma Tanks/Cosmic
+   * Navigator that share the "FTL Module" category but not the tag) and
+   * "Shield" (all 8 real shield items, not the unimplemented Magnetokinetic
+   * Shield Generator, which carries no tag in the source data at all). See
+   * docs/V2-ROADMAP.md for full provenance.
+   */
+  installOnceTag?: string
 }
 
 /** hullFrame key or ShipPartDef key -> quantity placed. One flat namespace across every category. */
