@@ -16,8 +16,10 @@ const POLL_OPTIONS: { label: string; value: number | null }[] = [
 /**
  * The overlay's own renderer tree, loaded via ?overlay=1 (see main.tsx) into the second
  * BrowserWindow src/main/overlay.ts creates — a separate window, not a tab in the normal
- * 4-tool app. Click-through by default (set in src/main/overlay.ts); the checkbox below
- * flips that off so the buttons/select here are actually clickable.
+ * 4-tool app. Interactive (not click-through) by default — a window created click-through
+ * has no way to receive the click needed to turn it back off, so click-through is an
+ * explicit opt-in via the checkbox below, with Ctrl+Shift+O as a global escape hatch back
+ * out of it regardless of focus (see src/main/overlay.ts for why that has to be global).
  */
 export default function OverlayWindow(): React.JSX.Element {
   const captureSource = useOverlayStore((s) => s.captureSource)
@@ -28,7 +30,9 @@ export default function OverlayWindow(): React.JSX.Element {
   const setLastSnapshot = useOverlayStore((s) => s.setLastSnapshot)
 
   const [sources, setSources] = useState<CaptureSource[]>([])
-  const [clickThrough, setClickThrough] = useState(true)
+  // Main process is the source of truth (it can change independent of this component, via
+  // the global shortcut) — this mirrors it rather than owning it.
+  const [clickThrough, setClickThroughState] = useState(false)
   const [capturing, setCapturing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Avoids two overlapping captures (a manual click landing mid-poll-tick) racing each other's
@@ -37,6 +41,8 @@ export default function OverlayWindow(): React.JSX.Element {
 
   useEffect(() => {
     void refreshSources()
+    void window.overlay.isClickThrough().then(setClickThroughState)
+    return window.overlay.onClickThroughChanged(setClickThroughState)
   }, [])
 
   async function refreshSources(): Promise<void> {
@@ -70,9 +76,10 @@ export default function OverlayWindow(): React.JSX.Element {
   }, [pollIntervalMs, captureSource])
 
   function toggleClickThrough(): void {
-    const next = !clickThrough
-    setClickThrough(next)
-    void window.overlay.setClickThrough(next)
+    // Don't set local state here — main broadcasts the change back via
+    // onClickThroughChanged (see the mount effect above), which is the single path that
+    // updates this checkbox whether it was this click or the global shortcut that changed it.
+    void window.overlay.setClickThrough(!clickThrough)
   }
 
   return (
@@ -125,9 +132,10 @@ export default function OverlayWindow(): React.JSX.Element {
           </select>
         </label>
 
-        <label className="overlay-row">
+        <label className="overlay-row" title="Also toggled by Ctrl+Shift+O, from anywhere — useful once click-through is on and this checkbox can't be clicked anymore.">
           <span>Click-through</span>
           <input type="checkbox" checked={clickThrough} onChange={toggleClickThrough} />
+          <span className="overlay-hint">(Ctrl+Shift+O)</span>
         </label>
 
         <button type="button" className="overlay-btn overlay-btn--primary" disabled={!captureSource || capturing} onClick={() => void runCapture()}>

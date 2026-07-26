@@ -14,7 +14,7 @@ import {
 } from '../shipFormulas'
 
 // Golden regression tests: the two live test builds documented in
-// docs/V2-ROADMAP.md Item 1 (spacecraft.tools ship planner, hand-verified
+// docs/V2-ROADMAP.md Item 1 (an external reference ship planner, hand-verified
 // independently by working the formulas from the raw stats before trusting
 // them). If these ever fail, either a formula regressed or a constant was
 // mistyped — don't "fix" the test to match, re-derive by hand first.

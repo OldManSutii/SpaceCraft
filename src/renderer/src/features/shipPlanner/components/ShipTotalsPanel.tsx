@@ -5,6 +5,7 @@ import { useSendToCraftingPlan } from '../handoff'
 import { useSettingsStore } from '../../../store/settings'
 import { useBlueprintOwnershipStore } from '../../craftingCalculator/blueprintStore'
 import { fmt } from '../../craftingCalculator/format'
+import AddedPartsList from './AddedPartsList'
 
 function Stat({ label, value }: { label: string; value: string }): React.JSX.Element {
   return (
@@ -83,6 +84,8 @@ export default function ShipTotalsPanel(): React.JSX.Element {
           {t.noCostDataPieceCount > 0 && <>{t.noCostDataPieceCount} placed piece(s) have no crafting-cost data yet.</>}
         </div>
       )}
+
+      <AddedPartsList parts={activeBuild.parts} />
 
       <div className="plan-section-label">Build cost</div>
       <div className="hull-cost-row">

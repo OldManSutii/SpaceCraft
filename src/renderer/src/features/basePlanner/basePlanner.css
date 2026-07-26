@@ -71,11 +71,27 @@
 .base-planner-view .layout-active-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12px;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px 10px;
   color: var(--text-muted);
   cursor: pointer;
   white-space: nowrap;
+}
+.base-planner-view .layout-active-toggle:hover {
+  color: var(--text);
+  border-color: var(--amber);
+}
+.base-planner-view .layout-active-toggle.active {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+.base-planner-view .layout-active-toggle input[type='checkbox'] {
+  margin: 0;
 }
 
 .base-planner-view .grid-controls {

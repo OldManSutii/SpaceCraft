@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, globalShortcut } from 'electron'
 import { join } from 'node:path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { readStore, writeStore, type StoreName } from './store'
@@ -84,4 +84,11 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit()
   }
+})
+
+// Belt-and-suspenders: src/main/overlay.ts already unregisters its click-through-toggle
+// global shortcut when the overlay window closes, but a global OS-level key hook is worth
+// explicitly releasing on process exit too rather than trusting it's always reached that path.
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll()
 })

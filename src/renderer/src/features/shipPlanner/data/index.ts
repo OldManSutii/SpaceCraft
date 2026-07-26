@@ -3,7 +3,7 @@ import shipPartsJson from './shipParts.json'
 import type { HullFrameDef, ShipPartDef } from '../types'
 
 // Extracted from the user's SpaceCraft Google Sheet "Ship Frames" table, then
-// corrected and completed against spacecraft.tools (a fan tool independently
+// corrected and completed against an external reference tool (independently
 // confirmed to be generated from / kept in tight sync with the game's own
 // data), and cross-verified against a direct CastleDB export of the game's
 // actual data files. See docs/V2-ROADMAP.md Item 1 for full provenance and

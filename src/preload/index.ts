@@ -49,8 +49,17 @@ const overlayApi = {
   getSources: (): Promise<CaptureSource[]> => ipcRenderer.invoke('overlay:getSources'),
   isVisible: (): Promise<boolean> => ipcRenderer.invoke('overlay:isVisible'),
   setVisible: (visible: boolean): Promise<void> => ipcRenderer.invoke('overlay:setVisible', visible),
+  isClickThrough: (): Promise<boolean> => ipcRenderer.invoke('overlay:isClickThrough'),
   setClickThrough: (clickThrough: boolean): Promise<void> =>
-    ipcRenderer.invoke('overlay:setClickThrough', clickThrough)
+    ipcRenderer.invoke('overlay:setClickThrough', clickThrough),
+  /** Fires whenever click-through changes for any reason — the checkbox, or the global
+   *  Ctrl+Shift+O shortcut (which can fire while this window isn't focused, so the renderer
+   *  can't assume it's the only source of truth). Returns an unsubscribe function. */
+  onClickThroughChanged: (callback: (clickThrough: boolean) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, clickThrough: boolean): void => callback(clickThrough)
+    ipcRenderer.on('overlay:clickThroughChanged', listener)
+    return () => ipcRenderer.removeListener('overlay:clickThroughChanged', listener)
+  }
 }
 
 contextBridge.exposeInMainWorld('electron', electronAPI)

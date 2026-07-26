@@ -72,6 +72,11 @@ body.overlay-mode {
   flex-shrink: 0;
   color: var(--text-muted);
 }
+.overlay-hint {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
 .overlay-row select {
   flex: 1;
   background: var(--panel-alt);

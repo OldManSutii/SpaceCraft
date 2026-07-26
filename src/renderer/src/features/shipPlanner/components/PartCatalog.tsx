@@ -19,7 +19,7 @@ export default function PartCatalog(): React.JSX.Element {
 
   const hullGroups = useMemo(() => {
     const groups: Record<string, HullFrameDef[]> = {}
-    HULL_FRAMES.filter((f) => !f.hidden || showUnobtainable).forEach((f) => {
+    HULL_FRAMES.filter((f) => (!f.hidden || showUnobtainable) && itemExists(f.itemName)).forEach((f) => {
       ;(groups[f.material] = groups[f.material] || []).push(f)
     })
     return groups
@@ -27,7 +27,7 @@ export default function PartCatalog(): React.JSX.Element {
 
   const partGroups = useMemo(() => {
     const groups: Record<string, ShipPartDef[]> = {}
-    SHIP_PARTS.filter((p) => !p.hidden || showUnobtainable).forEach((p) => {
+    SHIP_PARTS.filter((p) => (!p.hidden || showUnobtainable) && itemExists(p.itemName)).forEach((p) => {
       ;(groups[p.category] = groups[p.category] || []).push(p)
     })
     return groups
@@ -49,15 +49,6 @@ export default function PartCatalog(): React.JSX.Element {
     )
   }
 
-  function costBadge(itemName: string): React.JSX.Element | null {
-    if (itemExists(itemName)) return null
-    return (
-      <span className="part-badge" title="This part was found on spacecraft.tools but isn't in our crafting database yet — no cost/recipe available">
-        No cost data
-      </span>
-    )
-  }
-
   return (
     <div className="part-catalog">
       <div className="plan-section-label">Hull</div>
@@ -69,10 +60,7 @@ export default function PartCatalog(): React.JSX.Element {
           <div className="part-table">
             {frames.map((frame) => (
               <div className="part-row" key={frame.key}>
-                <span className="part-name">
-                  {frame.variant}
-                  {costBadge(frame.itemName)}
-                </span>
+                <span className="part-name">{frame.variant}</span>
                 <span className="part-stats">
                   {frame.stats
                     ? `System Support: ${frame.stats.sp} SP · Frame: ${frame.stats.frame} · Weight: ${frame.stats.weight} t · Hull: ${frame.stats.hull} · Heat Capacity: ${frame.stats.heatCap} MJ/K · Parts Heat Interface: ${frame.stats.partsHeatInterface} · Material Heat Conductivity: ${frame.stats.heatCond} W/aK · Decoration Capacity: ${frame.stats.deco} DP`
@@ -96,10 +84,7 @@ export default function PartCatalog(): React.JSX.Element {
               const displayStats = part.modes?.attack ? { ...part.stats, ...part.modes.attack } : part.stats
               return (
                 <div className="part-row" key={part.key}>
-                  <span className="part-name">
-                    {part.itemName}
-                    {costBadge(part.itemName)}
-                  </span>
+                  <span className="part-name">{part.itemName}</span>
                   <span className="part-stats">
                     {formatStatsBag(displayStats)}
                     {part.modes && (

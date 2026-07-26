@@ -1,7 +1,7 @@
 /**
- * Ship-level rollup formulas, reverse-engineered from spacecraft.tools' own
- * client-side JS bundle and independently confirmed against a direct export
- * of the game's own data files (constant-for-constant match) — see
+ * Ship-level rollup formulas, reverse-engineered from an external reference
+ * tool's own client-side JS bundle and independently confirmed against a
+ * direct export of the game's own data files (constant-for-constant match) — see
  * docs/V2-ROADMAP.md Item 1 for full provenance. These are not guesses —
  * every formula here was hand-verified against two documented live test
  * builds before being encoded (see shipFormulas.test.ts).

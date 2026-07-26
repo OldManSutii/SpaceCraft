@@ -61,6 +61,19 @@
   color: var(--amber);
   border-color: var(--amber);
 }
+.app-tabbar-overlay-btn {
+  width: auto;
+  height: auto;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
 .app-tabbar-settings-btn + .app-tabbar-author {
   margin-left: 14px;
 }

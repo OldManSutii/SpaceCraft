@@ -121,7 +121,10 @@ export default function LayoutBar(): React.JSX.Element {
           </option>
         ))}
       </select>
-      <label className="layout-active-toggle" title="Mark this layout as an actually-built base — feeds the Crafting Calculator's 'Sync from active bases' machine-count sync">
+      <label
+        className={`layout-active-toggle${current?.active ? ' active' : ''}`}
+        title="Mark this layout as an actually-built base — feeds the Crafting Calculator's 'Sync from active bases' machine-count sync"
+      >
         <input type="checkbox" checked={!!current?.active} onChange={() => current && toggleActive(current.id)} />
         Active base
       </label>

@@ -69,7 +69,7 @@ export interface ShipTotals {
   totalPieceCount: number
   /** Placed pieces whose stats bag is empty — a confirmed fact for some items (Ammunition, Module, ...), not a data gap. Their build cost still counts. */
   noStatsPieceCount: number
-  /** Placed pieces whose item has no crafting-cost data yet (new items found on spacecraft.tools not yet in our crafting database). */
+  /** Placed pieces whose item has no crafting-cost data yet (a discovered item not yet in our crafting database). */
   noCostDataPieceCount: number
   totalCraftValue: number
   totalCraftWeight: number

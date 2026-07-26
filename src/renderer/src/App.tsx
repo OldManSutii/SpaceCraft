@@ -49,12 +49,12 @@ export default function App(): React.JSX.Element {
         </div>
         <button
           type="button"
-          className={`app-tabbar-settings-btn${overlayVisible ? ' app-tabbar-settings-btn--active' : ''}`}
+          className={`app-tabbar-settings-btn app-tabbar-overlay-btn${overlayVisible ? ' app-tabbar-settings-btn--active' : ''}`}
           title={overlayVisible ? 'Hide overlay' : 'Show overlay'}
           aria-label="Toggle overlay"
           onClick={() => void toggleOverlay()}
         >
-          ▢
+          <span aria-hidden="true">▢</span> Overlay
         </button>
         <button
           type="button"

@@ -251,14 +251,14 @@ data now exists.)*
 
 The Phase 1 data gap (only Hull frame stats existed) is now closed. The user
 ran a separate local session with real internet access, following a data
-collection brief, against **spacecraft.tools** (a fan-maintained SpaceCraft
-database/tool site) — and then went a critical step further: cross-checked
+collection brief, against **an external fan-maintained SpaceCraft
+database/tool site** — and then went a critical step further: cross-checked
 every finding against `data.cdb.json`, a CastleDB export pulled directly from
 the game's own data files. **Every numeric stat spot-checked matched exactly**
-between spacecraft.tools and the real game files — it's evidently generated
+between that external tool and the real game files — it's evidently generated
 from (or kept in tight sync with) the same source, not independently
 maintained fan data. The full raw results live in the session (not committed
-— summarized here); anything below sourced from spacecraft.tools should be
+— summarized here); anything below sourced from that external tool should be
 treated as ground truth, not a fan estimate.
 
 **Corrections to Phase 1's Hull data** (all now the actual game numbers, not
@@ -294,15 +294,17 @@ Module, Heat Tools, Power Tools, Shuttle, Booster — 107 items) plus one
 entirely new category not previously in our database, **Ship Decorative**
 (pure Deco-budget parts: Big Intake Vent, Intake Vent, Round Hatch). ~17 of
 these 107 items are new discoveries with no crafting-cost data in our
-database yet — included in the catalog and flagged "No cost data" rather
-than excluded, same flag-don't-hide convention as Phase 1's stats-pending
-badge. Two weapons (`Single-Tube Missile Launcher`, `8-Tube Missile
-Launcher`) turned out to be secretly dual-mode (a mining fire mode and a
-combat fire mode with different stats) — modeled explicitly (`ShipPartDef.modes`)
-rather than blended into one row the way spacecraft.tools's own item page
-displayed it; this planner defaults every dual-mode weapon to its combat
-("attack") mode stats, a documented simplification (no per-weapon mode
-selector yet).
+database yet. Originally flagged "No cost data" and shown anyway (matching
+Phase 1's stats-pending badge convention); revised per user request to hide
+these from the catalog entirely instead, since a part nobody can price or
+craft isn't useful to see in a build planner — see "Post-v2.0 refinements"
+below. Two weapons (`Single-Tube Missile
+Launcher`, `8-Tube Missile Launcher`) turned out to be secretly dual-mode (a
+mining fire mode and a combat fire mode with different stats) — modeled
+explicitly (`ShipPartDef.modes`) rather than blended into one row the way
+the external reference tool's own item page displayed it; this planner
+defaults every dual-mode weapon to its combat ("attack") mode stats, a
+documented simplification (no per-weapon mode selector yet).
 
 **The real mechanic, not a re-derived guess**: every part either provides
 `System Support` (Hull, Cockpit, Wing) or consumes `System Requirements`
@@ -312,7 +314,7 @@ and per the game's own dev-authored stat description, the real consequence
 is specifically about **heat evacuation getting worse**, not a vague
 "penalty," which lines up with how Efficiency feeds into the heat
 simulation. This mechanic, and the formulas below, were recovered from
-spacecraft.tools' own (client-side, i.e. inspectable) JS bundle and then
+the external reference tool's own (client-side, i.e. inspectable) JS bundle and then
 independently re-confirmed constant-for-constant against the real game
 files' `constant` sheet — full match.
 
@@ -320,7 +322,7 @@ files' `constant` sheet — full match.
 - `HullStats` gains `partsHeatInterface`; all 50 Hull items now have real stats (none left `null`, though the type stays nullable for forward-compat).
 - `ShipPartDef` (static, `data/shipParts.json`, 107 items across 21 categories): `{ key, itemName, category, stats: Record<normalizedKey, {value, unit}>, modes? }` — a generic bag rather than a rigid per-category interface, since categories have wildly different, mostly-optional fields; an empty `stats` object is itself a confirmed fact for a handful of items (Ammunition, Module, a few individual items), not a collection gap — the real game files carry no function/combat stats for them either.
 - `ShipBuild.pieces` (Hull-only) renamed to `ShipBuild.parts: Record<key, quantity>` — one flat namespace across Hull and every other category, since the game's own formulas don't distinguish "hull-specific" from "other part" stats internally (a persisted-data migration handles old Phase 1 saves).
-- `shipFormulas.ts` (pure, unit-tested against two documented live spacecraft.tools test builds, independently hand-verified before being trusted): `systemEfficiency`, `integrityPercent`/`effectiveHull` (both derive from a shared `frame≤0 ? 0 : clamp(2 − 0.0028×weight²/frame, 0, 2)` helper), `shipPoints`, `heatInterfaceShip` (a concave power-law of the raw Parts Heat Interface sum — **not** a linear sum, unlike everything else), `attenuatedThrust`/`attenuatedBoostThrust` (multi-engine diminishing returns: sort descending, apply `0.8^i`), `maxSpeed`/`maxBoostSpeed`/`maneuverability`, `isUnderpowered`.
+- `shipFormulas.ts` (pure, unit-tested against two documented live test builds from the external reference tool, independently hand-verified before being trusted): `systemEfficiency`, `integrityPercent`/`effectiveHull` (both derive from a shared `frame≤0 ? 0 : clamp(2 − 0.0028×weight²/frame, 0, 2)` helper), `shipPoints`, `heatInterfaceShip` (a concave power-law of the raw Parts Heat Interface sum — **not** a linear sum, unlike everything else), `attenuatedThrust`/`attenuatedBoostThrust` (multi-engine diminishing returns: sort descending, apply `0.8^i`), `maxSpeed`/`maxBoostSpeed`/`maneuverability`, `isUnderpowered`.
 - `shipLogic.ts`'s `computeShipTotals(parts)` replaces `computeHullTotals`: resolves each selected part (Hull or otherwise) to a normalized stat bag, applies the game's "sum every numeric stat, no exceptions" blanket rule, then runs the sums through `shipFormulas.ts` for the derived ship-level stats. Power production is bucketed Solar vs. Generators by category (`Power Tools` vs. `Power Generator`) since the source formula gates production by an item "production mode" tag we don't have direct visibility into — a reasonable, documented inference from category naming.
 
 **Known gaps intentionally left for a future pass** (confirmed real by the
@@ -347,7 +349,7 @@ formula wasn't recoverable, or it's a genuinely separate feature):
 **Files**: `features/shipPlanner/{types.ts, store.ts, shipLogic.ts, shipFormulas.ts, statLabels.ts, data/{hullFrames.json, shipParts.json, index.ts}, components/{BuildSelectorBar,PartCatalog,ShipTotalsPanel}.tsx, __tests__/{shipLogic,shipFormulas}.test.ts}`, `views/ShipPlannerView.tsx`, `data/itemInfo.ts`.
 
 **Verified**: `npm run typecheck`/`npm run test` pass (126/126). The two
-documented spacecraft.tools test builds are encoded as golden regression
+documented test builds from the external reference tool are encoded as golden regression
 tests in `shipFormulas.test.ts` and `shipLogic.test.ts` — if a future change
 breaks one, re-derive by hand before "fixing" the test. Also verified live
 end-to-end (built + launched under Playwright's Electron driver + `xvfb-run`):
@@ -540,6 +542,21 @@ already existed as a foundational task). `basePlanner/types.ts` (`RecipeConfig`)
 **Files**: new `setAllBreakdown(enabled)` action in `craftingCalculator/store.ts` (mirrors the existing `toggleBreakdown`, but sets `breakdownEnabled` to all of `flagged` or `[]`). `views/CraftingCalculatorView.tsx`: reads `flagged`/`breakdownEnabled` from the store, computes `allPlanCardsShown`, and a `toggleAllPlanCards()` handler that bulk-updates both `revealedCards` and calls `setAllBreakdown`. Reused the existing `.btn` class (`craftingCalculator.css`) — no new CSS needed.
 
 **Verified**: `npm run typecheck`/`npm run test` pass (101/101). Also verified live — built the app and launched it under Playwright's Electron driver (`_electron.launch`) with a virtual display (`xvfb-run`), since this is a headless environment: flagged an item, confirmed the button reads "Show all plan cards" → click reveals the item's card in the grid and expands its breakdown tree in the plan panel (button now reads "Hide all plan cards") → second click reverses both (card disappears from the grid, breakdown collapses).
+
+---
+
+## Post-v2.0 refinements (user feedback pass)
+
+A round of small fixes and polish requested after using the shipped v2.0 feature set, covering Ship Planner, the overlay tool, and Base Planner.
+
+- **Ship Planner: hide parts with no cost data instead of flagging them.** Reverses the original flag-don't-hide call for this specific case: a part nobody can price or craft (e.g. `Large Pressure Chamber`) isn't useful to see in a build-cost planner, so `PartCatalog.tsx` now filters `HULL_FRAMES`/`SHIP_PARTS` by `itemExists()` before grouping, and the "No cost data" badge/tooltip is gone entirely rather than shown. A part already added to a build *before* this change (or restored from an old save) still shows up in the new Added Parts summary below, with a working Remove button — nothing gets silently stuck in a build with no way to see or remove it. `noCostDataPieceCount` in `shipLogic.ts` is unchanged (still correct for that grandfathered case), just its comment updated.
+- **No more naming the external reference site anywhere.** Every mention of the specific fan-maintained SpaceCraft database/tool site used during Ship Planner data collection — a UI tooltip (the "No cost data" badge, now moot per the point above), and several code comments and roadmap passages describing data provenance — was reworded to a generic "an external reference tool"/"external fan-maintained site" description. The provenance narrative itself (what was cross-checked against what, and why it's trustworthy) is preserved; only the specific site name is removed, from both the app and this document.
+- **Overlay: visible "Overlay" label, not just an icon.** `App.tsx`'s toggle button was an unlabeled ▢ glyph; it now reads "▢ Overlay" (new `.app-tabbar-overlay-btn` CSS override for auto-width instead of the settings-gear's fixed 32×32 square).
+- **Overlay: fixed a real click-through deadlock.** The overlay window and its own click-through checkbox both defaulted to click-through **on**, which is a dead end — `setIgnoreMouseEvents(true)` makes every click, including one on the checkbox meant to turn it back off, fall straight through to whatever's behind the window. There was no way back short of closing the whole overlay from the main window. Fixed by defaulting to **interactive** (not click-through) instead, so the overlay's controls work immediately when it opens; click-through is now a deliberate opt-in once the user is done configuring it. As a genuine escape hatch for when click-through *is* on, added a global shortcut (`Ctrl+Shift+O`, via Electron's `globalShortcut`, registered app-wide only while the overlay window exists and unregistered on close/quit) that toggles it regardless of window focus — which matters specifically because a click-through/unfocused window can't otherwise receive any input at all. `src/main/overlay.ts` is now the source of truth for click-through state (`clickThroughEnabled`, `isOverlayClickThrough()`), broadcasting every change to the overlay renderer over a new `overlay:clickThroughChanged` IPC event so the checkbox stays in sync regardless of whether the checkbox or the shortcut triggered it. New `overlay:isClickThrough` IPC query + `overlayApi.onClickThroughChanged()` preload subscription (this app's first push-based, as opposed to request/response, IPC channel).
+- **Ship Planner: editable Added Parts summary.** New `components/AddedPartsList.tsx`, rendered in `ShipTotalsPanel.tsx` between the stat sections and "Build cost" — lists every part currently in the active build (name resolved via `HULL_FRAMES_BY_KEY`/`SHIP_PARTS_BY_KEY`, sorted alphabetically) with its quantity in an editable number input and a Remove button, both wired to the existing `setPartQty()` store action (`setPartQty(key, 0)` already deletes the entry, so Remove needed no new store logic). Separate from `PartCatalog.tsx`'s own per-row quantity inputs, which are scoped to whichever category `<details>` happens to be expanded — this gives one place to review and adjust everything already added without hunting through the full catalog.
+- **Base Planner: "Active base" toggle restyled to match the other buttons.** `.layout-active-toggle` (`LayoutBar.tsx`) was bare text next to real button-styled siblings ("+ New", "Duplicate", "Rename", "Delete"). Given the same background/border/border-radius/padding/font treatment as `.base-planner-view button`, plus a teal `.active` state (matching this file's own existing `.reorder-row.active`/`button.primary` teal-for-active convention) when the current layout is marked active.
+
+**Verified**: `npm run typecheck`/`npm run test` pass (177/177). Live-verified under `xvfb-run` + a transient Playwright Electron driver against the built app: the overlay button reads "▢ Overlay"; no "spacecraft.tools" or "No cost data" text anywhere in the Ship Planner DOM; `Large Pressure Chamber` doesn't appear in the catalog even with every category `<details>` forced open; adding a part shows it in a new Added Parts row positioned before the "Build cost" label, editing its quantity and clicking Remove both work correctly against the real store; the overlay opens with click-through genuinely off (its checkbox is clickable, confirming the window receives input), clicking the checkbox correctly enables click-through, and an external toggle (the same code path the global shortcut calls) correctly syncs the checkbox back around via the broadcast; the Base Planner's Active base toggle now computes to the exact same background/border/radius/padding as its sibling buttons.
 
 ---
 
