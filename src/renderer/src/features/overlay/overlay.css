@@ -1,0 +1,142 @@
+/* The OS-level window is transparent (src/main/overlay.ts); this overrides the app's normal
+   opaque body background just for the overlay route so the window is actually see-through
+   wherever this panel doesn't paint over it. */
+body.overlay-mode {
+  background: transparent;
+}
+
+.overlay-root {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(16, 23, 27, 0.88);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  font-family: var(--font-body);
+  color: var(--text);
+}
+
+.overlay-drag {
+  -webkit-app-region: drag;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.overlay-title {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.overlay-close-btn {
+  -webkit-app-region: no-drag;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.overlay-close-btn:hover {
+  color: var(--red-warn);
+}
+
+.overlay-body {
+  -webkit-app-region: no-drag;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  flex: 1;
+  font-size: 12px;
+}
+
+.overlay-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.overlay-row > span:first-child {
+  width: 70px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+.overlay-row select {
+  flex: 1;
+  background: var(--panel-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 4px;
+  min-width: 0;
+}
+
+.overlay-btn {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  cursor: pointer;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.overlay-btn:hover:not(:disabled) {
+  border-color: var(--amber);
+}
+.overlay-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.overlay-btn--primary {
+  background: var(--amber);
+  color: #221a08;
+  border-color: var(--amber);
+  font-weight: 600;
+}
+.overlay-btn--icon {
+  padding: 3px 8px;
+  flex-shrink: 0;
+}
+
+.overlay-error {
+  color: var(--red-warn);
+  font-size: 11px;
+}
+
+.overlay-snapshot {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  flex: 1;
+  overflow-y: auto;
+}
+.overlay-snapshot-time {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  margin-bottom: 4px;
+}
+.overlay-snapshot-empty {
+  color: var(--text-muted);
+}
+.overlay-snapshot-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.overlay-snapshot-list li {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+  font-family: var(--font-mono);
+}

@@ -4,6 +4,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { readStore, writeStore, type StoreName } from './store'
 import { loadWindowBounds, trackWindowBounds } from './windowState'
 import { recognizeText, recognizeBatch } from './ocr'
+import { registerOverlayIpc, restoreOverlayIfEnabled, setOverlayVisible } from './overlay'
 import icon from '../../resources/icon.png?asset'
 
 async function createWindow(): Promise<void> {
@@ -32,6 +33,13 @@ async function createWindow(): Promise<void> {
     mainWindow.show()
   })
 
+  // The overlay is a companion to the main window, not an independent app surface — close it
+  // when the main window closes so it can't outlive it and leave a windowless main process
+  // running behind window-all-closed (which only fires once every window is gone).
+  mainWindow.on('closed', () => {
+    setOverlayVisible(false)
+  })
+
   mainWindow.webContents.setWindowOpenHandler((details) => {
     shell.openExternal(details.url)
     return { action: 'deny' }
@@ -57,8 +65,10 @@ app.whenReady().then(() => {
   )
   ipcMain.handle('ocr:recognize', (_event, imageBytes: Uint8Array) => recognizeText(imageBytes))
   ipcMain.handle('ocr:recognizeBatch', (_event, imagesBytes: Uint8Array[]) => recognizeBatch(imagesBytes))
+  registerOverlayIpc()
 
   createWindow()
+  restoreOverlayIfEnabled()
 
   app.on('activate', function () {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

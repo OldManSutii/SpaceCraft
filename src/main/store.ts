@@ -12,7 +12,9 @@ const STORE_FILES = {
   windowState: 'window-state.json',
   blueprintOwnership: 'blueprint-ownership.json',
   shipPlanner: 'ship-planner.json',
-  settings: 'settings.json'
+  settings: 'settings.json',
+  overlay: 'overlay.json',
+  overlayWindow: 'overlay-window.json'
 } as const
 
 export type StoreName = keyof typeof STORE_FILES

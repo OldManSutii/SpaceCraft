@@ -57,6 +57,10 @@
   color: var(--text);
   border-color: var(--amber);
 }
+.app-tabbar-settings-btn--active {
+  color: var(--amber);
+  border-color: var(--amber);
+}
 .app-tabbar-settings-btn + .app-tabbar-author {
   margin-left: 14px;
 }

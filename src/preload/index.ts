@@ -21,6 +21,14 @@ interface OcrError {
 }
 type OcrBatchEntry = OcrResult | OcrError
 
+// Duplicated from src/main/overlay.ts for the same cross-tsconfig-project reason as the OCR
+// types above.
+interface CaptureSource {
+  id: string
+  name: string
+  thumbnailDataUrl: string
+}
+
 const storeApi = {
   read: (name: string) => ipcRenderer.invoke('store:read', name),
   write: (name: string, data: unknown) => ipcRenderer.invoke('store:write', name, data)
@@ -32,9 +40,19 @@ const ocrApi = {
   recognizeBatch: (imagesBytes: Uint8Array[]): Promise<OcrBatchEntry[]> => ipcRenderer.invoke('ocr:recognizeBatch', imagesBytes)
 }
 
+const overlayApi = {
+  getSources: (): Promise<CaptureSource[]> => ipcRenderer.invoke('overlay:getSources'),
+  isVisible: (): Promise<boolean> => ipcRenderer.invoke('overlay:isVisible'),
+  setVisible: (visible: boolean): Promise<void> => ipcRenderer.invoke('overlay:setVisible', visible),
+  setClickThrough: (clickThrough: boolean): Promise<void> =>
+    ipcRenderer.invoke('overlay:setClickThrough', clickThrough)
+}
+
 contextBridge.exposeInMainWorld('electron', electronAPI)
 contextBridge.exposeInMainWorld('store', storeApi)
 contextBridge.exposeInMainWorld('ocr', ocrApi)
+contextBridge.exposeInMainWorld('overlay', overlayApi)
 
 export type StoreApi = typeof storeApi
 export type OcrApi = typeof ocrApi
+export type OverlayApi = typeof overlayApi

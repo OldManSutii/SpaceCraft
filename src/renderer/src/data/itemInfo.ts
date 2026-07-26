@@ -1,4 +1,4 @@
-import { ITEMS } from '../features/craftingCalculator/data'
+import { ITEMS, RAW_INFO } from '../features/craftingCalculator/data'
 import { bestOwnedRecipeIndex } from '../features/craftingCalculator/blueprintStore'
 
 /**
@@ -19,6 +19,11 @@ export function itemCraftWeight(itemName: string): number {
 
 export function itemExists(itemName: string): boolean {
   return !!ITEMS[itemName]
+}
+
+/** Every craftable item name plus every raw-material name — the full universe of things Crafting Calculator knows about, for features (e.g. overlay inventory OCR) that need to recognize item names in arbitrary text. */
+export function allKnownItemNames(): string[] {
+  return [...Object.keys(ITEMS), ...Object.keys(RAW_INFO)]
 }
 
 /** Direct recipe inputs (one level, not a recursive breakdown) for an item's best owned recipe. */
