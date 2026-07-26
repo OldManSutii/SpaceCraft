@@ -197,7 +197,7 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
     let entries: Awaited<ReturnType<typeof window.ocr.recognizeBatch>>
     try {
       const byteArrays = await Promise.all(files.map((f) => f.arrayBuffer().then((b) => new Uint8Array(b))))
-      entries = await window.ocr.recognizeBatch(byteArrays)
+      entries = await window.ocr.recognizeBatch(byteArrays, 'corpRequestsPanel')
     } catch (err) {
       setImages((cur) => cur.map((im) => (imageKeys.includes(im.key) ? { ...im, status: 'error', error: (err as Error).message } : im)))
       return

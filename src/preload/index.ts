@@ -20,6 +20,8 @@ interface OcrError {
   error: string
 }
 type OcrBatchEntry = OcrResult | OcrError
+// Duplicated from src/main/ocrRegions.ts, same cross-tsconfig-project reason as above.
+type OcrRegion = 'corpRequestsPanel'
 
 // Duplicated from src/main/overlay.ts for the same cross-tsconfig-project reason as the OCR
 // types above.
@@ -35,9 +37,12 @@ const storeApi = {
 }
 
 const ocrApi = {
-  recognize: (imageBytes: Uint8Array): Promise<OcrResult> => ipcRenderer.invoke('ocr:recognize', imageBytes),
+  /** `region`, when given, crops to a known UI element's calibrated screen position before OCR (src/main/ocrRegions.ts) — omit it for a plain whole-image recognize (e.g. the overlay tool, which has no fixed target region). */
+  recognize: (imageBytes: Uint8Array, region?: OcrRegion): Promise<OcrResult> =>
+    ipcRenderer.invoke('ocr:recognize', imageBytes, region),
   /** Recognizes several images concurrently across a small worker pool — see recognizeBatch() in src/main/ocr.ts. Results are returned in the same order as the input; a per-image failure is an { error } entry rather than rejecting the whole call. */
-  recognizeBatch: (imagesBytes: Uint8Array[]): Promise<OcrBatchEntry[]> => ipcRenderer.invoke('ocr:recognizeBatch', imagesBytes)
+  recognizeBatch: (imagesBytes: Uint8Array[], region?: OcrRegion): Promise<OcrBatchEntry[]> =>
+    ipcRenderer.invoke('ocr:recognizeBatch', imagesBytes, region)
 }
 
 const overlayApi = {

@@ -5,6 +5,7 @@ import { gunzipSync } from 'node:zlib'
 import { app } from 'electron'
 import Tesseract from 'tesseract.js'
 import { Jimp, JimpMime, ResizeStrategy } from 'jimp'
+import { cropForRegion, type OcrRegion } from './ocrRegions'
 
 // tesseract.js's own package.json has `export = Tesseract`, a CJS default
 // export — `createRequire` locates the bundled @tesseract.js-data/eng
@@ -105,10 +106,18 @@ function toOcrResult(data: Tesseract.Page): OcrResult {
   }
 }
 
-/** Runs OCR on raw image bytes (PNG/JPEG/etc.) and returns the recognized text plus confidence data. */
-export async function recognizeText(imageBytes: Uint8Array): Promise<OcrResult> {
+/**
+ * Runs OCR on raw image bytes (PNG/JPEG/etc.) and returns the recognized text plus
+ * confidence data. `region`, when given, crops to a known UI element's screen position
+ * before OCR (see ocrRegions.ts) — omitted entirely by default, and by every caller that
+ * doesn't know its input is one specific, calibrated screen (e.g. the overlay tool, which
+ * OCRs whatever arbitrary source the user picked), so this stays whole-image unless a
+ * caller explicitly opts in.
+ */
+export async function recognizeText(imageBytes: Uint8Array, region?: OcrRegion): Promise<OcrResult> {
   const worker = await getWorker()
-  const preprocessed = await preprocessForOcr(imageBytes)
+  const cropped = region ? await cropForRegion(imageBytes, region) : imageBytes
+  const preprocessed = await preprocessForOcr(cropped)
   const { data } = await worker.recognize(preprocessed)
   return toOcrResult(data)
 }
@@ -150,11 +159,11 @@ export function isOcrError(entry: OcrBatchEntry): entry is OcrError {
  * otherwise one bad file in a multi-file selection would silently discard
  * every other image's already-completed OCR results too.
  */
-export async function recognizeBatch(imagesBytes: Uint8Array[]): Promise<OcrBatchEntry[]> {
+export async function recognizeBatch(imagesBytes: Uint8Array[], region?: OcrRegion): Promise<OcrBatchEntry[]> {
   if (imagesBytes.length === 0) return []
   if (imagesBytes.length === 1) {
     try {
-      return [await recognizeText(imagesBytes[0])]
+      return [await recognizeText(imagesBytes[0], region)]
     } catch (err) {
       return [{ error: (err as Error).message }]
     }
@@ -166,7 +175,8 @@ export async function recognizeBatch(imagesBytes: Uint8Array[]): Promise<OcrBatc
     while (nextIndex < imagesBytes.length) {
       const i = nextIndex++
       try {
-        const preprocessed = await preprocessForOcr(imagesBytes[i])
+        const cropped = region ? await cropForRegion(imagesBytes[i], region) : imagesBytes[i]
+        const preprocessed = await preprocessForOcr(cropped)
         const { data } = await worker.recognize(preprocessed)
         results[i] = toOcrResult(data)
       } catch (err) {

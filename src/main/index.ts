@@ -4,6 +4,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { readStore, writeStore, type StoreName } from './store'
 import { loadWindowBounds, trackWindowBounds } from './windowState'
 import { recognizeText, recognizeBatch } from './ocr'
+import type { OcrRegion } from './ocrRegions'
 import { registerOverlayIpc, restoreOverlayIfEnabled, setOverlayVisible } from './overlay'
 import icon from '../../resources/icon.png?asset'
 
@@ -63,8 +64,12 @@ app.whenReady().then(() => {
   ipcMain.handle('store:write', (_event, name: StoreName, data: unknown) =>
     writeStore(name, data)
   )
-  ipcMain.handle('ocr:recognize', (_event, imageBytes: Uint8Array) => recognizeText(imageBytes))
-  ipcMain.handle('ocr:recognizeBatch', (_event, imagesBytes: Uint8Array[]) => recognizeBatch(imagesBytes))
+  ipcMain.handle('ocr:recognize', (_event, imageBytes: Uint8Array, region?: OcrRegion) =>
+    recognizeText(imageBytes, region)
+  )
+  ipcMain.handle('ocr:recognizeBatch', (_event, imagesBytes: Uint8Array[], region?: OcrRegion) =>
+    recognizeBatch(imagesBytes, region)
+  )
   registerOverlayIpc()
 
   createWindow()
