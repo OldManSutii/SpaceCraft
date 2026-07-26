@@ -1,6 +1,7 @@
 import { BMAP } from '../data'
 import { useBasePlannerStore } from '../store'
-import { recipeOptionsForMachine, outputPerHour, BUILDING_TO_MACHINE } from '../../../data/machineRecipes'
+import { resolvePower } from '../layoutLogic'
+import { recipeOptionsForMachine, outputPerHour, recipePower, BUILDING_TO_MACHINE } from '../../../data/machineRecipes'
 import { fmt } from '../../craftingCalculator/format'
 import { useOwnedRecipes } from '../../../components/useOwnedRecipes'
 import OwnershipBadge from '../../../components/OwnershipBadge'
@@ -123,15 +124,19 @@ export default function FloatToolbar({
                 onChange={(e) => updateBuildingSettings(p.id, { [recipeConfig.field]: e.target.value })}
               >
                 <option value="">— choose a recipe —</option>
-                {options.map((o) => (
-                  <option key={o.key} value={o.key}>
-                    {o.itemName} ({Object.keys(o.recipe.inputs).join(' + ') || 'no inputs'})
-                  </option>
-                ))}
+                {options.map((o) => {
+                  const power = recipePower(o.recipe)
+                  return (
+                    <option key={o.key} value={o.key}>
+                      {o.itemName} ({Object.keys(o.recipe.inputs).join(' + ') || 'no inputs'})
+                      {power !== null ? ` — ${power} power` : ''}
+                    </option>
+                  )
+                })}
               </select>
               {selected && (
                 <span className="recipe-output-info" title="Raw output at 100% uptime — doesn't account for stalls waiting on inputs">
-                  {fmt(outputPerHour(selected.recipe))} {selected.itemName}/hr
+                  {fmt(outputPerHour(selected.recipe))} {selected.itemName}/hr · {resolvePower(def, p.settings)} power
                   <OwnershipBadge owned={isOwned(selected.key)} />
                 </span>
               )}

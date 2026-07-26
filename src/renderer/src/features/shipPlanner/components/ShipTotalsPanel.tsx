@@ -5,11 +5,15 @@ import { useSendToCraftingPlan } from '../handoff'
 import { useSettingsStore } from '../../../store/settings'
 import { useBlueprintOwnershipStore } from '../../craftingCalculator/blueprintStore'
 import { fmt } from '../../craftingCalculator/format'
+import { itemValue, itemCraftWeight } from '../../../data/itemInfo'
+import { isIntegrityCritical, isIntegrityWarning, isSystemSupportCritical, isSystemSupportWarning } from '../shipFormulas'
 import AddedPartsList from './AddedPartsList'
 
-function Stat({ label, value }: { label: string; value: string }): React.JSX.Element {
+type StatStatus = 'critical' | 'warning' | undefined
+
+function Stat({ label, value, status }: { label: string; value: string; status?: StatStatus }): React.JSX.Element {
   return (
-    <div className="hull-stat">
+    <div className={`hull-stat${status ? ` hull-stat--${status}` : ''}`}>
       <span className="hull-stat-label">{label}</span>
       <span className="hull-stat-value">{value}</span>
     </div>
@@ -27,6 +31,19 @@ export default function ShipTotalsPanel(): React.JSX.Element {
   // stores outside React's data flow), so they have to be explicit
   // dependencies here too.
   const t = useMemo(() => computeShipTotals(activeBuild.parts), [activeBuild.parts, showUnobtainable, ownedRecipeKeys])
+  const hasAddedParts = Object.values(activeBuild.parts).some((qty) => qty > 0)
+  const materialRows = Object.entries(t.materialsNeeded)
+
+  const systemSupportStatus: StatStatus = isSystemSupportCritical(t.systemSupport, t.systemRequirements)
+    ? 'critical'
+    : isSystemSupportWarning(t.systemSupport, t.systemRequirements)
+      ? 'warning'
+      : undefined
+  const integrityStatus: StatStatus = isIntegrityCritical(t.integrityPercent)
+    ? 'critical'
+    : isIntegrityWarning(t.integrityPercent)
+      ? 'warning'
+      : undefined
 
   if (t.totalPieceCount === 0) {
     return <div className="plan-empty">No parts added yet — set a quantity on any part below to start budgeting a build.</div>
@@ -37,9 +54,9 @@ export default function ShipTotalsPanel(): React.JSX.Element {
       <div className="plan-section-label">Current Status</div>
       <div className="hull-totals-grid">
         <Stat label="Pieces" value={fmt(t.totalPieceCount)} />
-        <Stat label="Requirement / Support" value={`${fmt(t.systemRequirements)} / ${fmt(t.systemSupport)}`} />
-        <Stat label="System Efficiency" value={`${(t.systemEfficiency * 100).toFixed(1)}%`} />
-        <Stat label="Integrity" value={`${t.integrityPercent.toFixed(1)}%`} />
+        <Stat label="Requirement / Support" value={`${fmt(t.systemRequirements)} / ${fmt(t.systemSupport)}`} status={systemSupportStatus} />
+        <Stat label="System Efficiency" value={`${(t.systemEfficiency * 100).toFixed(1)}%`} status={systemSupportStatus} />
+        <Stat label="Integrity" value={`${t.integrityPercent.toFixed(1)}%`} status={integrityStatus} />
         <Stat label="Ship Points" value={fmt(t.shipPoints)} />
         <Stat label="Hull" value={`${fmt(t.effectiveHull)} / ${fmt(t.hullRaw)}`} />
         <Stat label="Frame" value={fmt(t.raw.frame ?? 0)} />
@@ -70,7 +87,7 @@ export default function ShipTotalsPanel(): React.JSX.Element {
 
       <div className="plan-section-label">Engine</div>
       <div className="hull-totals-grid">
-        <Stat label="Engine Force" value={`${fmt(t.engineForce)} t`} />
+        <Stat label="Engine Force" value={`${fmt(t.engineForce)} t`} status={t.isUnderpowered ? 'critical' : undefined} />
         <Stat label="Thrust (attenuated)" value={`${fmt(t.attenuatedThrust)} / ${fmt(t.raw.thrust ?? 0)} raw`} />
         <Stat label="Boost Thrust (attenuated)" value={`${fmt(t.attenuatedBoostThrust)} / ${fmt(t.raw.boostThrust ?? 0)} raw`} />
         <Stat label="Speed" value={t.maxSpeed.toFixed(2)} />
@@ -85,25 +102,54 @@ export default function ShipTotalsPanel(): React.JSX.Element {
         </div>
       )}
 
-      <AddedPartsList parts={activeBuild.parts} />
+      {hasAddedParts && (
+        <details className="plan-collapsible" open>
+          <summary className="plan-section-label">Added Parts</summary>
+          <AddedPartsList parts={activeBuild.parts} />
+        </details>
+      )}
 
-      <div className="plan-section-label">Build cost</div>
-      <div className="hull-cost-row">
-        <span>
-          ₵{fmt(t.totalCraftValue)} value · {fmt(t.totalCraftWeight)} SU
-        </span>
-        <button type="button" className="btn" onClick={sendToCraftingPlan}>
-          Send materials to Crafting Plan
-        </button>
-      </div>
-      <div className="hull-materials-list">
-        {Object.entries(t.materialsNeeded).map(([name, qty]) => (
-          <div className="hull-materials-row" key={name}>
-            <span>{name}</span>
-            <span>{fmt(qty)}×</span>
-          </div>
-        ))}
-      </div>
+      <details className="plan-collapsible" open>
+        <summary className="plan-section-label">Build cost</summary>
+        <div className="hull-cost-row">
+          <span>
+            ₵{fmt(t.totalCraftValue)} value · {fmt(t.totalCraftWeight)} SU
+          </span>
+          <button type="button" className="btn" onClick={sendToCraftingPlan}>
+            📦 Send to Crafting Plan
+          </button>
+        </div>
+        <div className="plan-mats-table">
+          {materialRows.length > 0 && (
+            <div className="plan-row plan-header-row">
+              <span className="plan-cell name" />
+              <span className="plan-cell qty">Qty</span>
+              <span className="plan-cell val">Value</span>
+              <span className="plan-cell wt">Weight</span>
+            </div>
+          )}
+          {materialRows.length === 0 ? (
+            <div className="plan-empty">No materials needed.</div>
+          ) : (
+            materialRows.map(([name, qty]) => (
+              <div className="plan-row" key={name}>
+                <span className="plan-cell name">{name}</span>
+                <span className="plan-cell qty">{fmt(qty)}×</span>
+                <span className="plan-cell val">₵{fmt(itemValue(name) * qty)}</span>
+                <span className="plan-cell wt">{fmt(itemCraftWeight(name) * qty)} SU</span>
+              </div>
+            ))
+          )}
+          {materialRows.length > 0 && (
+            <div className="plan-row plan-total-row">
+              <span className="plan-cell name">Total</span>
+              <span className="plan-cell qty" />
+              <span className="plan-cell val">₵{fmt(t.totalCraftValue)}</span>
+              <span className="plan-cell wt">{fmt(t.totalCraftWeight)} SU</span>
+            </div>
+          )}
+        </div>
+      </details>
     </div>
   )
 }

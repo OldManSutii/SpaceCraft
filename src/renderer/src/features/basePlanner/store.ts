@@ -44,7 +44,8 @@ interface BasePlannerStore {
     rot: boolean,
     variant?: string,
     material?: string,
-    optionsChoice?: Record<string, string>
+    optionsChoice?: Record<string, string>,
+    recipeChoice?: string
   ) => void
   moveBuilding: (id: number, col: number, row: number) => boolean
   deleteBuilding: (id: number) => void
@@ -159,7 +160,7 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
 
       importLayoutData: (data) => updateActiveData(set, get, () => data),
 
-      placeBuilding: (key, col, row, w, h, rot, variant, material, optionsChoice) => {
+      placeBuilding: (key, col, row, w, h, rot, variant, material, optionsChoice, recipeChoice) => {
         const def = BMAP[key]
         if (!def) return
         const layout = get().activeLayout()
@@ -176,7 +177,7 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
             placedObj.settings = { [def.config.field]: variant || def.config.default }
             if (material) placedObj.settings.material = material
           } else if (def.config.type === 'recipe') {
-            placedObj.settings = { [def.config.field]: def.config.default }
+            placedObj.settings = { [def.config.field]: recipeChoice || def.config.default }
           }
         }
         updateActiveData(set, get, (d) => ({ placed: [...d.placed, placedObj], nextId: d.nextId + 1 }))

@@ -57,7 +57,12 @@ export default function OverlayWindow(): React.JSX.Element {
     setError(null)
     try {
       const bytes = await captureFrame(captureSource.id)
-      const result = await window.ocr.recognize(bytes)
+      // Crops to the right portion of the frame first — when a base building's inventory is
+      // open, the game shows the player's own inventory docked left and the interacted
+      // building's storage docked right; only the latter is relevant here. See
+      // ocrRegions.ts's 'overlayInventoryPanel' branch for the (coarse, resolution-agnostic)
+      // heuristic behind this.
+      const result = await window.ocr.recognize(bytes, 'overlayInventoryPanel')
       const snapshot = parseInventorySnapshot(result.text, allKnownItemNames(), Date.now())
       setLastSnapshot(snapshot)
     } catch (err) {

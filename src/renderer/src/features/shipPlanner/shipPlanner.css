@@ -68,6 +68,7 @@
   border-radius: 5px;
   padding: 6px 10px;
   cursor: pointer;
+  white-space: nowrap;
 }
 .ship-planner-view .btn:hover {
   color: var(--text);
@@ -101,6 +102,20 @@
   font-size: 16px;
   font-weight: 600;
 }
+/* Stat is outside the game's own requirement — see isSystemSupportCritical/Warning,
+   isIntegrityCritical/Warning in shipFormulas.ts for exactly what triggers each. */
+.ship-planner-view .hull-stat--warning {
+  border-color: var(--amber);
+}
+.ship-planner-view .hull-stat--warning .hull-stat-value {
+  color: var(--amber);
+}
+.ship-planner-view .hull-stat--critical {
+  border-color: var(--red-warn);
+}
+.ship-planner-view .hull-stat--critical .hull-stat-value {
+  color: var(--red-warn);
+}
 
 .ship-planner-view .hull-pending-note {
   font-size: 12px;
@@ -120,37 +135,57 @@
   margin-bottom: 8px;
 }
 
-.ship-planner-view .hull-materials-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.ship-planner-view .hull-materials-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12.5px;
-  padding: 3px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-/* Added Parts summary — between the stats above and Build cost below */
-.ship-planner-view .added-parts-list {
+/* Collapsible sections (Added Parts, Build cost) — the <summary> reuses
+   .plan-section-label's text styling, just adding the interactive bits a
+   plain section-label <div> doesn't need. */
+.ship-planner-view .plan-collapsible {
   margin-bottom: 6px;
 }
-.ship-planner-view .added-parts-row {
-  display: grid;
-  grid-template-columns: 1fr 70px auto;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 0;
-  border-top: 1px solid var(--border);
+.ship-planner-view summary.plan-section-label {
+  cursor: pointer;
+  list-style: revert;
+}
+
+/* Materials/parts tables — same visual language as the Crafting Calculator's
+   own plan-mats-table (border/radius/row dividers/header+total row shading)
+   for a consistent look between the two tools. */
+.ship-planner-view .plan-mats-table {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
   font-size: 12.5px;
 }
-.ship-planner-view .added-parts-name {
+.ship-planner-view .plan-row {
+  display: grid;
+  grid-template-columns: 2fr repeat(3, minmax(70px, 1fr));
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-top: 1px solid var(--border);
+}
+.ship-planner-view .plan-row:first-child {
+  border-top: none;
+}
+.ship-planner-view .plan-mats-table.added-parts-table .plan-row {
+  grid-template-columns: 2fr 90px 90px;
+}
+.ship-planner-view .plan-header-row {
+  background: var(--panel-alt);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.ship-planner-view .plan-total-row {
+  background: var(--panel-alt);
+  font-weight: 600;
+}
+.ship-planner-view .plan-cell.name {
   font-family: var(--font-mono);
 }
-.ship-planner-view .added-parts-row input[type='number'] {
-  width: 60px;
+.ship-planner-view .plan-cell input[type='number'] {
+  width: 100%;
   background: var(--panel-alt);
   border: 1px solid var(--border);
   color: var(--text);
@@ -159,7 +194,7 @@
   font-family: var(--font-mono);
   font-size: 12px;
 }
-.ship-planner-view .added-parts-remove-btn:hover {
+.ship-planner-view .plan-remove-btn:hover {
   color: var(--red-warn);
   border-color: var(--red-warn);
 }

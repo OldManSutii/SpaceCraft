@@ -10,7 +10,11 @@ import {
   maxSpeed,
   maxBoostSpeed,
   maneuverability,
-  isUnderpowered
+  isUnderpowered,
+  isIntegrityCritical,
+  isIntegrityWarning,
+  isSystemSupportCritical,
+  isSystemSupportWarning
 } from '../shipFormulas'
 
 // Golden regression tests: the two live test builds documented in
@@ -113,5 +117,36 @@ describe('edge cases', () => {
 
   it('isUnderpowered is false at zero weight (an unbuilt ship is not "underpowered")', () => {
     expect(isUnderpowered(0, 0)).toBe(false)
+  })
+})
+
+describe('warning-threshold constants (from the game\'s own constant sheet)', () => {
+  it('integrity is critical below the 20% hard floor, not at or above it', () => {
+    expect(isIntegrityCritical(19.9)).toBe(true)
+    expect(isIntegrityCritical(20)).toBe(false)
+    expect(isIntegrityCritical(0)).toBe(true)
+  })
+
+  it('integrity is a warning below 50% but not once it is already critical', () => {
+    expect(isIntegrityWarning(49.9)).toBe(true)
+    expect(isIntegrityWarning(50)).toBe(false)
+    expect(isIntegrityWarning(10)).toBe(false) // critical, not "just" a warning
+  })
+
+  it('system support is critical exactly when Requirement exceeds Support', () => {
+    expect(isSystemSupportCritical(100, 101)).toBe(true)
+    expect(isSystemSupportCritical(100, 100)).toBe(false)
+    expect(isSystemSupportCritical(100, 99)).toBe(false)
+  })
+
+  it('system support is a warning once Support has less than a 1.1x margin over Requirement, but not once already critical', () => {
+    expect(isSystemSupportWarning(105, 100)).toBe(true) // 1.05x margin, under 1.1x
+    expect(isSystemSupportWarning(115, 100)).toBe(false) // comfortably over 1.1x margin
+    expect(isSystemSupportWarning(90, 100)).toBe(false) // already critical (deficit), not "just" a warning
+  })
+
+  it('system support has no warning/critical state with zero requirement', () => {
+    expect(isSystemSupportCritical(0, 0)).toBe(false)
+    expect(isSystemSupportWarning(0, 0)).toBe(false)
   })
 })

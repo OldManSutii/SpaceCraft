@@ -10,7 +10,7 @@ export default function HideUnownedToggle(): React.JSX.Element {
   const toggleHideUnowned = useHideUnownedStore((s) => s.toggleHideUnowned)
 
   return (
-    <label className="hide-unowned-toggle">
+    <label className={`hide-unowned-toggle${hideUnowned ? ' active' : ''}`}>
       <input type="checkbox" checked={hideUnowned} onChange={toggleHideUnowned} />
       Hide unowned recipes
     </label>

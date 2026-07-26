@@ -10,17 +10,26 @@ function toNumber(raw: string | undefined): number | null {
   return Number.isNaN(n) ? null : n
 }
 
+// Matches the LAST run of digits (commas allowed, e.g. "1,250") on a line — the negative
+// lookahead forces it past any earlier number on the same line (e.g. a "18893 / 20000"
+// storage-capacity header), so a line with more than one number always resolves to its
+// final one as the quantity, with everything before it treated as name candidate text.
+const LAST_NUMBER = /(\d[\d,]*)(?!.*\d)/
+
 /**
- * Matches OCR'd inventory text against a known item-name list. The game's
- * inventory grid shows each stack as "Name x<qty>" per line/tile — the same
- * convention already verified for Corp Request card item rows
- * (corpRequests/importParsing.ts's parseCardText) — reused here rather than
- * invented fresh, since it's the only inventory-adjacent text layout this
- * app has real evidence for. A line that doesn't match a *known* item name
- * is silently dropped as OCR noise rather than guessed at, matching this
- * app's existing "never fabricate, only extract" convention; duplicate
- * matches for the same item (e.g. it appears in more than one inventory
- * slot) are summed rather than the last one winning.
+ * Matches OCR'd inventory text against a known item-name list. Confirmed against two real
+ * screenshots (a Warehouse and a Base Command Center's storage panel): the game shows each
+ * stack as "Name < qty >" — a stepper-style control around the count, not the "Name x<qty>"
+ * suffix Corp Request cards use (an earlier version of this function assumed that format by
+ * analogy, which is why it recognized nothing against real inventory screens). Rather than
+ * hard-coding the exact bracket glyphs — OCR isn't guaranteed to render a stepper's arrow
+ * icons as literal "<"/">" characters — this locates the LAST number on the line (see
+ * LAST_NUMBER above) and treats everything before it as name candidate text, so it tolerates
+ * unknown OCR artifacts on either side of the count. A line that doesn't match a *known* item
+ * name afterward is silently dropped as OCR noise rather than guessed at, matching this app's
+ * existing "never fabricate, only extract" convention; duplicate matches for the same item
+ * (e.g. it appears in more than one inventory slot) are summed rather than the last one
+ * winning.
  */
 export function parseInventorySnapshot(
   rawText: string,
@@ -35,12 +44,15 @@ export function parseInventorySnapshot(
     .map((line) => line.trim())
     .filter(Boolean)
     .forEach((line) => {
-      const m = line.match(/^(.*?)\s*[x×]\s*([\d,]+)\s*$/i)
-      if (!m) return
-      const rawName = m[1].replace(/^[^a-zA-Z"]+/, '').trim() // drop leading icon-glyph junk OCR sometimes emits
-      const qty = toNumber(m[2])
-      if (!rawName || qty === null || qty <= 0) return
-      const canonical = known.get(normalizeName(rawName))
+      const numberMatch = line.match(LAST_NUMBER)
+      if (!numberMatch || numberMatch.index === undefined) return
+      const qty = toNumber(numberMatch[1])
+      if (qty === null || qty <= 0) return
+      // A "Name x<qty>" suffix (Corp Request cards) leaves a trailing x/× multiplier glyph
+      // right before the number — strip it before normalizing, since normalizeName only
+      // strips non-alphanumeric characters and 'x' is a real letter, not punctuation.
+      const namePart = line.slice(0, numberMatch.index).replace(/[x×]\s*$/i, '')
+      const canonical = known.get(normalizeName(namePart))
       if (!canonical) return
       items[canonical] = (items[canonical] ?? 0) + qty
     })

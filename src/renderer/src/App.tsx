@@ -47,24 +47,26 @@ export default function App(): React.JSX.Element {
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          className={`app-tabbar-settings-btn app-tabbar-overlay-btn${overlayVisible ? ' app-tabbar-settings-btn--active' : ''}`}
-          title={overlayVisible ? 'Hide overlay' : 'Show overlay'}
-          aria-label="Toggle overlay"
-          onClick={() => void toggleOverlay()}
-        >
-          <span aria-hidden="true">▢</span> Overlay
-        </button>
-        <button
-          type="button"
-          className="app-tabbar-settings-btn"
-          title="Settings"
-          aria-label="Settings"
-          onClick={() => setSettingsOpen(true)}
-        >
-          ⚙
-        </button>
+        <div className="app-tabbar-icon-group">
+          <button
+            type="button"
+            className={`app-tabbar-settings-btn app-tabbar-overlay-btn${overlayVisible ? ' app-tabbar-settings-btn--active' : ''}`}
+            title={overlayVisible ? 'Hide overlay' : 'Show overlay'}
+            aria-label="Toggle overlay"
+            onClick={() => void toggleOverlay()}
+          >
+            <span aria-hidden="true">▢</span> Overlay
+          </button>
+          <button
+            type="button"
+            className="app-tabbar-settings-btn"
+            title="Settings"
+            aria-label="Settings"
+            onClick={() => setSettingsOpen(true)}
+          >
+            ⚙
+          </button>
+        </div>
         <div className="app-tabbar-author">by OldManSutii</div>
       </nav>
       <main className="app-content">

@@ -71,6 +71,18 @@ const ITEMS: ItemsMap = {
       // default via a divide-by-zero.
       { inputs: {}, output: 1, byproducts: {}, machine: 'Smelter', machineTime: '', handTime: null, power: null }
     ]
+  },
+  // On a different machine than Widget (Chemical Factory, unused elsewhere in this fixture)
+  // specifically so adding it doesn't perturb the existing bestOutputPerHour('Assembler')
+  // test's assumption that Widget is the machine's only candidate.
+  Gizmo: {
+    category: 'Parts',
+    gameTier: 1,
+    value: 8,
+    weight: 1,
+    recipes: [
+      { inputs: { 'Iron Ingot': 1 }, output: 2, byproducts: {}, machine: 'Chemical Factory', machineTime: '30s', handTime: null, power: '4 MA·s' }
+    ]
   }
 }
 const RAW_INFO: RawInfoMap = {}
@@ -83,6 +95,8 @@ const {
   outputPerHour,
   outputRateForRecipeKey,
   bestOutputPerHour,
+  recipePower,
+  recipePowerForKey,
   BUILDING_TO_MACHINE,
   MANUAL_OPERATION_MACHINES
 } = await import('../machineRecipes')
@@ -122,6 +136,29 @@ describe('outputPerHour', () => {
 
   it('returns 0 for an unparseable/empty machineTime instead of dividing by zero', () => {
     expect(outputPerHour(ITEMS.Broken.recipes[0])).toBe(0)
+  })
+})
+
+describe('recipePower', () => {
+  it('parses a numeric value off the power string, ignoring the unit suffix', () => {
+    expect(recipePower(ITEMS.Gizmo.recipes[0])).toBe(4)
+  })
+
+  it('is null when the recipe has no power modeled at all', () => {
+    expect(recipePower(ITEMS['Iron Ingot'].recipes[0])).toBeNull()
+  })
+})
+
+describe('recipePowerForKey', () => {
+  it('resolves a valid recipeKey to its recipe\'s power value', () => {
+    expect(recipePowerForKey('Gizmo#0')).toBe(4)
+  })
+
+  it('is null for a recipe with no power modeled, or an empty/unselected/stale key', () => {
+    expect(recipePowerForKey('Iron Ingot#0')).toBeNull()
+    expect(recipePowerForKey('')).toBeNull()
+    expect(recipePowerForKey(undefined)).toBeNull()
+    expect(recipePowerForKey('Nonexistent Item#0')).toBeNull()
   })
 })
 

@@ -195,9 +195,26 @@ select {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px 10px;
   color: var(--text-muted);
-  font-size: 13px;
   cursor: pointer;
+  white-space: nowrap;
+}
+.hide-unowned-toggle:hover {
+  color: var(--text);
+  border-color: var(--amber);
+}
+.hide-unowned-toggle.active {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+.hide-unowned-toggle input[type='checkbox'] {
+  margin: 0;
 }
 
 .blueprint-manager-panel {

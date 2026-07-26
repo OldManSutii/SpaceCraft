@@ -1,6 +1,6 @@
 import { BMAP } from './data'
-import { outputRateForRecipeKey } from '../../data/machineRecipes'
-import type { BuildingDef, Layout, LayoutData, PlacedBuilding } from './types'
+import { outputRateForRecipeKey, recipePowerForKey } from '../../data/machineRecipes'
+import type { BuildingDef, Layout, LayoutData, PlacedBuilding, PlacedSettings } from './types'
 
 export function blankLayoutData(): LayoutData {
   // Odd so the auto-placed Base HUB lands on an actual center cell (12 on each side) instead of
@@ -50,8 +50,14 @@ export function collides(layout: LayoutData, col: number, row: number, w: number
   return false
 }
 
-/** Some buildings (Xenic Farm, Power Transmitter) have no fixed power draw — it depends on per-instance settings. */
-export function instancePower(p: PlacedBuilding, def: BuildingDef): number {
+/**
+ * Some buildings (Xenic Farm, Power Transmitter) have no fixed power draw — it depends on
+ * per-instance settings. Takes a plain settings bag rather than a full PlacedBuilding so the
+ * same resolution logic can preview power for an *armed* (not-yet-placed) selection in the
+ * building palette, not just an already-placed instance — see instancePower below for the
+ * placed-instance wrapper every other consumer (tooltip, summary totals) uses.
+ */
+export function resolvePower(def: BuildingDef, settings: PlacedSettings | undefined, customPower?: number): number {
   const config = def.config
   if (!config) return def.power
   if (config.type === 'options') {
@@ -60,20 +66,32 @@ export function instancePower(p: PlacedBuilding, def: BuildingDef): number {
     // Temperature) — not a replacement for it.
     let total = def.power
     for (const f of config.fields) {
-      const val = p.settings?.[f.key] || f.default
+      const val = settings?.[f.key] || f.default
       total += f.options[val] !== undefined ? f.options[val] : 0
     }
     return total
   }
   if (config.type === 'customPower') {
-    return p.customPower !== undefined && p.customPower !== null ? p.customPower : config.default || 0
+    return customPower !== undefined && customPower !== null ? customPower : config.default || 0
   }
   if (config.type === 'variant') {
-    const val = p.settings?.[config.field] || config.default
+    const val = settings?.[config.field] || config.default
     const opt = config.options[val]
     return opt ? opt.power : def.power
   }
+  if (config.type === 'recipe') {
+    // Real per-recipe power isn't modeled for every machine in the source data (e.g.
+    // Crystallizer/Factory recipes are frequently null there) — fall back to the building's
+    // own static default rather than showing 0/nothing when a selected recipe just doesn't
+    // have this figure yet.
+    const power = recipePowerForKey(settings?.[config.field])
+    return power !== null ? power : def.power
+  }
   return def.power
+}
+
+export function instancePower(p: PlacedBuilding, def: BuildingDef): number {
+  return resolvePower(def, p.settings, p.customPower)
 }
 
 /** For variant-type buildings (e.g. Smelter), materials depend on which variant is currently selected. */

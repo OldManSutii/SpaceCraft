@@ -59,6 +59,13 @@ export function outputPerHour(recipe: Recipe): number {
   return seconds > 0 ? recipe.output * (3600 / seconds) : 0
 }
 
+/** Parses a recipe's power-cost field (e.g. "4 MA·s", from craftingCalculator's items.json) into a plain number -- null if unmodeled (many recipes on some machines, e.g. Crystallizer/Factory, simply don't have this in the source data) or unparseable. parseFloat stops at the first non-numeric character, so the unit suffix doesn't need stripping separately. */
+export function recipePower(recipe: Recipe): number | null {
+  if (!recipe.power) return null
+  const n = parseFloat(recipe.power)
+  return Number.isNaN(n) ? null : n
+}
+
 /**
  * Resolves a recipeKey (as stored in a RecipeConfig-driven placed building's
  * settings field, see recipeOptionsForMachine) back to its item name and
@@ -70,6 +77,14 @@ export function outputRateForRecipeKey(key: string | undefined): { itemName: str
   const resolved = recipeFromKey(key)
   if (!resolved) return null
   return { itemName: resolved.itemName, perHour: outputPerHour(resolved.recipe) }
+}
+
+/** Resolves a recipeKey back to its recipe's power-cost value (see recipePower) — null for an empty/unselected/stale key, or a recipe whose power just isn't modeled in the source data. */
+export function recipePowerForKey(key: string | undefined): number | null {
+  if (!key) return null
+  const resolved = recipeFromKey(key)
+  if (!resolved) return null
+  return recipePower(resolved.recipe)
 }
 
 /**

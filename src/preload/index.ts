@@ -21,7 +21,7 @@ interface OcrError {
 }
 type OcrBatchEntry = OcrResult | OcrError
 // Duplicated from src/main/ocrRegions.ts, same cross-tsconfig-project reason as above.
-type OcrRegion = 'corpRequestsPanel'
+type OcrRegion = 'corpRequestsPanel' | 'overlayInventoryPanel'
 
 // Duplicated from src/main/overlay.ts for the same cross-tsconfig-project reason as the OCR
 // types above.

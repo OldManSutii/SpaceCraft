@@ -41,8 +41,17 @@
   white-space: nowrap;
 }
 
-.app-tabbar-settings-btn {
+.app-tabbar-icon-group {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.app-tabbar-icon-group + .app-tabbar-author {
+  margin-left: 14px;
+}
+
+.app-tabbar-settings-btn {
   background: transparent;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -73,9 +82,6 @@
   letter-spacing: 0.5px;
   text-transform: uppercase;
   white-space: nowrap;
-}
-.app-tabbar-settings-btn + .app-tabbar-author {
-  margin-left: 14px;
 }
 
 .settings-dialog-panel {

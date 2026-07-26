@@ -80,7 +80,13 @@ vi.mock('../../../data/machineRecipes', () => ({
     if (key === 'Wire#0') return { itemName: 'Wire', perHour: 80 }
     if (key === 'Nut and Bolt#0') return { itemName: 'Nut and Bolt', perHour: 40 }
     return null
-  }
+  },
+  // 'Gizmo#0' has a real modeled power (7); every other key is null (unmodeled), so
+  // instancePower()/resolvePower() fall back to the building's own static def.power in that
+  // case -- exactly what the existing power assertions below already expect (e.g. "two
+  // assemblers draw 4 each" == Assembler's static buildings.json power, not a per-recipe
+  // override, since those use 'Wire#0' which has no modeled power here).
+  recipePowerForKey: (key: string | undefined) => (key === 'Gizmo#0' ? 7 : null)
 }))
 
 const {
@@ -171,6 +177,19 @@ describe('instancePower / instanceMats', () => {
 
     const defaults: PlacedBuilding = { id: 2, key: 'farm', col: 0, row: 0, w: 3, h: 2, rot: false }
     expect(instancePower(defaults, BMAP.farm)).toBe(10) // base(10) + Temperate(0) + None(0)
+  })
+
+  it('recipe: uses the selected recipe\'s real modeled power when available', () => {
+    const p: PlacedBuilding = { id: 1, key: 'assembler', col: 0, row: 0, w: 1, h: 1, rot: false, settings: { recipe: 'Gizmo#0' } }
+    expect(instancePower(p, BMAP.assembler)).toBe(7)
+  })
+
+  it('recipe: falls back to the building\'s static power when the selected recipe has no power modeled, or none is selected yet', () => {
+    const unmodeled: PlacedBuilding = { id: 1, key: 'assembler', col: 0, row: 0, w: 1, h: 1, rot: false, settings: { recipe: 'Wire#0' } }
+    expect(instancePower(unmodeled, BMAP.assembler)).toBe(4) // Assembler's static buildings.json power
+
+    const unset: PlacedBuilding = { id: 2, key: 'assembler', col: 0, row: 0, w: 1, h: 1, rot: false }
+    expect(instancePower(unset, BMAP.assembler)).toBe(4)
   })
 })
 

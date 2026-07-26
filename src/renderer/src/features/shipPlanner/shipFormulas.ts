@@ -32,7 +32,20 @@ const C = {
   multiThrustScale: 0.8,
   multiBoostThrustScale: 0.8,
   maneuverabilityScale: 280,
-  maneuverabilityWeightPower: 1.5
+  maneuverabilityWeightPower: 1.5,
+  // Warning-threshold constants, from the game's own `constant` sheet (data.cdb.json),
+  // not reverse-engineered from a UI — see docs/V2-ROADMAP.md Item 1's "Post-v2.0
+  // refinements" for how each is applied. `minIntegrity` is a confirmed hard floor
+  // (`ShipStatMinIntegrity`); `warnSystemSupport`/`warnIntegrity` are confirmed
+  // early-warning ratios (`ShipStat_WarnSystemSupport`/`ShipStat_WarnIntegrity`) — a
+  // third, `ShipStat_WarnManeuvrability: 0.6`, exists in the same sheet but isn't
+  // applied here: maneuverability is an unbounded raw number in this planner's own
+  // formula (see maneuverability() below), not a 0-1 ratio, and no consuming formula
+  // for that constant was recoverable from the data alone — applying 0.6 to it
+  // directly would be a guess, not a verified fact, so it's deliberately left uncolored.
+  minIntegrity: 0.2,
+  warnSystemSupport: 1.1,
+  warnIntegrity: 0.5
 }
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -100,4 +113,26 @@ export function maneuverability(steeringStrengthSum: number, shipWeight: number)
 
 export function isUnderpowered(shipWeight: number, engineForce: number): boolean {
   return shipWeight > 0 && engineForce < shipWeight
+}
+
+/** Integrity has genuinely stopped functioning at full effect — `ShipStatMinIntegrity` in the game's own data, not a UI-only alert level. */
+export function isIntegrityCritical(integrityPercent: number): boolean {
+  return integrityPercent < C.minIntegrity * 100
+}
+
+/** Below `ShipStat_WarnIntegrity` but not yet at the hard floor — an early warning, not yet a real functional loss. */
+export function isIntegrityWarning(integrityPercent: number): boolean {
+  return integrityPercent < C.warnIntegrity * 100 && !isIntegrityCritical(integrityPercent)
+}
+
+/** Requirement has actually exceeded Support — systemEfficiency() is already measurably below 1 at this point, a real effect, not just a UI alert. */
+export function isSystemSupportCritical(support: number, requirement: number): boolean {
+  return requirement > support
+}
+
+/** Support/Requirement has dropped under the game's own `ShipStat_WarnSystemSupport` safety-margin ratio (support is less than 1.1x requirement) but hasn't yet crossed into an actual deficit. */
+export function isSystemSupportWarning(support: number, requirement: number): boolean {
+  if (isSystemSupportCritical(support, requirement)) return false
+  if (requirement <= 0) return false
+  return support < requirement * C.warnSystemSupport
 }

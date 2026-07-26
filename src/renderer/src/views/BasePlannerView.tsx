@@ -29,6 +29,7 @@ export default function BasePlannerView(): React.JSX.Element {
   const [armedVariantChoice, setArmedVariantChoice] = useState<Record<string, string>>({})
   const [armedMaterialChoice, setArmedMaterialChoice] = useState<Record<string, string>>({})
   const [armedOptionsChoice, setArmedOptionsChoice] = useState<Record<string, Record<string, string>>>({})
+  const [armedRecipeChoice, setArmedRecipeChoice] = useState<Record<string, string>>({})
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [multiSelectIds, setMultiSelectIds] = useState<Set<number>>(new Set())
   const [zoomMode, setZoomMode] = useState<'auto' | 'manual'>('auto')
@@ -88,7 +89,18 @@ export default function BasePlannerView(): React.JSX.Element {
     if (!def) return
     const w = armedRot ? def.h : def.w
     const h = armedRot ? def.w : def.h
-    placeBuilding(armedKey, col, row, w, h, armedRot, armedVariantChoice[armedKey], armedMaterialChoice[armedKey], armedOptionsChoice[armedKey])
+    placeBuilding(
+      armedKey,
+      col,
+      row,
+      w,
+      h,
+      armedRot,
+      armedVariantChoice[armedKey],
+      armedMaterialChoice[armedKey],
+      armedOptionsChoice[armedKey],
+      armedRecipeChoice[armedKey]
+    )
   }
 
   function handleRotateSelected(): void {
@@ -160,6 +172,7 @@ export default function BasePlannerView(): React.JSX.Element {
           armedVariantChoice={armedVariantChoice}
           armedMaterialChoice={armedMaterialChoice}
           armedOptionsChoice={armedOptionsChoice}
+          armedRecipeChoice={armedRecipeChoice}
           onArm={handleArm}
           onSetVariant={(key, value) => {
             setArmedVariantChoice((c) => ({ ...c, [key]: value }))
@@ -169,6 +182,7 @@ export default function BasePlannerView(): React.JSX.Element {
           onSetOption={(key, fieldKey, value) =>
             setArmedOptionsChoice((c) => ({ ...c, [key]: { ...c[key], [fieldKey]: value } }))
           }
+          onSetRecipe={(key, value) => setArmedRecipeChoice((c) => ({ ...c, [key]: value }))}
         />
 
         <div className={`canvas-wrap${armedKey ? ' armed' : ''}`} ref={canvasWrapRef}>
