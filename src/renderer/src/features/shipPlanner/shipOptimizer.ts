@@ -32,14 +32,23 @@
  *     was satisfied. A move that only helps the objective by itself
  *     breaking a constraint isn't simply discarded, though — a strictly
  *     single-move-per-step search would otherwise never find something
- *     like "add an Engine for Boost Speed, and enough extra hull in the
- *     *same* step to keep System Efficiency above its floor," since
- *     neither half alone is acceptable on its own. Each step also tries
- *     pairing the single best objective-improving move (regardless of
- *     feasibility) with one immediate repair step on top of it, and takes
- *     that combined pair if the result is fully feasible and nets a real
- *     objective gain — a bounded, one-level lookahead, not a recursive
- *     search, so it stays cheap.
+ *     like "add an Engine for Boost Speed, and enough extra hull *and*
+ *     several Generators in the same step to keep System Efficiency and a
+ *     power-ratio constraint above their floors," since no partial subset
+ *     of that trade is acceptable on its own. Each step also tries pairing
+ *     the single best objective-improving move (regardless of feasibility)
+ *     with a *full repair-to-convergence* chain on top of it (repeatedly
+ *     taking whichever move most reduces violation until satisfied or
+ *     nothing helps further, not just one step — see repairToConvergence()),
+ *     and takes that combined result if it's fully feasible and nets a real
+ *     objective gain. A single repair step isn't enough in general: adding
+ *     one Engine can, on its own, turn a trivially-satisfied ratio
+ *     constraint (denominator ~0, "nothing to be a percentage of" — see
+ *     RatioConstraint's own doc comment) into a badly-violated one (boost
+ *     power draw suddenly dwarfing existing power production), needing
+ *     several Generator additions to fix, not one — a real bug found and
+ *     fixed from an actual reported build (see docs/V2-ROADMAP.md) where
+ *     the search got permanently stuck at zero Engines as a result.
  */
 import { HULL_FRAMES, SHIP_PARTS } from './data'
 import { itemExists } from '../../data/itemInfo'
@@ -76,6 +85,26 @@ export interface RatioConstraint {
 export interface AutoFillGoal {
   objectiveKey: string
   direction: 'maximize' | 'minimize'
+  /**
+   * Optional bounds on the objective's own real value, on top of whatever
+   * it's being maximized/minimized toward. Each one plays a different role
+   * depending on `direction`:
+   *  - The bound *beyond* the optimization direction (`objectiveMin` for
+   *    'maximize', `objectiveMax` for 'minimize') is a **required floor/
+   *    ceiling** — folded into the same `constraints` handling as a plain
+   *    `GoalConstraint` targeting the objective's own key, so a result that
+   *    doesn't clear it is never `satisfied`, exactly like any other
+   *    constraint.
+   *  - The bound *in* the optimization direction (`objectiveMax` for
+   *    'maximize', `objectiveMin` for 'minimize') is a **satisficing
+   *    target** — once the real value reaches it, the search stops chasing
+   *    further gains on this objective (though it may still drift past it
+   *    as a side effect of satisfying some other constraint). Leaving it
+   *    unset means "no cap" — keep pushing the objective as far as
+   *    possible, the default and previously-only behavior.
+   */
+  objectiveMin?: number
+  objectiveMax?: number
   constraints: GoalConstraint[]
   ratioConstraints?: RatioConstraint[]
 }
@@ -247,6 +276,54 @@ function bestMove(
   return best
 }
 
+/**
+ * Repeatedly takes whichever single move most reduces total violation,
+ * starting from `startParts`/`startEval`, until satisfied or no further
+ * move helps (or `maxSteps` is hit) — used by the combo lookahead below to
+ * fully repair after a raw objective-improving move, not just one step (see
+ * this file's own top-level doc comment for why one step often isn't
+ * enough). `maxSteps` bounds worst-case cost the same way `maxIterations`
+ * bounds the outer loop, since this can now run once per outer iteration.
+ *
+ * `protectedKeys` excludes the given candidate key(s) from this repair
+ * chain entirely -- critical, not cosmetic: the whole point of this
+ * function is to repair the fallout of one specific objective-improving
+ * move (e.g. an Engine addition that blew out a power-ratio constraint),
+ * but plain violation-reduction scoring can't tell "add 8 Generators" apart
+ * from "undo the Engine that caused this" -- the latter is a strictly
+ * bigger one-step violation reduction (straight back to the previously-
+ * satisfied state) than any single incremental repair move, so an
+ * unprotected repair search reliably backtracks and erases the very move
+ * it was supposed to build on. Protecting that key removes the backtrack
+ * option, forcing genuine forward repair.
+ */
+function repairToConvergence(
+  startParts: ShipParts,
+  startEval: EvalResult,
+  candidates: Candidate[],
+  bySlot: Map<string, Candidate[]>,
+  patches: Record<string, PatchAllocation[]>,
+  modeOverrides: Record<string, string>,
+  activeOverrides: Record<string, boolean>,
+  environment: ShipEnvironmentId,
+  constraints: GoalConstraint[],
+  ratioConstraints: RatioConstraint[],
+  maxSteps: number,
+  protectedKeys: string[]
+): Move {
+  const repairCandidates = candidates.filter((c) => !protectedKeys.includes(c.key))
+  const repairBySlot = protectedKeys.length === 0 ? bySlot : groupBySlot(repairCandidates)
+  let current = startParts
+  let currentEval = startEval
+  for (let i = 0; i < maxSteps && currentEval.violationScore > EPSILON; i++) {
+    const step = bestMove(current, repairCandidates, repairBySlot, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, (ev) => currentEval.violationScore - ev.violationScore)
+    if (!step) break
+    current = step.parts
+    currentEval = step.evalResult
+  }
+  return { parts: current, evalResult: currentEval }
+}
+
 export function runAutoFill(
   build: {
     parts: ShipParts
@@ -268,12 +345,33 @@ export function runAutoFill(
   const bySlot = groupBySlot(candidates)
   const ratioConstraints = goal.ratioConstraints ?? []
   const objectiveSign = goal.direction === 'maximize' ? 1 : -1
-  const objectiveValue = (ev: EvalResult): number => getGoalStatSearchValue(ev.totals, goal.objectiveKey)
+
+  // The bound *beyond* the optimization direction is a required floor/ceiling
+  // -- folded into `constraints` as a plain GoalConstraint on the objective's
+  // own key, so it's never satisfied without clearing it, reusing all the
+  // same real-vs-search-proxy handling evaluate() already does for every
+  // other constraint. See AutoFillGoal.objectiveMin/objectiveMax's own doc comment.
+  const requiredBound = goal.direction === 'maximize' ? goal.objectiveMin : goal.objectiveMax
+  const constraints: GoalConstraint[] =
+    requiredBound === undefined ? goal.constraints : [...goal.constraints, { statKey: goal.objectiveKey, op: goal.direction === 'maximize' ? '>=' : '<=', value: requiredBound }]
+
+  // The bound *in* the optimization direction is a satisficing target --
+  // once reached, further single-move "improvement" beyond it reads as zero
+  // gain (both sides of the comparison clip to the same value), so the
+  // search naturally stops chasing it further. Leaving it unset (the
+  // default) means no cap -- keep maximizing/minimizing without bound.
+  const satisficingBound = goal.direction === 'maximize' ? goal.objectiveMax : goal.objectiveMin
+  const objectiveValue = (ev: EvalResult): number => {
+    const v = getGoalStatSearchValue(ev.totals, goal.objectiveKey)
+    if (satisficingBound === undefined) return v
+    return goal.direction === 'maximize' ? Math.min(v, satisficingBound) : Math.max(v, satisficingBound)
+  }
+
   const sweep = (baseParts: ShipParts, score: (ev: EvalResult) => number): Move | null =>
-    bestMove(baseParts, candidates, bySlot, patches, modeOverrides, activeOverrides, environment, goal.constraints, ratioConstraints, score)
+    bestMove(baseParts, candidates, bySlot, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, score)
 
   let current: ShipParts = { ...build.parts }
-  let currentEval = evaluate(current, patches, modeOverrides, activeOverrides, environment, goal.constraints, ratioConstraints)
+  let currentEval = evaluate(current, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints)
   let iterations = 0
 
   for (; iterations < maxIterations; iterations++) {
@@ -289,19 +387,22 @@ export function runAutoFill(
       const safeGain = safe ? objectiveSign * (objectiveValue(safe.evalResult) - objectiveValue(currentEval)) : -Infinity
 
       // Second, a one-level lookahead: the single best objective-improving
-      // move regardless of feasibility, paired with one repair step on top
-      // of it. If that combined pair comes out fully satisfied and still
-      // nets a real objective gain, it's a legitimate trade (e.g. add an
-      // Engine, then also add enough hull in the same step to cover the
-      // System Support it costs) that the "safe" sweep above could never
-      // reach on its own, since neither half alone clears the safe bar.
+      // move regardless of feasibility, paired with a full repair-to-
+      // convergence chain on top of it (not just one step -- see this
+      // file's own top-level doc comment for why one step often isn't
+      // enough, e.g. one Engine addition needing several Generators to
+      // restore a power-ratio constraint, not just one). If that combined
+      // result comes out fully satisfied and still nets a real objective
+      // gain, it's a legitimate trade the "safe" sweep above could never
+      // reach on its own, since no partial subset of it clears the safe bar.
       const rawBest = sweep(current, (ev) => objectiveSign * (objectiveValue(ev) - objectiveValue(currentEval)))
       let combo: Move | null = null
       if (rawBest && rawBest.evalResult.violationScore > EPSILON) {
-        const repairStep = sweep(rawBest.parts, (ev) => rawBest.evalResult.violationScore - ev.violationScore)
-        if (repairStep && repairStep.evalResult.violationScore <= EPSILON) {
-          const comboGain = objectiveSign * (objectiveValue(repairStep.evalResult) - objectiveValue(currentEval))
-          if (comboGain > EPSILON) combo = { parts: repairStep.parts, evalResult: repairStep.evalResult }
+        const increasedKeys = Object.keys(rawBest.parts).filter((k) => (rawBest.parts[k] ?? 0) > (current[k] ?? 0))
+        const repaired = repairToConvergence(rawBest.parts, rawBest.evalResult, candidates, bySlot, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, maxIterations, increasedKeys)
+        if (repaired.evalResult.violationScore <= EPSILON) {
+          const comboGain = objectiveSign * (objectiveValue(repaired.evalResult) - objectiveValue(currentEval))
+          if (comboGain > EPSILON) combo = repaired
         }
       }
       const comboGain = combo ? objectiveSign * (objectiveValue(combo.evalResult) - objectiveValue(currentEval)) : -Infinity

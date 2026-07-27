@@ -1,5 +1,5 @@
-import { create } from 'zustand'
 import { useBlueprintOwnershipStore } from '../features/craftingCalculator/blueprintStore'
+import { useSettingsStore } from '../store/settings'
 
 /**
  * Whether a recipe should be shown given its ownership state and the
@@ -11,29 +11,14 @@ export function isRecipeVisible(owned: boolean, hideUnowned: boolean): boolean {
   return owned || !hideUnowned
 }
 
-interface HideUnownedState {
-  hideUnowned: boolean
-  toggleHideUnowned: () => void
-}
-
-/**
- * Shared, session-only "hide unowned recipes" preference — deliberately not
- * persisted, and shared (not per-feature) across both Crafting Calculator
- * and Base Planner, since it's the same underlying "only show recipes I can
- * actually use" intent in either tool.
- */
-export const useHideUnownedStore = create<HideUnownedState>((set) => ({
-  hideUnowned: false,
-  toggleHideUnowned: () => set((s) => ({ hideUnowned: !s.hideUnowned }))
-}))
-
 /**
  * Reusable recipe-ownership display primitive (roadmap foundational task
- * #6). Both Crafting Calculator's ItemCard/RecipeBlock and Base Planner's
- * per-building recipe picker should import this instead of each rolling
- * their own flagging UI — it deliberately flags unowned recipes rather than
- * gating on them, with an opt-in hide toggle, per the "flag, don't gate"
- * requirement.
+ * #6). Every consumer that needs to flag/hide unowned content -- Crafting
+ * Calculator's ItemCard/RecipeBlock, Base Planner's recipe pickers, and
+ * Ship Planner's part catalog -- imports this instead of each rolling its
+ * own flagging UI. `hideUnowned` is a single, global, persisted preference
+ * (Settings dialog, see store/settings.ts's hideUnownedRecipes) so toggling
+ * it in one tool applies consistently everywhere, not per-feature.
  */
 export function useOwnedRecipes(): {
   isOwned: (key: string) => boolean
@@ -42,13 +27,13 @@ export function useOwnedRecipes(): {
   toggleHideUnowned: () => void
 } {
   const ownedRecipeKeys = useBlueprintOwnershipStore((s) => s.ownedRecipeKeys)
-  const hideUnowned = useHideUnownedStore((s) => s.hideUnowned)
-  const toggleHideUnowned = useHideUnownedStore((s) => s.toggleHideUnowned)
+  const hideUnowned = useSettingsStore((s) => s.hideUnownedRecipes)
+  const setHideUnownedRecipes = useSettingsStore((s) => s.setHideUnownedRecipes)
 
   return {
     isOwned: (key) => ownedRecipeKeys.has(key),
     isVisible: (key) => isRecipeVisible(ownedRecipeKeys.has(key), hideUnowned),
     hideUnowned,
-    toggleHideUnowned
+    toggleHideUnowned: () => setHideUnownedRecipes(!hideUnowned)
   }
 }

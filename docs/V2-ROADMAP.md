@@ -1752,6 +1752,146 @@ Overheat: 0.0s" / "Time to Critical Heat: Never" (matching the bare-hull
 fixed-point finding exactly), and all 3 new stats appear as selectable
 Auto-Fill objectives.
 
+## Post-v2.0 refinements #20: a real Auto-Fill bug found from a reported build, plus consistency/UI cleanup
+
+Five items from a single round of user feedback, the centerpiece being a
+genuine Auto-Fill bug reproduced against the user's own exported build
+(`spacecraftshipautotest.json` — locked Cockpit/FTL Engine/Mag-Plasma Tank/
+Radar/Shield, no hull/generator/battery/engine) with their exact reported
+goal: maximize Boost Speed, System Efficiency >= 50%, Power Production >=
+90% of (Engine + Boost usage). The reported result had **zero Engines** —
+not just suboptimal, entirely unflyable.
+
+- **Root cause, confirmed by direct reproduction before touching any code**:
+  with no Engine placed, the power-ratio constraint's denominator is ~0, so
+  it's trivially satisfied (see `RatioConstraint`'s own doc comment — "no
+  Engines" reads as "nothing to be a percentage of"). The instant *any*
+  Engine gets added, that denominator jumps from ~0 to a real number
+  (Engine draw plus, especially, Boost draw — often hundreds of MA) while
+  power production stays small (one starter Generator), so a single Engine
+  addition can turn a trivially-satisfied ratio constraint into a badly
+  violated one needing *several* Generator additions to fix, not one. The
+  search's own combo lookahead (see #16/#18/#19's writeups) only ever tried
+  *one* repair step after the objective-improving move — nowhere near
+  enough here — so it correctly judged every single-Engine addition as
+  unfixably worse and never took it, leaving Boost Speed pinned at its
+  zero-Engine floor of 5 forever. Confirmed by direct computation before
+  any fix: adding 1 cheap Engine + 1 small hull piece restored System
+  Efficiency fine, but dropped the power ratio to ~11% against a 90%
+  requirement — nowhere close, and completely invisible to a one-step
+  repair.
+- **Fix: `repairToConvergence()`** — the combo lookahead's single repair
+  step became a full repair *chain* (repeatedly taking whichever move most
+  reduces violation until satisfied or nothing helps, same logic the outer
+  loop's own repair phase already uses, factored out and reused). A second,
+  subtler bug turned up immediately once this shipped: plain violation-
+  reduction scoring can't tell "add 8 Generators" apart from "undo the
+  Engine that caused this" — reverting the Engine is a strictly *bigger*
+  one-step violation reduction (straight back to the previously-satisfied
+  state) than any incremental repair move, so an unprotected repair chain
+  reliably backtracked and erased the very move it was supposed to build
+  on. Fixed with a `protectedKeys` parameter — the repair chain simply
+  can't touch whichever candidate key(s) the objective move just increased,
+  removing the backtrack option entirely and forcing genuine forward
+  repair. Reproducing the user's exact build+goal after both fixes: Boost
+  Speed went from a stuck **5** to **49.1**, with 4× "Long Haul Booster"
+  Engines, 2× Fusion Generator, a battery, and real hull — fully valid,
+  fully satisfied.
+- **Hull material choice (Thermal Titanium vs. Levinium+Solid), investigated
+  and resolved as a side effect of the same fix, not a separate bug.** In
+  the original (buggy) run, the search never got far enough to need much
+  hull at all — Thermal Titanium happened to be the first cheap choice that
+  cleared the System Efficiency floor early, and a search that's already
+  stuck can't discover a materially different hull strategy since that
+  would need reverting multiple already-placed pieces, which single-move
+  greedy search doesn't do. Once the repair fix let the search actually
+  chase Boost Speed properly, needing real hull to support 4 Engines, it
+  independently switched to **Levinium** (confirmed via `hullFrames.json`:
+  much better System-Support-per-weight than Thermal Titanium, and weight
+  matters directly to Boost Speed's own formula) — with zero code changes
+  targeting hull selection specifically. Separately confirmed by hand
+  against the real stats: Levinium alone has far better Support/weight but
+  terrible Frame/weight (hurting Integrity badly at scale); Solid Frame has
+  zero Support but excellent Frame/weight; Thermal Titanium sits at a
+  reasonable middle point. Which combination is actually "best" depends on
+  which stat the search is optimizing for — Effective Hull/Integrity were
+  never the configured objective in the reported run, so the search
+  correctly had no reason to optimize for them.
+- **"Fully maximize, don't stop at the minimum passing value" + optional
+  Min/Max objective bounds.** Added `AutoFillGoal.objectiveMin`/
+  `objectiveMax`: the bound *beyond* the optimization direction
+  (`objectiveMin` for maximize, `objectiveMax` for minimize) is a required
+  floor/ceiling, folded into the same constraint-evaluation machinery as
+  any other `GoalConstraint` (targeting the objective's own stat key, so it
+  gets the same real-vs-search-proxy handling for free); the bound *in* the
+  optimization direction (`objectiveMax` for maximize, `objectiveMin` for
+  minimize) is an optional satisficing target — once the real value reaches
+  it, the search stops chasing further gains on that objective, clipping
+  both sides of every gain comparison to the same capped value so the
+  greedy search naturally sees zero further improvement past it. Leaving
+  both unset (still the default) means "no cap" — keep optimizing as far as
+  possible, which combined with the repair-to-convergence fix above is what
+  actually delivers on "absolutely maximise that stat" for the common case
+  with no bounds set at all. New Min/Max number inputs in
+  `AutoFillModal.tsx`, both optional, labeled dynamically based on the
+  selected direction.
+- **Blueprint Manager's "Mark all owned"/"Mark all unowned" buttons were
+  silently unstyled.** Both already used `className="btn"`, but `.btn` is
+  scoped per-feature-view everywhere else (`.crafting-calculator-view
+  .btn`, `.ship-planner-view .btn`, `.corp-requests-view .btn`) —
+  `BlueprintManager` is a global, app-wide component (opened from the top
+  bar, not nested inside any feature view), so those rules never applied at
+  all and the buttons rendered as bare default browser buttons. Fixed with
+  a new global `.btn` rule in `theme.css`; higher specificity on every
+  existing `.foo-view .btn` rule means this changes nothing for any
+  already-styled button, only fills in the gap for components outside a
+  feature view.
+- **"Hide unowned recipes" moved from a Crafting-Calculator-only toolbar
+  button into a persisted, global Settings checkbox**, and its effect now
+  reaches everywhere, including Ship Planner. Previously this was a
+  session-only local Zustand store (`useHideUnownedStore`) read only by
+  Crafting Calculator's own toggle and Base Planner's recipe pickers — Ship
+  Planner's `PartCatalog.tsx` had a completely separate, *hard* gate
+  (`isItemOwned()`, unconditional) hiding any part with no owned recipe no
+  matter what, a deliberate departure from the app's "flag, don't gate"
+  convention decided in refinement #17. The user asked for real
+  consistency: one global setting controlling visibility everywhere, same
+  behavior in every tool. `hideUnownedRecipes` moved into the persisted
+  `useSettingsStore` (alongside `showUnobtainable`); `useOwnedRecipes()`
+  now reads/writes it there instead of its own local store; Ship Planner's
+  hard filter was replaced with the same `isRecipeVisible()` flag-or-hide
+  check every other tool already uses, plus a new `OwnershipBadge` on each
+  part row so an unowned-but-visible part is flagged instead of silently
+  indistinguishable from an owned one. `HideUnownedToggle.tsx` and its
+  dedicated `.hide-unowned-toggle` CSS were deleted (fully superseded by
+  the Settings checkbox, not left as dead code).
+- **Trimmed the "Show unobtainable items" settings description** — removed
+  the long explanatory paragraph, kept just the label, per explicit
+  request ("too long and not needed").
+- **Power Production ratio preset default changed from 80% to 100%**
+  (`AutoFillModal.tsx`'s `POWER_RATIO_PRESET`) — the Heat Dissipation
+  preset's own 80% default is untouched, this was specifically about power.
+
+**Verified**: `npm run typecheck` and `npm run test` pass (325/325 — up
+from 319). New `shipOptimizer.test.ts` cases reproduce the exact class of
+bug found: a combo needing multiple repair moves (not one) after an
+objective move breaks a ratio constraint, a dedicated check that the
+repair chain doesn't undo the objective move it's supposed to be building
+on, and 4 cases covering `objectiveMin`/`objectiveMax` as both a required
+bound and a satisficing cap in both directions. Live-verified end-to-end
+under `xvfb-run` + a fresh-profile Playwright Electron driver, including
+re-running the user's *exact* reported scenario against their *exact*
+exported build file: confirmed the Blueprint Manager buttons now render
+with real theme styling, the Settings dialog shows both checkboxes with
+the trimmed/added description text, Ship Planner's part catalog shows
+fewer rows with the global toggle on than off (proving it's a real,
+reactive flag rather than a hard gate), the Power ratio preset now starts
+at 100%, the Min/Max objective inputs render, and — the actual fix under
+test — importing the user's build and running their exact goal now adds
+4× Long Haul Booster Engines, 2× Fusion Generator, and real hull, with
+`result.satisfied: true`, instead of the originally-reported zero-Engine,
+unflyable result.
+
 ---
 
 ## Task Breakdown & Sequencing

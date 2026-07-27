@@ -191,33 +191,12 @@ select {
   letter-spacing: 0.02em;
 }
 
-.hide-unowned-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  padding: 6px 10px;
-  color: var(--text-muted);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.hide-unowned-toggle:hover {
-  color: var(--text);
-  border-color: var(--amber);
-}
-.hide-unowned-toggle.active {
-  color: var(--teal);
-  border-color: var(--teal);
-}
-
 /* Generic text-only toggle button (teal border/text when "on") -- same
-   recipe as .hide-unowned-toggle/.layout-active-toggle, factored out for
-   any new on/off toggle that should look the same, e.g. Ship Planner's
-   Lock/Active buttons (AddedPartsList.tsx). */
+   recipe as .layout-active-toggle, factored out for any new on/off toggle
+   that should look the same, e.g. Ship Planner's Lock/Active buttons
+   (AddedPartsList.tsx). "Hide unowned recipes" used to be one of these
+   (CraftingCalculatorView.tsx) before it moved into SettingsDialog.tsx as a
+   plain checkbox alongside "Show unobtainable items". */
 .toggle-btn {
   display: inline-flex;
   align-items: center;
@@ -239,6 +218,27 @@ select {
 .toggle-btn.active {
   color: var(--teal);
   border-color: var(--teal);
+}
+
+/* Global plain-button style, for components that aren't nested inside any
+   one feature view's own wrapper (e.g. BlueprintManager, SettingsDialog) --
+   every feature view defines its own scoped `.foo-view .btn` with this same
+   look, which wins on specificity inside that view; this is the fallback
+   for everywhere else so `className="btn"` looks consistent app-wide
+   instead of rendering unstyled outside a feature view's own CSS scope. */
+.btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 5px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.btn:hover {
+  color: var(--text);
+  border-color: var(--amber);
 }
 
 .blueprint-manager-panel {
@@ -370,6 +370,29 @@ select {
 }
 .autofill-objective-row select:first-child {
   flex: 0 0 120px;
+}
+.autofill-objective-bounds-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+.autofill-objective-bounds-row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.autofill-objective-bounds-row input[type='number'] {
+  width: 90px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 5px;
+  padding: 6px 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
 }
 .autofill-constraint-row select:first-child {
   flex: 1;

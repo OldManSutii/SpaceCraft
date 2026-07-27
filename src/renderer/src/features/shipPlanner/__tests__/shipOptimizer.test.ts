@@ -256,6 +256,54 @@ describe('runAutoFill', () => {
     expect(result.parts['generator__basic']).toBeGreaterThan(0)
   })
 
+  it('finds a combo needing MULTIPLE repair moves, not just one, after the objective-improving move breaks a ratio constraint', () => {
+    // Adding a single Strong Engine (powerConsumption 15) instantly breaks a
+    // trivially-satisfied ratio constraint (no engines yet -> denominator 0)
+    // into a real one needing >=15 production -- a single Basic Generator
+    // (10 MA) isn't enough on its own, a second one is required. A search
+    // whose combo lookahead only tries one repair step after the objective
+    // move can never find this trade at all (see this bug's own writeup in
+    // docs/V2-ROADMAP.md and shipOptimizer.ts's repairToConvergence()) --
+    // it would see "add Strong Engine" as unfixably worse in one step and
+    // never take it, staying stuck at zero engines/zero thrust forever.
+    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'battery__basic': 1 } }
+    const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
+    const result = runAutoFill(build, locked, {
+      objectiveKey: 'raw.thrust',
+      direction: 'maximize',
+      constraints: [],
+      ratioConstraints: [
+        { numeratorKeys: ['powerGenerationTotal'], denominatorKeys: ['powerUsageEngines', 'powerUsageBoost'], op: '>=', percentValue: 100 }
+      ]
+    })
+    expect(result.satisfied).toBe(true)
+    expect(result.totals.attenuatedThrust).toBeGreaterThan(0) // didn't stay stuck at zero engines
+    expect(result.parts['generator__basic'] ?? 0).toBeGreaterThanOrEqual(2)
+    const usage = result.totals.powerUsageEngines + result.totals.powerUsageBoost
+    const production = result.totals.powerGenerationSolar + result.totals.powerGenerationGenerators
+    expect(production / usage).toBeGreaterThanOrEqual(1 - 1e-9)
+  })
+
+  it('does not undo the objective-improving move itself while repairing the constraints it broke', () => {
+    // Same setup as above, but locks in on the specific failure mode: an
+    // unprotected repair search can "fix" a huge one-time violation more
+    // cheaply by reverting the very engine addition that caused it (a
+    // bigger single-step violation reduction than incrementally adding
+    // generators) -- see repairToConvergence()'s protectedKeys parameter.
+    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'battery__basic': 1 } }
+    const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
+    const result = runAutoFill(build, locked, {
+      objectiveKey: 'raw.thrust',
+      direction: 'maximize',
+      constraints: [],
+      ratioConstraints: [
+        { numeratorKeys: ['powerGenerationTotal'], denominatorKeys: ['powerUsageEngines', 'powerUsageBoost'], op: '>=', percentValue: 100 }
+      ]
+    })
+    const engineQty = (result.parts['engine__strong'] ?? 0) + (result.parts['engine__weak'] ?? 0)
+    expect(engineQty).toBeGreaterThan(0)
+  })
+
   it('a ratio constraint forces Heat Dissipation to keep pace with a fixed Heat Generation source', () => {
     const build = {
       parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'heat-module__heater': 5 }
@@ -375,6 +423,51 @@ describe('runAutoFill', () => {
     })
     expect(result.satisfied).toBe(true)
     expect(result.totals.timeToColdSeconds).toBe(0)
+  })
+
+  it('objectiveMax caps a maximize goal, stopping once the real value reaches it instead of chasing more', () => {
+    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'battery__basic': 1 } }
+    const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
+    const result = runAutoFill(build, locked, { objectiveKey: 'raw.thrust', direction: 'maximize', objectiveMax: 15, constraints: [] })
+    const engineQty = (result.parts['engine__strong'] ?? 0) + (result.parts['engine__weak'] ?? 0)
+    // Strong Engine alone (thrust 30) already clears the cap in one move --
+    // a search that kept chasing the uncapped maximum would add more.
+    expect(engineQty).toBe(1)
+    expect(result.totals.raw.thrust).toBeGreaterThanOrEqual(15)
+  })
+
+  it('objectiveMin is a required floor for a maximize goal -- satisfied once cleared', () => {
+    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'battery__basic': 1 } }
+    const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
+    const result = runAutoFill(build, locked, { objectiveKey: 'raw.thrust', direction: 'maximize', objectiveMin: 25, constraints: [] })
+    expect(result.satisfied).toBe(true)
+    expect(result.totals.raw.thrust).toBeGreaterThanOrEqual(25)
+  })
+
+  it('objectiveMin as a required floor for a maximize goal reports unsatisfied when out of reach', () => {
+    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'battery__basic': 1 } }
+    const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
+    const result = runAutoFill(build, locked, { objectiveKey: 'raw.thrust', direction: 'maximize', objectiveMin: 999999, constraints: [] }, 20)
+    expect(result.satisfied).toBe(false)
+  })
+
+  it('objectiveMax is a required ceiling for a minimize goal', () => {
+    // Minimizing thrust while a separate constraint forces some Engine to
+    // exist (force >= 50) -- both engines clear the force floor, but only
+    // Weak Engine (thrust 10) respects a thrust <= 15 ceiling; Strong
+    // Engine (thrust 30) would violate it.
+    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'battery__basic': 1 } }
+    const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
+    const result = runAutoFill(build, locked, {
+      objectiveKey: 'raw.thrust',
+      direction: 'minimize',
+      objectiveMax: 15,
+      constraints: [{ statKey: 'raw.force', op: '>=', value: 50 }]
+    })
+    expect(result.satisfied).toBe(true)
+    expect(result.totals.raw.thrust).toBeLessThanOrEqual(15)
+    expect(result.parts['engine__weak']).toBe(1)
+    expect(result.parts['engine__strong'] ?? 0).toBe(0)
   })
 
   it('reports hitting the iteration limit without satisfying an out-of-reach constraint', () => {

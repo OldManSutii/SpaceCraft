@@ -8,6 +8,8 @@ import { useSettingsStore } from '../store/settings'
 export default function SettingsDialog({ onClose }: { onClose: () => void }): React.JSX.Element {
   const showUnobtainable = useSettingsStore((s) => s.showUnobtainable)
   const setShowUnobtainable = useSettingsStore((s) => s.setShowUnobtainable)
+  const hideUnownedRecipes = useSettingsStore((s) => s.hideUnownedRecipes)
+  const setHideUnownedRecipes = useSettingsStore((s) => s.setHideUnownedRecipes)
 
   return (
     <div
@@ -24,13 +26,16 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }): Re
 
         <label className="settings-toggle-row">
           <input type="checkbox" checked={showUnobtainable} onChange={(e) => setShowUnobtainable(e.target.checked)} />
+          <div className="settings-toggle-label">Show unobtainable items</div>
+        </label>
+
+        <label className="settings-toggle-row">
+          <input type="checkbox" checked={hideUnownedRecipes} onChange={(e) => setHideUnownedRecipes(e.target.checked)} />
           <div>
-            <div className="settings-toggle-label">Show unobtainable items</div>
+            <div className="settings-toggle-label">Hide unowned recipes</div>
             <div className="settings-toggle-desc">
-              Include items/recipes the game&apos;s own data marks as unobtainable by any known means — debug-only content
-              (e.g. the &quot;Alloy X&quot; hull material) and unimplemented placeholder ship modules — in search, browsing,
-              and the Ship Planner part catalog. Off by default, since none of it is actually craftable in the current game
-              version.
+              Hide recipes/parts you haven&apos;t marked owned in the Blueprint Manager instead of just flagging them —
+              applies everywhere: Crafting Calculator, Base Planner, and the Ship Planner part catalog.
             </div>
           </div>
         </label>

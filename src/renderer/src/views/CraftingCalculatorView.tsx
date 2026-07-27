@@ -6,7 +6,6 @@ import CraftedLegend from '../features/craftingCalculator/components/CraftedLege
 import RawMaterialsLegend from '../features/craftingCalculator/components/RawMaterialsLegend'
 import PlanSummaryPanel from '../features/craftingCalculator/components/PlanSummaryPanel'
 import PlanSelectorBar from '../features/craftingCalculator/components/PlanSelectorBar'
-import HideUnownedToggle from '../components/HideUnownedToggle'
 import { syncMachineCountsFromActiveBases } from '../store/machineSync'
 import { alertDialog } from '../lib/nativeDialogs'
 import '../features/craftingCalculator/craftingCalculator.css'
@@ -134,10 +133,6 @@ export default function CraftingCalculatorView(): React.JSX.Element {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value.toLowerCase())}
         />
-      </div>
-
-      <div className="blueprint-toolbar-row">
-        <HideUnownedToggle />
       </div>
 
       <TierGrid searchQuery={searchQuery} revealedCards={revealedCards} onCollapse={handleCollapse} onJump={handleJump} />

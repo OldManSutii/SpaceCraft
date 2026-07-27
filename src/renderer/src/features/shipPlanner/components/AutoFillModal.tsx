@@ -8,7 +8,7 @@ const POWER_RATIO_PRESET: RatioConstraint = {
   numeratorKeys: ['powerGenerationTotal'],
   denominatorKeys: ['powerUsageEngines', 'powerUsageBoost'],
   op: '>=',
-  percentValue: 80
+  percentValue: 100
 }
 const HEAT_RATIO_PRESET: RatioConstraint = {
   numeratorKeys: ['heatDissipation'],
@@ -35,6 +35,8 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
 
   const [objectiveKey, setObjectiveKey] = useState(GOAL_STATS[0].key)
   const [direction, setDirection] = useState<'maximize' | 'minimize'>('maximize')
+  const [objectiveMin, setObjectiveMin] = useState<number | undefined>(undefined)
+  const [objectiveMax, setObjectiveMax] = useState<number | undefined>(undefined)
   const [constraints, setConstraints] = useState<GoalConstraint[]>([])
   const [ratioConstraints, setRatioConstraints] = useState<RatioConstraint[]>([])
   const [ownedRecipesOnly, setOwnedRecipesOnly] = useState(true)
@@ -42,9 +44,15 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
   const [result, setResult] = useState<AutoFillResult | null>(null)
 
   const goal: AutoFillGoal = useMemo(
-    () => ({ objectiveKey, direction, constraints, ratioConstraints }),
-    [objectiveKey, direction, constraints, ratioConstraints]
+    () => ({ objectiveKey, direction, objectiveMin, objectiveMax, constraints, ratioConstraints }),
+    [objectiveKey, direction, objectiveMin, objectiveMax, constraints, ratioConstraints]
   )
+
+  // Which of Min/Max is a hard requirement vs a "stop here" satisficing
+  // target flips with direction -- see AutoFillGoal.objectiveMin/objectiveMax's
+  // own doc comment in shipOptimizer.ts for the full rationale.
+  const requiredBoundLabel = direction === 'maximize' ? 'Min (required)' : 'Max (required)'
+  const satisficingBoundLabel = direction === 'maximize' ? 'Max (stop at)' : 'Min (stop at)'
 
   function addConstraint(): void {
     setConstraints((prev) => [...prev, { statKey: GOAL_STATS[0].key, op: '>=', value: 0 }])
@@ -135,6 +143,29 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
                   </option>
                 ))}
               </select>
+            </div>
+            <div className="autofill-objective-bounds-row">
+              <label>
+                <span>Min</span>
+                <input
+                  type="number"
+                  value={objectiveMin ?? ''}
+                  onChange={(e) => setObjectiveMin(Number.isNaN(e.target.valueAsNumber) ? undefined : e.target.valueAsNumber)}
+                />
+              </label>
+              <label>
+                <span>Max</span>
+                <input
+                  type="number"
+                  value={objectiveMax ?? ''}
+                  onChange={(e) => setObjectiveMax(Number.isNaN(e.target.valueAsNumber) ? undefined : e.target.valueAsNumber)}
+                />
+              </label>
+            </div>
+            <div className="autofill-note">
+              Both optional — {requiredBoundLabel} must be met for the result to count as satisfied, same as a constraint on
+              this stat. {satisficingBoundLabel} stops the search from chasing further gains once reached; leave it blank to
+              push the objective as far as possible (the default).
             </div>
 
             <div className="plan-section-label">Constraints</div>

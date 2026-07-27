@@ -25,12 +25,6 @@
 .crafting-calculator-view .search-row {
   margin: 18px 0;
 }
-.crafting-calculator-view .blueprint-toolbar-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin: -10px 0 18px;
-}
 .crafting-calculator-view .search-input {
   width: 100%;
   background: var(--panel);

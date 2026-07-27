@@ -16,10 +16,20 @@ export interface SettingsState {
   hydrated: boolean
   showUnobtainable: boolean
   setShowUnobtainable: (value: boolean) => void
+  /**
+   * Whether unowned recipes/items are hidden outright instead of just
+   * flagged (see components/useOwnedRecipes.ts's isRecipeVisible()) —
+   * shared, global, and persisted across every consumer (Crafting
+   * Calculator, Base Planner, Ship Planner's part catalog) so there's one
+   * "only show what I actually own" preference, not a per-tool one. Off by
+   * default, matching the app's default "flag, don't gate" convention.
+   */
+  hideUnownedRecipes: boolean
+  setHideUnownedRecipes: (value: boolean) => void
 }
 
-function freshState(): { showUnobtainable: boolean } {
-  return { showUnobtainable: false }
+function freshState(): { showUnobtainable: boolean; hideUnownedRecipes: boolean } {
+  return { showUnobtainable: false, hideUnownedRecipes: false }
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -27,12 +37,13 @@ export const useSettingsStore = create<SettingsState>()(
     (set) => ({
       hydrated: false,
       ...freshState(),
-      setShowUnobtainable: (value) => set({ showUnobtainable: value })
+      setShowUnobtainable: (value) => set({ showUnobtainable: value }),
+      setHideUnownedRecipes: (value) => set({ hideUnownedRecipes: value })
     }),
     {
       name: 'settings',
       storage: createJSONStorage(createElectronStorage),
-      partialize: (s) => ({ showUnobtainable: s.showUnobtainable }),
+      partialize: (s) => ({ showUnobtainable: s.showUnobtainable, hideUnownedRecipes: s.hideUnownedRecipes }),
       merge: (persisted, current) => {
         const incoming = persisted as Partial<SettingsState> | undefined
         return { ...current, ...freshState(), ...incoming, hydrated: true }
