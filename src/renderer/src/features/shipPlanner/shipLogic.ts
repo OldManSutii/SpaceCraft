@@ -14,7 +14,7 @@ import {
   isUnderpowered
 } from './shipFormulas'
 import { checkCockpitCount, checkInstallOnceCounts, checkPowerProduction, checkPowerStorage, checkDecorationCap, type ShipValidityIssue } from './shipValidity'
-import type { ShipParts } from './types'
+import type { PatchAllocation, ShipParts } from './types'
 
 interface ResolvedPart {
   itemName: string
@@ -113,6 +113,38 @@ function applyPatches(statsBag: Record<string, number>, patchKeys: string[]): vo
   }
 }
 
+/**
+ * Sums one already-resolved (and possibly patched) stat bag into `raw`,
+ * scaled by `qty` — shared between an allocation's patched contribution and
+ * the unpatched remainder's base contribution, so both go through the exact
+ * same accumulation logic. Returns this group's own power-generation split
+ * (by category) so the caller can add it into the running totals; done as a
+ * return value rather than a mutable accumulator parameter to keep this
+ * function free of side effects beyond `raw`/`thrustValues`/`boostThrustValues`.
+ */
+function accumulateStatsGroup(
+  raw: Record<string, number>,
+  statsBag: Record<string, number>,
+  qty: number,
+  category: string,
+  thrustValues: number[],
+  boostThrustValues: number[]
+): { powerGenerationSolar: number; powerGenerationGenerators: number } {
+  for (const [statKey, value] of Object.entries(statsBag)) {
+    raw[statKey] = (raw[statKey] ?? 0) + value * qty
+    if (statKey === 'thrust') for (let i = 0; i < qty; i++) thrustValues.push(value)
+    if (statKey === 'boostThrust') for (let i = 0; i < qty; i++) boostThrustValues.push(value)
+  }
+  let powerGenerationSolar = 0
+  let powerGenerationGenerators = 0
+  const powerGen = statsBag.powerGeneration
+  if (powerGen) {
+    if (category === 'Power Tools') powerGenerationSolar = powerGen * qty
+    else if (category === 'Power Generator') powerGenerationGenerators = powerGen * qty
+  }
+  return { powerGenerationSolar, powerGenerationGenerators }
+}
+
 export interface ShipTotals {
   /** Every numeric stat, linearly summed across every selected part — the game's own "blanket rule" with no exceptions. Normalized keys, see docs/V2-ROADMAP.md. */
   raw: Record<string, number>
@@ -160,7 +192,7 @@ export interface ShipTotals {
   validityIssues: ShipValidityIssue[]
 }
 
-export function computeShipTotals(parts: ShipParts, patches: Record<string, string[]> = {}): ShipTotals {
+export function computeShipTotals(parts: ShipParts, patches: Record<string, PatchAllocation[]> = {}): ShipTotals {
   const raw: Record<string, number> = {}
   let totalPieceCount = 0
   let noStatsPieceCount = 0
@@ -187,37 +219,53 @@ export function computeShipTotals(parts: ShipParts, patches: Record<string, stri
     if (resolved.category === 'Cockpit') cockpitCount += qty
     if (resolved.installOnceTag) installOnceCounts[resolved.installOnceTag] = (installOnceCounts[resolved.installOnceTag] ?? 0) + qty
 
-    const patchKeys = patches[key]
-    if (patchKeys && patchKeys.length > 0) {
-      applyPatches(resolved.statsBag, patchKeys)
-      // A patch is a physical consumable applied to every unit of this part
-      // key (this planner has no per-instance identity — see
-      // ShipBuild.patches), so one is needed per unit, same as the part's
-      // own recipe inputs below.
+    // Allocations let different quantities of the same part key carry
+    // different patch loadouts (see ShipBuild.patches). Compute each
+    // allocation's *effective* qty once, up front, clamped cumulatively
+    // against the part's own actual placed qty — defends against
+    // stale/corrupt persisted data (e.g. allocations that together claim
+    // more than the part's real qty) without double-counting an
+    // over-committed allocation's cost or stats differently from each other.
+    const allocations = patches[key] ?? []
+    let allocatedQty = 0
+    const effectiveAllocations = allocations.map((allocation) => {
+      const effectiveQty = Math.min(Math.max(allocation.qty, 0), qty - allocatedQty)
+      allocatedQty += Math.max(effectiveQty, 0)
+      return { patchKeys: allocation.patchKeys, effectiveQty }
+    })
+    const unallocatedQty = qty - allocatedQty
+
+    if (resolved.hasStats) {
+      for (const { patchKeys, effectiveQty } of effectiveAllocations) {
+        if (effectiveQty <= 0) continue
+        const patchedBag = { ...resolved.statsBag }
+        if (patchKeys.length > 0) applyPatches(patchedBag, patchKeys)
+        const power = accumulateStatsGroup(raw, patchedBag, effectiveQty, resolved.category, thrustValues, boostThrustValues)
+        powerGenerationSolar += power.powerGenerationSolar
+        powerGenerationGenerators += power.powerGenerationGenerators
+      }
+      if (unallocatedQty > 0) {
+        const power = accumulateStatsGroup(raw, resolved.statsBag, unallocatedQty, resolved.category, thrustValues, boostThrustValues)
+        powerGenerationSolar += power.powerGenerationSolar
+        powerGenerationGenerators += power.powerGenerationGenerators
+      }
+    } else {
+      noStatsPieceCount += qty
+    }
+
+    // A patch is a physical consumable used once per patched unit, so its
+    // own cost scales by that allocation's effective qty, not the part's full qty.
+    for (const { patchKeys, effectiveQty } of effectiveAllocations) {
+      if (effectiveQty <= 0) continue
       for (const patchKey of patchKeys) {
         const patch = PATCHES_BY_KEY[patchKey]
         if (!patch) continue
-        totalCraftValue += itemValue(patch.itemName) * qty
-        totalCraftWeight += itemCraftWeight(patch.itemName) * qty
+        totalCraftValue += itemValue(patch.itemName) * effectiveQty
+        totalCraftWeight += itemCraftWeight(patch.itemName) * effectiveQty
         const patchInputs = bestRecipeInputs(patch.itemName)
         for (const [material, inputQty] of Object.entries(patchInputs)) {
-          materialsNeeded[material] = (materialsNeeded[material] ?? 0) + inputQty * qty
+          materialsNeeded[material] = (materialsNeeded[material] ?? 0) + inputQty * effectiveQty
         }
-      }
-    }
-
-    if (!resolved.hasStats) {
-      noStatsPieceCount += qty
-    } else {
-      for (const [statKey, value] of Object.entries(resolved.statsBag)) {
-        raw[statKey] = (raw[statKey] ?? 0) + value * qty
-        if (statKey === 'thrust') for (let i = 0; i < qty; i++) thrustValues.push(value)
-        if (statKey === 'boostThrust') for (let i = 0; i < qty; i++) boostThrustValues.push(value)
-      }
-      const powerGen = resolved.statsBag.powerGeneration
-      if (powerGen) {
-        if (resolved.category === 'Power Tools') powerGenerationSolar += powerGen * qty
-        else if (resolved.category === 'Power Generator') powerGenerationGenerators += powerGen * qty
       }
     }
 

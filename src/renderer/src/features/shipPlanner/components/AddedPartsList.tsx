@@ -3,7 +3,7 @@ import { HULL_FRAMES_BY_KEY, SHIP_PARTS_BY_KEY } from '../data'
 import { useShipPlannerStore } from '../store'
 import { patchSlotsForKey, compatiblePatchesForKey } from '../patchLogic'
 import { statLabel } from '../statLabels'
-import type { PatchEffect, ShipParts } from '../types'
+import type { PatchAllocation, PatchEffect, ShipParts } from '../types'
 
 function displayNameFor(key: string): string {
   const frame = HULL_FRAMES_BY_KEY[key]
@@ -20,18 +20,33 @@ function describeEffect(e: PatchEffect): string {
   return `${statLabel(e.statKey)}: ${sign}${e.value}${e.unit}`
 }
 
-function PatchPanel({ partKey, name }: { partKey: string; name: string }): React.JSX.Element {
-  const build = useShipPlannerStore((s) => s.activeBuild())
-  const setPartPatches = useShipPlannerStore((s) => s.setPartPatches)
-  const slots = patchSlotsForKey(partKey)
-  const compatible = compatiblePatchesForKey(partKey)
-  const assigned = build.patches?.[partKey] ?? []
-
-  function toggle(patchKey: string, checked: boolean): void {
-    const next = checked ? [...assigned, patchKey] : assigned.filter((k) => k !== patchKey)
-    setPartPatches(partKey, next)
-  }
-
+/**
+ * One patch loadout covering `allocation.qty` of the part's total quantity —
+ * see PatchAllocation's doc comment. Multiple allocations let different
+ * quantities of the same part key carry different patches (e.g. 5 of 10
+ * Simple Mining Lasers patched with "Increased Output III", the other 5
+ * with "Increased Output II").
+ */
+function AllocationRow({
+  name,
+  allocation,
+  maxQty,
+  slots,
+  compatible,
+  onChangeQty,
+  onTogglePatch,
+  onRemove
+}: {
+  name: string
+  allocation: PatchAllocation
+  /** This allocation's own qty plus however much unallocated headroom currently exists — the ceiling its qty input can grow to. */
+  maxQty: number
+  slots: number
+  compatible: ReturnType<typeof compatiblePatchesForKey>
+  onChangeQty: (qty: number) => void
+  onTogglePatch: (patchKey: string, checked: boolean) => void
+  onRemove: () => void
+}): React.JSX.Element {
   const byFamily = new Map<string, typeof compatible>()
   for (const patch of compatible) {
     if (!byFamily.has(patch.family)) byFamily.set(patch.family, [])
@@ -39,18 +54,33 @@ function PatchPanel({ partKey, name }: { partKey: string; name: string }): React
   }
 
   return (
-    <div className="patch-panel">
-      <div className="patch-panel-slots">
-        {assigned.length} / {slots} slots used on every {name}
+    <div className="patch-allocation">
+      <div className="patch-allocation-header">
+        <input
+          type="number"
+          min={1}
+          max={maxQty}
+          value={allocation.qty}
+          aria-label={`Quantity of ${name} in this patch group`}
+          onChange={(e) => {
+            const v = parseInt(e.target.value, 10)
+            onChangeQty(Number.isNaN(v) ? 1 : Math.min(Math.max(v, 1), maxQty))
+          }}
+        />
+        <span className="patch-allocation-label">of {name}</span>
+        <button type="button" className="btn plan-remove-btn" onClick={onRemove}>
+          Remove group
+        </button>
       </div>
+      <div className="patch-allocation-slots">{allocation.patchKeys.length} / {slots} slots used</div>
       {[...byFamily.entries()].map(([family, patches]) => (
         <div className="patch-family-group" key={family}>
           {patches.map((patch) => {
-            const isAssigned = assigned.includes(patch.key)
-            const atCap = assigned.length >= slots && !isAssigned
+            const isAssigned = allocation.patchKeys.includes(patch.key)
+            const atCap = allocation.patchKeys.length >= slots && !isAssigned
             return (
               <label className={`patch-row${atCap ? ' patch-row--disabled' : ''}`} key={patch.key}>
-                <input type="checkbox" checked={isAssigned} disabled={atCap} onChange={(e) => toggle(patch.key, e.target.checked)} />
+                <input type="checkbox" checked={isAssigned} disabled={atCap} onChange={(e) => onTogglePatch(patch.key, e.target.checked)} />
                 <span className="patch-name">{patch.itemName}</span>
                 <span className="patch-effects">{patch.effects.map(describeEffect).join(' · ')}</span>
               </label>
@@ -58,6 +88,55 @@ function PatchPanel({ partKey, name }: { partKey: string; name: string }): React
           })}
         </div>
       ))}
+    </div>
+  )
+}
+
+function PatchPanel({ partKey, name, totalQty }: { partKey: string; name: string; totalQty: number }): React.JSX.Element {
+  const build = useShipPlannerStore((s) => s.activeBuild())
+  const setPartPatchAllocations = useShipPlannerStore((s) => s.setPartPatchAllocations)
+  const slots = patchSlotsForKey(partKey)
+  const compatible = compatiblePatchesForKey(partKey)
+  const allocations = build.patches?.[partKey] ?? []
+  const allocatedQty = allocations.reduce((sum, a) => sum + a.qty, 0)
+  const unallocatedQty = totalQty - allocatedQty
+
+  function writeAllocations(next: PatchAllocation[]): void {
+    setPartPatchAllocations(partKey, next)
+  }
+
+  return (
+    <div className="patch-panel">
+      {allocations.map((allocation, index) => (
+        <AllocationRow
+          key={index}
+          name={name}
+          allocation={allocation}
+          maxQty={allocation.qty + unallocatedQty}
+          slots={slots}
+          compatible={compatible}
+          onChangeQty={(qty) => writeAllocations(allocations.map((a, i) => (i === index ? { ...a, qty } : a)))}
+          onTogglePatch={(patchKey, checked) =>
+            writeAllocations(
+              allocations.map((a, i) =>
+                i === index ? { ...a, patchKeys: checked ? [...a.patchKeys, patchKey] : a.patchKeys.filter((k) => k !== patchKey) } : a
+              )
+            )
+          }
+          onRemove={() => writeAllocations(allocations.filter((_, i) => i !== index))}
+        />
+      ))}
+      <div className="patch-panel-slots">
+        {unallocatedQty} of {totalQty} {name} unpatched
+      </div>
+      <button
+        type="button"
+        className="btn"
+        disabled={unallocatedQty <= 0}
+        onClick={() => writeAllocations([...allocations, { qty: unallocatedQty, patchKeys: [] }])}
+      >
+        + Add patch group
+      </button>
     </div>
   )
 }
@@ -71,9 +150,10 @@ function PatchPanel({ partKey, name }: { partKey: string; name: string }): React
  * only renders the table itself, using the same plan-mats-table/plan-row/plan-cell classes
  * as the Crafting Calculator's materials table for a consistent look across tools.
  *
- * Also owns per-part-key Patch assignment (see patchLogic.ts) — patches apply identically
- * to every unit of a part key, since this planner has no per-instance identity (see
- * ShipBuild.patches's doc comment).
+ * Also owns per-part-key Patch assignment (see patchLogic.ts, PatchAllocation) — a part
+ * key's placed quantity can be split into one or more allocations, each carrying its own
+ * patch loadout, since this planner has no per-instance identity (see ShipBuild.patches's
+ * doc comment).
  */
 export default function AddedPartsList({ parts }: { parts: ShipParts }): React.JSX.Element | null {
   const setPartQty = useShipPlannerStore((s) => s.setPartQty)
@@ -128,7 +208,7 @@ export default function AddedPartsList({ parts }: { parts: ShipParts }): React.J
               </button>
             </span>
           </div>
-          {patchable && expandedKey === key && <PatchPanel partKey={key} name={name} />}
+          {patchable && expandedKey === key && <PatchPanel partKey={key} name={name} totalQty={qty} />}
         </Fragment>
       ))}
     </div>

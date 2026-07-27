@@ -112,12 +112,37 @@ export interface PatchDef {
 /** hullFrame key or ShipPartDef key -> quantity placed. One flat namespace across every category. */
 export type ShipParts = Record<string, number>
 
+/**
+ * `qty` units of a part key carrying identical `patchKeys` — lets different
+ * physical copies of the same part key carry different patch loadouts (e.g.
+ * 5 of 10 Simple Mining Lasers patched with "Increased Output III", the
+ * other 5 with "Increased Output II"), without full per-instance identity.
+ * `qty` is capped client-side at that part's own `patchSlots` count for
+ * `patchKeys.length`, and the sum of every allocation's `qty` for a given
+ * part key must not exceed that key's total placed quantity — see
+ * ShipBuild.patches. `patchKeys.length` itself must not exceed the part's
+ * `patchSlots` value (enforced in the UI, not here).
+ */
+export interface PatchAllocation {
+  qty: number
+  patchKeys: string[]
+}
+
 export interface ShipBuild {
   id: string
   name: string
   parts: ShipParts
-  /** Part key -> assigned Patch keys, applied identically to every unit of that part key (this planner has no per-instance identity — see docs/V2-ROADMAP.md). Capped client-side at that part's own patchSlots value. Optional for builds persisted before this field existed. */
-  patches?: Record<string, string[]>
+  /**
+   * Part key -> a list of patch allocations (see PatchAllocation) covering
+   * some or all of that part key's placed quantity. Any placed quantity not
+   * covered by an allocation (`partQty - sum(allocations[].qty)`) is
+   * implicitly unpatched — there's no allocation entry for "no patches",
+   * same as today's absent-key-means-none convention. This planner has no
+   * per-instance identity (see docs/V2-ROADMAP.md) — an allocation is a
+   * quantity split, not a set of individually-addressable units. Optional
+   * for builds persisted before this field existed.
+   */
+  patches?: Record<string, PatchAllocation[]>
 }
 
 export interface ShipPlannerState {

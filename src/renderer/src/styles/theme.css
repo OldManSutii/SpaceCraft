@@ -253,3 +253,49 @@ select {
   color: var(--text-muted);
   opacity: 0.7;
 }
+
+/* Shared recipe-selection popup — see RecipePickerModal.tsx (basePlanner). */
+.recipe-picker-panel {
+  width: 480px;
+  max-height: 80vh;
+}
+.recipe-picker-list {
+  overflow-y: auto;
+  max-height: 55vh;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 4px;
+}
+.recipe-picker-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  cursor: pointer;
+  color: var(--text);
+}
+.recipe-picker-row:hover {
+  border-color: var(--teal);
+}
+.recipe-picker-row--selected {
+  border-color: var(--teal);
+  background: rgba(79, 214, 196, 0.08);
+}
+.recipe-picker-output {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+.recipe-picker-detail {
+  font-size: 11px;
+  color: var(--text-muted);
+}

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { createElectronStorage } from '../../store/persist'
-import type { ShipBuild, ShipPlannerState } from './types'
+import type { PatchAllocation, ShipBuild, ShipPlannerState } from './types'
 
 function blankBuild(name: string): ShipBuild {
   return { id: makeBuildId(), name, parts: {}, patches: {} }
@@ -16,10 +16,52 @@ function freshState(): ShipPlannerState {
   return { activeBuildId: build.id, builds: { [build.id]: build } }
 }
 
-/** Phase 1 persisted builds under `pieces` (Hull-only); Phase 2 renamed that to `parts` (any category). Old data still loads, just under the new field name. Phase 3 added `patches` — defaults to `{}` for builds persisted before it existed. */
-function migrateBuild(build: ShipBuild & { pieces?: Record<string, number> }): ShipBuild {
-  if (build.parts) return { ...build, patches: build.patches ?? {} }
-  return { id: build.id, name: build.name, parts: build.pieces ?? {}, patches: {} }
+/**
+ * Trims a part key's allocations so their total qty never exceeds the
+ * part's own current placed quantity — used both on migration (see
+ * migrateBuild) and whenever a part's qty shrinks (see setPartQty).
+ * Truncates from the end of the list rather than scaling every allocation
+ * down proportionally: simpler, and there's no meaningful "fair" way to
+ * split an arbitrary reduction across groups the player built up in a
+ * specific order.
+ */
+export function clampAllocations(allocations: PatchAllocation[], maxTotal: number): PatchAllocation[] {
+  const out: PatchAllocation[] = []
+  let used = 0
+  for (const a of allocations) {
+    if (used >= maxTotal) break
+    const qty = Math.min(a.qty, maxTotal - used)
+    if (qty <= 0) continue
+    out.push({ qty, patchKeys: a.patchKeys })
+    used += qty
+  }
+  return out
+}
+
+/**
+ * Phase 1 persisted builds under `pieces` (Hull-only); Phase 2 renamed that
+ * to `parts` (any category). Phase 3 added `patches` as `Record<string,
+ * string[]>` (one patch loadout applied to every unit of a part key).
+ * Phase 4 changed `patches` to `Record<string, PatchAllocation[]>` so
+ * different quantities of the same part key can carry different loadouts —
+ * a build persisted under the old flat-array shape has every part key's
+ * patch list converted into a single allocation covering that key's full
+ * current quantity (the only quantity the old shape could ever have meant).
+ */
+function migrateBuild(build: ShipBuild & { pieces?: Record<string, number>; patches?: Record<string, string[] | PatchAllocation[]> }): ShipBuild {
+  const parts = build.parts ?? build.pieces ?? {}
+  const rawPatches = build.patches ?? {}
+  const patches: Record<string, PatchAllocation[]> = {}
+  for (const [partKey, value] of Object.entries(rawPatches)) {
+    if (value.length === 0) continue
+    const isOldShape = typeof value[0] === 'string'
+    const allocations: PatchAllocation[] = isOldShape
+      ? [{ qty: parts[partKey] ?? 0, patchKeys: value as string[] }]
+      : (value as PatchAllocation[])
+    const clamped = clampAllocations(allocations, parts[partKey] ?? 0)
+    if (clamped.length > 0) patches[partKey] = clamped
+  }
+  return { id: build.id, name: build.name, parts, patches }
 }
 
 interface ShipPlannerStore extends ShipPlannerState {
@@ -28,7 +70,7 @@ interface ShipPlannerStore extends ShipPlannerState {
   activeBuild: () => ShipBuild
 
   setPartQty: (partKey: string, qty: number) => void
-  setPartPatches: (partKey: string, patchKeys: string[]) => void
+  setPartPatchAllocations: (partKey: string, allocations: PatchAllocation[]) => void
   clearBuild: () => void
 
   createBuild: (name: string) => void
@@ -55,7 +97,16 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
           const parts = { ...build.parts }
           if (qty > 0) {
             parts[partKey] = qty
-            return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts } } }
+            // Shrinking (not zeroing) a part's qty can leave its allocations
+            // over-committed -- trim them to fit rather than let the sum of
+            // allocation quantities exceed the part's own new total.
+            const existing = build.patches?.[partKey]
+            if (!existing) return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts } } }
+            const clamped = clampAllocations(existing, qty)
+            const patches = { ...(build.patches ?? {}) }
+            if (clamped.length > 0) patches[partKey] = clamped
+            else delete patches[partKey]
+            return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts, patches } } }
           }
           delete parts[partKey]
           // Removing the part entirely also drops any patches assigned to it — a
@@ -65,12 +116,12 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
           return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts, patches } } }
         }),
 
-      setPartPatches: (partKey, patchKeys) =>
+      setPartPatchAllocations: (partKey, allocations) =>
         set((st) => {
           const build = st.builds[st.activeBuildId]
           if (!build) return st
           const patches = { ...(build.patches ?? {}) }
-          if (patchKeys.length > 0) patches[partKey] = patchKeys
+          if (allocations.length > 0) patches[partKey] = allocations
           else delete patches[partKey]
           return { builds: { ...st.builds, [st.activeBuildId]: { ...build, patches } } }
         }),

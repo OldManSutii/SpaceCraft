@@ -52,7 +52,9 @@ export default function PartCatalog(): React.JSX.Element {
   return (
     <div className="part-catalog">
       <div className="plan-section-label">Hull</div>
-      {Object.entries(hullGroups).map(([material, frames]) => (
+      {Object.entries(hullGroups)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([material, frames]) => (
         <details className="part-category-group" key={'hull-' + material}>
           <summary>
             {material} <span className="part-category-count">({frames.length})</span>
@@ -74,7 +76,9 @@ export default function PartCatalog(): React.JSX.Element {
       ))}
 
       <div className="plan-section-label">Other Ship Parts</div>
-      {Object.entries(partGroups).map(([category, parts]) => (
+      {Object.entries(partGroups)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([category, parts]) => (
         <details className="part-category-group" key={'cat-' + category}>
           <summary>
             {category} <span className="part-category-count">({parts.length})</span>

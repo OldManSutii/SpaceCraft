@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { BUILDINGS, CATEGORY_ORDER } from '../data'
 import { resolvePower } from '../layoutLogic'
 import { recipeOptionsForMachine, outputPerHour, BUILDING_TO_MACHINE } from '../../../data/machineRecipes'
@@ -7,6 +8,7 @@ import OwnershipBadge from '../../../components/OwnershipBadge'
 import type { BuildingDef, PlacedSettings } from '../types'
 import BuildingIcon from './BuildingIcon'
 import OverlayCounters from './OverlayCounters'
+import RecipePickerModal from './RecipePickerModal'
 
 /** Builds the same settings shape a placed instance would carry, from whatever's currently armed in the palette — lets resolvePower() (layoutLogic.ts) preview real power for a not-yet-placed building instead of a vague "varies" placeholder. */
 function armedSettingsFor(
@@ -65,6 +67,7 @@ export default function Palette({
   onSetRecipe: (key: string, value: string) => void
 }): React.JSX.Element {
   const { isOwned } = useOwnedRecipes()
+  const [recipePickerFor, setRecipePickerFor] = useState<{ buildingKey: string; machineName: string } | null>(null)
 
   return (
     <div id="palette" className="palette">
@@ -154,20 +157,17 @@ export default function Palette({
                     ))}
                   {isRecipe && (
                     <>
-                      <select
-                        className="prep-variant"
+                      <button
+                        type="button"
+                        className="prep-variant btn"
                         title="Recipe to place with"
-                        value={selectedRecipeKey}
-                        onClick={(e) => e.stopPropagation()}
-                        onChange={(e) => onSetRecipe(b.key, e.target.value)}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setRecipePickerFor({ buildingKey: b.key, machineName })
+                        }}
                       >
-                        <option value="">— choose a recipe —</option>
-                        {recipeOptions.map((o) => (
-                          <option key={o.key} value={o.key}>
-                            {o.itemName}
-                          </option>
-                        ))}
-                      </select>
+                        {selectedRecipe ? selectedRecipe.itemName : '— choose a recipe —'}
+                      </button>
                       {selectedRecipe && (
                         <span
                           className="recipe-output-info"
@@ -190,6 +190,15 @@ export default function Palette({
       <div className="cat-label">Support Items</div>
       <div className="support-hint">Place-anywhere — just track how many you&apos;re using</div>
       <OverlayCounters />
+
+      {recipePickerFor && (
+        <RecipePickerModal
+          machineName={recipePickerFor.machineName}
+          selectedKey={armedRecipeChoice[recipePickerFor.buildingKey] || ''}
+          onSelect={(key) => onSetRecipe(recipePickerFor.buildingKey, key)}
+          onClose={() => setRecipePickerFor(null)}
+        />
+      )}
     </div>
   )
 }

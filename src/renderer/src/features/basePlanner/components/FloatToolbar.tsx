@@ -1,10 +1,12 @@
+import { useState } from 'react'
 import { BMAP } from '../data'
 import { useBasePlannerStore } from '../store'
 import { resolvePower } from '../layoutLogic'
-import { recipeOptionsForMachine, outputPerHour, recipePower, BUILDING_TO_MACHINE } from '../../../data/machineRecipes'
+import { recipeOptionsForMachine, outputPerHour, BUILDING_TO_MACHINE } from '../../../data/machineRecipes'
 import { fmt } from '../../craftingCalculator/format'
 import { useOwnedRecipes } from '../../../components/useOwnedRecipes'
 import OwnershipBadge from '../../../components/OwnershipBadge'
+import RecipePickerModal from './RecipePickerModal'
 import type { LayoutData } from '../types'
 
 export default function FloatToolbar({
@@ -23,6 +25,7 @@ export default function FloatToolbar({
   const updateBuildingSettings = useBasePlannerStore((s) => s.updateBuildingSettings)
   const setCustomPower = useBasePlannerStore((s) => s.setCustomPower)
   const { isOwned } = useOwnedRecipes()
+  const [recipePickerOpen, setRecipePickerOpen] = useState(false)
 
   const p = layout.placed.find((x) => x.id === selectedId)
   if (!p) return null
@@ -117,28 +120,30 @@ export default function FloatToolbar({
           const selected = options.find((o) => o.key === selectedKey)
           return (
             <>
-              <select
+              <button
+                type="button"
+                className="btn"
                 title="Recipe"
-                value={selectedKey}
-                onClick={(e) => e.stopPropagation()}
-                onChange={(e) => updateBuildingSettings(p.id, { [recipeConfig.field]: e.target.value })}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setRecipePickerOpen(true)
+                }}
               >
-                <option value="">— choose a recipe —</option>
-                {options.map((o) => {
-                  const power = recipePower(o.recipe)
-                  return (
-                    <option key={o.key} value={o.key}>
-                      {o.itemName} ({Object.keys(o.recipe.inputs).join(' + ') || 'no inputs'})
-                      {power !== null ? ` — ${power} power` : ''}
-                    </option>
-                  )
-                })}
-              </select>
+                {selected ? selected.itemName : '— choose a recipe —'}
+              </button>
               {selected && (
                 <span className="recipe-output-info" title="Raw output at 100% uptime — doesn't account for stalls waiting on inputs">
                   {fmt(outputPerHour(selected.recipe))} {selected.itemName}/hr · {resolvePower(def, p.settings)} power
                   <OwnershipBadge owned={isOwned(selected.key)} />
                 </span>
+              )}
+              {recipePickerOpen && (
+                <RecipePickerModal
+                  machineName={machineName}
+                  selectedKey={selectedKey}
+                  onSelect={(key) => updateBuildingSettings(p.id, { [recipeConfig.field]: key })}
+                  onClose={() => setRecipePickerOpen(false)}
+                />
               )}
             </>
           )

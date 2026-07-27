@@ -701,6 +701,94 @@ Three follow-up asks from the same conversation as #5b: (1) a complete, systemat
 
 ---
 
+## Post-v2.0 refinements #5d: per-allocation patches + a shared Base Planner recipe picker
+
+Three more follow-ups from the same conversation: Mining Laser sorting to the
+bottom of the Ship Planner catalog, patches being all-or-nothing per part type
+when the user's real scenario needs a split (10× Simple Mining Laser, 5 with
+one patch tier, 5 with another), and two long-standing Base Planner recipe UI
+gaps the user tied together into one proposed fix — a shared recipe-selection
+popup.
+
+- **Category sort.** `PartCatalog.tsx`'s Hull and "Other Ship Parts" groupings
+  used `Object.entries()` in first-seen insertion order, not alphabetical —
+  Mining Laser, added at the end of `shipParts.json` in the previous round,
+  landed at the very bottom of the list. Both groupings now
+  `.sort(([a], [b]) => a.localeCompare(b))` before rendering.
+
+- **Per-allocation patches (Ship Planner).** `ShipBuild.patches` was
+  `Record<partKey, string[]>` — one patch loadout applied to *every* unit of
+  a part key, with no way to express "5 of these 10 lasers have one loadout,
+  the other 5 have a different one" (a real scenario: patch availability
+  varies, so a full fleet of the same part type won't always be uniformly
+  patched). New `PatchAllocation { qty; patchKeys }`; `ShipBuild.patches` is
+  now `Record<partKey, PatchAllocation[]>` — one or more named quantity
+  groups per part key, each carrying its own loadout, with any placed
+  quantity not covered by an allocation implicitly unpatched (no entry
+  needed for "no patches", matching the existing absent-key convention).
+  Still no true per-instance identity — an allocation is a quantity split,
+  consistent with this planner's existing "part key → quantity" granularity
+  everywhere else.
+  - `shipLogic.ts`'s `computeShipTotals()` now resolves a part's base stat
+    bag once, then for *each* allocation clones it, applies that
+    allocation's patches, and accumulates `patchedValue × allocation.qty`
+    into `raw` — plus the unpatched remainder's `baseValue × remainderQty` —
+    via a new shared `accumulateStatsGroup()` helper (used for both, so
+    thrust-array pushes, the Power Tools/Generator power-generation split,
+    etc. all stay correct in every group without duplicated logic). Patch
+    material cost scales by each allocation's own qty, not the part's full
+    qty, matching who actually needs a physical copy of that patch.
+  - Every allocation's *effective* qty (clamped cumulatively against the
+    part's real placed qty, defending against stale/corrupt persisted data)
+    is computed once up front and reused for both the stats and the cost
+    loop — an earlier draft clamped each independently, which would have
+    double-counted cost if multiple allocations were simultaneously
+    over-committed; caught before merging via the "clamps an over-committed
+    allocation" test case.
+  - `store.ts`: `setPartPatches(key, patchKeys)` → `setPartPatchAllocations(key,
+    allocations)` (same "replace wholesale" shape). New exported
+    `clampAllocations()` trims a part key's allocations to fit a new total —
+    used both by `migrateBuild()` (a build persisted under the old flat-array
+    shape becomes one allocation covering that key's full quantity at
+    migration time) and by `setPartQty()` when a part's qty shrinks below
+    its allocations' combined total. Zeroing a part's qty still drops its
+    allocations entirely, as before; growing a part's qty leaves existing
+    allocations untouched (more unallocated headroom, not auto-assigned to
+    any group).
+  - `AddedPartsList.tsx`'s `PatchPanel` is now a list of `AllocationRow`s,
+    each with its own qty input (capped at that allocation's current qty
+    plus whatever's still unallocated) and the existing family-grouped
+    patch checkboxes, slot-capped per allocation via the existing
+    `patchSlotsForKey()`. A trailing "N of M \<part\> unpatched" line plus a
+    "+ Add patch group" button (disabled once nothing's left to allocate,
+    defaulting the new group's qty to the full remaining headroom).
+
+- **Shared recipe-selection popup (Base Planner).** Two real, independent
+  gaps in the existing per-instance recipe pickers: `Palette.tsx`'s
+  pre-placement `<select>` rendered only `{o.itemName}` per `<option>` — if
+  multiple recipes on a machine share an output name (confirmed: the
+  Assembler has 3 real "Wire" recipes, from Copper/Iron/Aluminum Ingot at
+  different quantities), every one of them read as an identical, indistinguishable
+  "Wire" in the dropdown. Separately, `FloatToolbar.tsx`'s post-placement
+  `<select>` already showed inputs and output but silently omitted power
+  when `recipePower()` returned `null` (several machines genuinely have no
+  `autoPowerCost` for most/all recipes) — some options in the same list
+  showed power and others didn't, with no way to tell "zero power" apart
+  from "not modeled" apart from a rendering gap. New
+  `RecipePickerModal.tsx` (mirrors `DialogHost.tsx`/`BlueprintManager.tsx`'s
+  overlay/panel convention) replaces both `<select>`s with a button that
+  opens a row-per-option list — output (with real quantity, not just name),
+  every input with its own quantity, output/hr, and power (explicit "not
+  modeled" text instead of blank) — always shown the same way for every
+  option, resolving the Wire ambiguity as a side effect of just having room
+  to show the real data. Both call sites keep their existing store actions
+  (`onSetRecipe`/`updateBuildingSettings`) untouched — only the picker UI
+  changed, not the settings shape.
+
+**Verified**: `npm run typecheck`/`npm run test` pass (234/234, up from 222 — 3 new `shipLogic.test.ts` cases for multi-allocation math, and a new `store.test.ts` with 9 cases covering `clampAllocations()` and the qty-shrink/zero/grow store interactions). Live-verified under `xvfb-run` + Playwright with fresh Electron profiles each time: confirmed Mining Laser now sorts alphabetically between "Light" and "Module" (not last); opened the Assembler's recipe picker and confirmed all 3 Wire recipes show distinct inputs/output/rate/power, with "not modeled" rendering correctly for recipes lacking power data; placed 10× Simple Mining Laser, created a 5-unit allocation with "Increased Output III" and a second 5-unit allocation with "Increased Output II" — the Mining section correctly read **+750%** (5×100 + 5×50), with the panel's "0 of 10 unpatched" line tracking both groups accurately throughout.
+
+---
+
 ## Task Breakdown & Sequencing
 
 Two decisions confirmed since the initial roadmap, both affecting task order:

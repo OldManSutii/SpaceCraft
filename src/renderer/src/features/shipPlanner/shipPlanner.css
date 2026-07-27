@@ -240,7 +240,46 @@
   letter-spacing: 0.5px;
   text-transform: uppercase;
   color: var(--text-muted);
-  margin-bottom: 6px;
+  margin: 6px 0;
+}
+/* One patch loadout covering some quantity of the part (see
+   PatchAllocation) — several of these can stack under one part row so
+   different units of the same part can carry different patches. */
+.ship-planner-view .patch-allocation {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  margin-bottom: 8px;
+  background: var(--panel);
+}
+.ship-planner-view .patch-allocation-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.ship-planner-view .patch-allocation-header input[type='number'] {
+  width: 56px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 5px;
+  padding: 4px 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.ship-planner-view .patch-allocation-label {
+  flex: 1;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.ship-planner-view .patch-allocation-slots {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 4px;
 }
 .ship-planner-view .patch-family-group {
   margin-bottom: 4px;

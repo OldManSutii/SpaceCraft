@@ -197,30 +197,31 @@ describe('computeShipTotals', () => {
 })
 
 describe('patch effects', () => {
-  it('applies a percent effect to the matching stat key, scaled by quantity', () => {
+  it('applies a percent effect to the matching stat key, scaled by the allocation qty, with the remainder unpatched', () => {
     const totals = computeShipTotals(
       { 'engine__cart-pusher': 2 },
-      { 'engine__cart-pusher': ['system__module-patch-system-i'] }
+      { 'engine__cart-pusher': [{ qty: 2, patchKeys: ['system__module-patch-system-i'] }] }
     )
-    // base systemRequirements 300, -10% -> 270, times qty 2
+    // base systemRequirements 300, -10% -> 270, times qty 2 (fully allocated)
     expect(totals.raw.systemRequirements).toBe(540)
   })
 
   it('applies a flat effect and silently skips an effect whose statKey is absent or null', () => {
     const totals = computeShipTotals(
       { 'power-generator__fusion-generator': 1 },
-      { 'power-generator__fusion-generator': ['generator__generator-patch-power-i'] }
+      { 'power-generator__fusion-generator': [{ qty: 1, patchKeys: ['generator__generator-patch-power-i'] }] }
     )
     // base powerGeneration 15, flat +5 -> 20; the null-statKey effect is a no-op
     expect(totals.raw.powerGeneration).toBe(20)
   })
 
-  it('adds patch material cost/value/weight scaled by the host part quantity, on top of the part\'s own cost', () => {
-    const withoutPatch = computeShipTotals({ 'power-generator__fusion-generator': 2 })
+  it('adds patch material cost/value/weight scaled by the allocation qty, not the full part qty, on top of the part\'s own cost', () => {
+    const withoutPatch = computeShipTotals({ 'power-generator__fusion-generator': 3 })
     const withPatch = computeShipTotals(
-      { 'power-generator__fusion-generator': 2 },
-      { 'power-generator__fusion-generator': ['generator__generator-patch-power-i'] }
+      { 'power-generator__fusion-generator': 3 },
+      { 'power-generator__fusion-generator': [{ qty: 2, patchKeys: ['generator__generator-patch-power-i'] }] }
     )
+    // only 2 of the 3 placed generators are in the allocation
     expect(withPatch.totalCraftValue).toBe(withoutPatch.totalCraftValue + 25 * 2)
     expect(withPatch.totalCraftWeight).toBe(withoutPatch.totalCraftWeight + 1 * 2)
     expect(withPatch.materialsNeeded['Magnetic Coil']).toBe(4)
@@ -229,14 +230,14 @@ describe('patch effects', () => {
   })
 
   it('ignores a stale patch key not present in the catalog', () => {
-    const totals = computeShipTotals({ 'engine__cart-pusher': 1 }, { 'engine__cart-pusher': ['nonexistent-patch'] })
+    const totals = computeShipTotals({ 'engine__cart-pusher': 1 }, { 'engine__cart-pusher': [{ qty: 1, patchKeys: ['nonexistent-patch'] }] })
     expect(totals.raw.systemRequirements).toBe(300)
   })
 
   it('initializes a flat effect from 0 when the part has no base value for that stat at all, scaled by quantity, but leaves a percent effect on an absent stat as a no-op', () => {
     const totals = computeShipTotals(
       { 'engine__cart-pusher': 3 },
-      { 'engine__cart-pusher': ['laser__laser-patch-increased-output-i'] }
+      { 'engine__cart-pusher': [{ qty: 3, patchKeys: ['laser__laser-patch-increased-output-i'] }] }
     )
     expect(totals.raw.miningOutputIncrease).toBe(75) // 25 flat, introduced from 0, times qty 3
     expect(totals.raw.shieldMaxCharge).toBeUndefined() // percent-of-nothing stays a no-op, not introduced
@@ -246,11 +247,50 @@ describe('patch effects', () => {
     const totals = computeShipTotals(
       { 'engine__cart-pusher': 1, 'power-generator__fusion-generator': 1 },
       {
-        'engine__cart-pusher': ['laser__laser-patch-increased-output-i'],
-        'power-generator__fusion-generator': ['laser__laser-patch-increased-output-i']
+        'engine__cart-pusher': [{ qty: 1, patchKeys: ['laser__laser-patch-increased-output-i'] }],
+        'power-generator__fusion-generator': [{ qty: 1, patchKeys: ['laser__laser-patch-increased-output-i'] }]
       }
     )
     expect(totals.raw.miningOutputIncrease).toBe(50) // 25 from each of the two patched part keys
+  })
+
+  describe('multiple allocations on the same part key', () => {
+    it('splits different patches across different quantities of the same part, summing correctly', () => {
+      // 10 total, 5 with a +5 flat effect, 5 with a +10 flat effect
+      const totals = computeShipTotals(
+        { 'engine__cart-pusher': 10 },
+        {
+          'engine__cart-pusher': [
+            { qty: 5, patchKeys: ['laser__laser-patch-increased-output-i'] }, // +25 flat each -> 125
+            { qty: 5, patchKeys: [] } // no patches, contributes the base miningOutputIncrease (none — stays absent for these 5)
+          ]
+        }
+      )
+      expect(totals.raw.miningOutputIncrease).toBe(125)
+    })
+
+    it('leaves any quantity not covered by an allocation unpatched', () => {
+      const totals = computeShipTotals(
+        { 'engine__cart-pusher': 10 },
+        { 'engine__cart-pusher': [{ qty: 4, patchKeys: ['system__module-patch-system-i'] }] } // only 4 of 10 patched
+      )
+      // 4 patched at 300*0.9=270, 6 unpatched at 300 -> 4*270 + 6*300 = 2880
+      expect(totals.raw.systemRequirements).toBe(2880)
+    })
+
+    it('clamps an over-committed allocation (more allocated than placed) defensively rather than double-counting', () => {
+      const totals = computeShipTotals(
+        { 'engine__cart-pusher': 2 },
+        {
+          'engine__cart-pusher': [
+            { qty: 5, patchKeys: ['system__module-patch-system-i'] }, // over-committed: only 2 exist
+            { qty: 5, patchKeys: [] }
+          ]
+        }
+      )
+      // clamped to exactly 2 patched, 0 unpatched, not 2*270 plus a phantom unpatched group
+      expect(totals.raw.systemRequirements).toBe(540)
+    })
   })
 })
 
