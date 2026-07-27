@@ -1,0 +1,55 @@
+/**
+ * The generic list of stats a player can pick as an Auto-Fill objective or
+ * constraint (see shipOptimizer.ts) — every derived/rollup number
+ * `computeShipTotals` exposes at the top level of `ShipTotals`, plus every
+ * raw per-part stat key this planner tracks at all (see statLabels.ts's
+ * `STAT_LABELS`, the same canonical key list `ShipTotalsPanel.tsx` and
+ * `PartCatalog.tsx` already read from). Kept in one place so the goal picker
+ * UI, the optimizer's objective/constraint evaluation, and any future
+ * consumer all agree on exactly the same set of selectable stats and how to
+ * read each one off a `ShipTotals`, rather than three copies drifting apart.
+ */
+import type { ShipTotals } from './shipLogic'
+import { STAT_LABELS } from './statLabels'
+
+export interface GoalStat {
+  key: string
+  label: string
+  get: (totals: ShipTotals) => number
+}
+
+const DERIVED_STATS: GoalStat[] = [
+  { key: 'systemEfficiency', label: 'System Efficiency (%)', get: (t) => t.systemEfficiency * 100 },
+  { key: 'integrityPercent', label: 'Integrity (%)', get: (t) => t.integrityPercent },
+  { key: 'effectiveHull', label: 'Effective Hull', get: (t) => t.effectiveHull },
+  { key: 'shipPoints', label: 'Ship Points', get: (t) => t.shipPoints },
+  { key: 'heatInterfaceShip', label: 'Heat Interface', get: (t) => t.heatInterfaceShip },
+  { key: 'netHeat', label: 'Net Heat', get: (t) => t.netHeat },
+  { key: 'maxSpeed', label: 'Top Speed', get: (t) => t.maxSpeed },
+  { key: 'maxBoostSpeed', label: 'Boost Speed', get: (t) => t.maxBoostSpeed },
+  { key: 'maneuverability', label: 'Maneuverability', get: (t) => t.maneuverability },
+  { key: 'powerUsage', label: 'Power Usage (Total)', get: (t) => t.powerUsage },
+  { key: 'powerGenerationTotal', label: 'Power Generation (Total)', get: (t) => t.powerGenerationSolar + t.powerGenerationGenerators },
+  { key: 'powerStorage', label: 'Power Storage', get: (t) => t.powerStorage },
+  { key: 'decorationPointsUsed', label: 'Deco Points Used', get: (t) => t.decorationPointsUsed },
+  { key: 'totalCraftValue', label: 'Total Build Value', get: (t) => t.totalCraftValue },
+  { key: 'totalCraftWeight', label: 'Total Build Weight', get: (t) => t.totalCraftWeight },
+  { key: 'totalPieceCount', label: 'Total Parts Placed', get: (t) => t.totalPieceCount }
+]
+
+const RAW_STATS: GoalStat[] = Object.keys(STAT_LABELS)
+  .sort((a, b) => STAT_LABELS[a].localeCompare(STAT_LABELS[b]))
+  .map((key) => ({ key: `raw.${key}`, label: STAT_LABELS[key], get: (t: ShipTotals) => t.raw[key] ?? 0 }))
+
+/** Every selectable stat, derived rollups first, then every raw per-part stat this planner tracks. */
+export const GOAL_STATS: GoalStat[] = [...DERIVED_STATS, ...RAW_STATS]
+
+const GOAL_STATS_BY_KEY: Record<string, GoalStat> = Object.fromEntries(GOAL_STATS.map((s) => [s.key, s]))
+
+export function goalStatLabel(key: string): string {
+  return GOAL_STATS_BY_KEY[key]?.label ?? key
+}
+
+export function getGoalStatValue(totals: ShipTotals, key: string): number {
+  return GOAL_STATS_BY_KEY[key]?.get(totals) ?? 0
+}

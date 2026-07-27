@@ -174,6 +174,15 @@ export interface ShipBuild {
    * between a module being present and it being switched on right now.
    */
   activeOverrides?: Record<string, boolean>
+  /**
+   * Part key -> whether it's locked against the goal-directed Auto-Fill
+   * search (see shipOptimizer.ts). Absent key means unlocked (the default)
+   * — same absent-key-means-default convention as `modeOverrides`/
+   * `activeOverrides`. A locked part's quantity is fixed and never touched
+   * by a search; every unlocked part (including at quantity 0, i.e. not yet
+   * placed at all) is fair game for the search to add, remove, or adjust.
+   */
+  lockedParts?: Record<string, boolean>
 }
 
 export interface ShipPlannerState {

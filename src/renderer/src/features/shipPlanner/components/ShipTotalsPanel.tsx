@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useShipPlannerStore } from '../store'
 import { computeShipTotals } from '../shipLogic'
 import { useSendToCraftingPlan } from '../handoff'
@@ -8,6 +8,7 @@ import { fmt } from '../../craftingCalculator/format'
 import { itemValue, itemCraftWeight } from '../../../data/itemInfo'
 import { isIntegrityCritical, isIntegrityWarning, isSystemSupportWarning } from '../shipFormulas'
 import AddedPartsList from './AddedPartsList'
+import AutoFillModal from './AutoFillModal'
 
 type StatStatus = 'critical' | 'warning' | undefined
 
@@ -25,6 +26,7 @@ export default function ShipTotalsPanel(): React.JSX.Element {
   const sendToCraftingPlan = useSendToCraftingPlan()
   const showUnobtainable = useSettingsStore((s) => s.showUnobtainable)
   const ownedRecipeKeys = useBlueprintOwnershipStore((s) => s.ownedRecipeKeys)
+  const [showAutoFill, setShowAutoFill] = useState(false)
 
   // showUnobtainable/ownedRecipeKeys feed computeShipTotals indirectly
   // (materialsNeeded -> bestRecipeInputs -> bestOwnedRecipeIndex reads both
@@ -61,13 +63,32 @@ export default function ShipTotalsPanel(): React.JSX.Element {
     t.raw.miningSecondaryChanceIncrease
   ].some((v) => v !== undefined)
 
+  const autoFillButton = (
+    <button type="button" className="btn" onClick={() => setShowAutoFill(true)}>
+      🎯 Auto-Fill
+    </button>
+  )
+  const autoFillModal = showAutoFill && <AutoFillModal onClose={() => setShowAutoFill(false)} />
+
   if (t.totalPieceCount === 0) {
-    return <div className="plan-empty">No parts added yet — set a quantity on any part below to start budgeting a build.</div>
+    return (
+      <div className="hull-totals">
+        <div className="plan-panel-header">
+          <div className="plan-empty" style={{ flex: 1 }}>No parts added yet — set a quantity on any part below to start budgeting a build, or let Auto-Fill build one for you.</div>
+          {autoFillButton}
+        </div>
+        {autoFillModal}
+      </div>
+    )
   }
 
   return (
     <div className="hull-totals">
-      <div className="plan-section-label">Current Status</div>
+      <div className="plan-panel-header">
+        <div className="plan-section-label">Current Status</div>
+        {autoFillButton}
+      </div>
+      {autoFillModal}
       <div className="hull-totals-grid">
         <Stat label="Pieces" value={fmt(t.totalPieceCount)} />
         <Stat label="Requirement / Support" value={`${fmt(t.systemRequirements)} / ${fmt(t.systemSupport)}`} status={systemSupportStatus} />

@@ -196,7 +196,7 @@
   border-top: none;
 }
 .ship-planner-view .plan-mats-table.added-parts-table .plan-row {
-  grid-template-columns: 2fr 90px 120px 80px 100px 90px;
+  grid-template-columns: 2fr 90px 120px 80px 70px 100px 90px;
 }
 .ship-planner-view .plan-cell .toggle-label {
   display: flex;

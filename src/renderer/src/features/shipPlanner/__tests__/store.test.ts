@@ -187,6 +187,87 @@ describe('useShipPlannerStore setPartActive', () => {
   })
 })
 
+describe('useShipPlannerStore setPartLocked', () => {
+  function activePartKey(): string {
+    return 'test-part-key'
+  }
+
+  it('sets a locked override (true)', () => {
+    const store = useShipPlannerStore.getState()
+    const key = activePartKey()
+    store.setPartQty(key, 1)
+    store.setPartLocked(key, true)
+    expect(useShipPlannerStore.getState().activeBuild().lockedParts?.[key]).toBe(true)
+
+    useShipPlannerStore.getState().setPartQty(key, 0) // cleanup
+  })
+
+  it('setting unlocked (false, the default) removes the override entirely, matching the absent-key-means-default convention', () => {
+    const store = useShipPlannerStore.getState()
+    const key = activePartKey()
+    store.setPartQty(key, 1)
+    store.setPartLocked(key, true)
+    useShipPlannerStore.getState().setPartLocked(key, false)
+    expect(useShipPlannerStore.getState().activeBuild().lockedParts?.[key]).toBeUndefined()
+
+    useShipPlannerStore.getState().setPartQty(key, 0) // cleanup
+  })
+
+  it('zeroing a part\'s qty removes its lock override entirely', () => {
+    const store = useShipPlannerStore.getState()
+    const key = activePartKey()
+    store.setPartQty(key, 1)
+    store.setPartLocked(key, true)
+    useShipPlannerStore.getState().setPartQty(key, 0)
+    expect(useShipPlannerStore.getState().activeBuild().lockedParts?.[key]).toBeUndefined()
+  })
+
+  it('clearBuild resets lockedParts along with parts/patches/modeOverrides/activeOverrides', () => {
+    const store = useShipPlannerStore.getState()
+    const key = activePartKey()
+    store.setPartQty(key, 1)
+    store.setPartLocked(key, true)
+    useShipPlannerStore.getState().clearBuild()
+    expect(useShipPlannerStore.getState().activeBuild().lockedParts).toEqual({})
+
+    useShipPlannerStore.getState().setPartQty(key, 0) // cleanup, in case clearBuild's shape ever changes
+  })
+})
+
+describe('useShipPlannerStore applyAutoFillParts', () => {
+  it('adds, changes, and removes only the keys that actually differ, reusing setPartQty\'s own cleanup', () => {
+    const store = useShipPlannerStore.getState()
+    store.setPartQty('key-a', 3)
+    store.setPartQty('key-b', 5)
+    store.setPartPatchAllocations('key-b', [{ qty: 5, patchKeys: ['patch-a'] }])
+
+    useShipPlannerStore.getState().applyAutoFillParts({ 'key-a': 3, 'key-b': 2, 'key-c': 4 })
+
+    const build = useShipPlannerStore.getState().activeBuild()
+    expect(build.parts).toEqual({ 'key-a': 3, 'key-b': 2, 'key-c': 4 })
+    // key-b's qty shrank from 5 to 2 -- its over-committed patch allocation should have
+    // been clamped down by the same setPartQty path a manual edit would go through.
+    expect(build.patches?.['key-b']).toEqual([{ qty: 2, patchKeys: ['patch-a'] }])
+
+    useShipPlannerStore.getState().applyAutoFillParts({}) // cleanup: drop everything back to 0
+  })
+
+  it('is a no-op for keys whose quantity is unchanged', () => {
+    const store = useShipPlannerStore.getState()
+    store.setPartQty('key-a', 3)
+    store.setPartLocked('key-a', true)
+
+    useShipPlannerStore.getState().applyAutoFillParts({ 'key-a': 3 })
+
+    // Locked override survives -- applyAutoFillParts never called setPartQty for this
+    // key at all since before/after quantities matched.
+    expect(useShipPlannerStore.getState().activeBuild().lockedParts?.['key-a']).toBe(true)
+
+    useShipPlannerStore.getState().setPartLocked('key-a', false)
+    useShipPlannerStore.getState().applyAutoFillParts({}) // cleanup
+  })
+})
+
 describe('useShipPlannerStore importBuildData', () => {
   it('overwrites name/parts/patches on the active build, keeping its own id', () => {
     const before = useShipPlannerStore.getState().activeBuild()

@@ -6,7 +6,7 @@ import { patchSlotsForKey, compatiblePatchesForKey } from '../patchLogic'
 import { statLabel } from '../statLabels'
 import type { PatchAllocation, PatchEffect, ShipParts } from '../types'
 
-function displayNameFor(key: string): string {
+export function displayNameFor(key: string): string {
   const frame = HULL_FRAMES_BY_KEY[key]
   if (frame) return `${frame.material} ${frame.variant}`
   const part = SHIP_PARTS_BY_KEY[key]
@@ -160,8 +160,10 @@ export default function AddedPartsList({ parts }: { parts: ShipParts }): React.J
   const setPartQty = useShipPlannerStore((s) => s.setPartQty)
   const setPartMode = useShipPlannerStore((s) => s.setPartMode)
   const setPartActive = useShipPlannerStore((s) => s.setPartActive)
+  const setPartLocked = useShipPlannerStore((s) => s.setPartLocked)
   const modeOverrides = useShipPlannerStore((s) => s.activeBuild().modeOverrides ?? {})
   const activeOverrides = useShipPlannerStore((s) => s.activeBuild().activeOverrides ?? {})
+  const lockedParts = useShipPlannerStore((s) => s.activeBuild().lockedParts ?? {})
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
 
   const entries = useMemo(
@@ -197,6 +199,7 @@ export default function AddedPartsList({ parts }: { parts: ShipParts }): React.J
         <span className="plan-cell qty">Qty</span>
         <span className="plan-cell mode" />
         <span className="plan-cell active" />
+        <span className="plan-cell lock" />
         <span className="plan-cell patches" />
         <span className="plan-cell action" />
       </div>
@@ -241,6 +244,12 @@ export default function AddedPartsList({ parts }: { parts: ShipParts }): React.J
                   <span>Active</span>
                 </label>
               )}
+            </span>
+            <span className="plan-cell lock">
+              <label className="toggle-label" title="Locked parts keep their exact quantity when running Auto-Fill (Goal Planner) -- everything else is free for it to add, remove, or adjust.">
+                <input type="checkbox" checked={lockedParts[key] ?? false} onChange={(e) => setPartLocked(key, e.target.checked)} />
+                <span>Lock</span>
+              </label>
             </span>
             <span className="plan-cell patches">
               {patchable && (

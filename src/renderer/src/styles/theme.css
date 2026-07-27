@@ -299,3 +299,62 @@ select {
   font-size: 11px;
   color: var(--text-muted);
 }
+
+/* Goal-directed Auto-Fill — see AutoFillModal.tsx (shipPlanner). */
+.autofill-panel {
+  width: 520px;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.autofill-note {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+.autofill-note--warning {
+  color: var(--amber);
+}
+.autofill-objective-row,
+.autofill-constraint-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.autofill-objective-row select,
+.autofill-constraint-row select,
+.autofill-constraint-row input[type='number'] {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 5px;
+  padding: 6px 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.autofill-objective-row select:first-child {
+  flex: 0 0 120px;
+}
+.autofill-constraint-row select:first-child {
+  flex: 1;
+}
+.autofill-constraint-row input[type='number'] {
+  width: 90px;
+}
+.autofill-diff-list {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.autofill-diff-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+.autofill-diff-row:first-child {
+  border-top: none;
+}

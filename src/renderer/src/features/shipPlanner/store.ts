@@ -2,10 +2,10 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { createElectronStorage } from '../../store/persist'
 import { DEFAULT_DUAL_MODE } from './shipLogic'
-import type { PatchAllocation, ShipBuild, ShipPlannerState } from './types'
+import type { PatchAllocation, ShipBuild, ShipParts, ShipPlannerState } from './types'
 
 function blankBuild(name: string): ShipBuild {
-  return { id: makeBuildId(), name, parts: {}, patches: {}, modeOverrides: {}, activeOverrides: {} }
+  return { id: makeBuildId(), name, parts: {}, patches: {}, modeOverrides: {}, activeOverrides: {}, lockedParts: {} }
 }
 
 function makeBuildId(): string {
@@ -48,6 +48,8 @@ export function clampAllocations(allocations: PatchAllocation[], maxTotal: numbe
  * a build persisted under the old flat-array shape has every part key's
  * patch list converted into a single allocation covering that key's full
  * current quantity (the only quantity the old shape could ever have meant).
+ * Phase 5 added `lockedParts` (see ShipBuild's own doc comment) — same
+ * stale-entry hygiene as `modeOverrides`/`activeOverrides` below.
  */
 function migrateBuild(build: ShipBuild & { pieces?: Record<string, number>; patches?: Record<string, string[] | PatchAllocation[]> }): ShipBuild {
   const parts = build.parts ?? build.pieces ?? {}
@@ -76,7 +78,13 @@ function migrateBuild(build: ShipBuild & { pieces?: Record<string, number>; patc
   for (const [partKey, active] of Object.entries(rawActiveOverrides)) {
     if ((parts[partKey] ?? 0) > 0) activeOverrides[partKey] = active
   }
-  return { id: build.id, name: build.name, parts, patches, modeOverrides, activeOverrides }
+  // Same hygiene again for lockedParts.
+  const rawLockedParts = build.lockedParts ?? {}
+  const lockedParts: Record<string, boolean> = {}
+  for (const [partKey, locked] of Object.entries(rawLockedParts)) {
+    if ((parts[partKey] ?? 0) > 0) lockedParts[partKey] = locked
+  }
+  return { id: build.id, name: build.name, parts, patches, modeOverrides, activeOverrides, lockedParts }
 }
 
 interface ShipPlannerStore extends ShipPlannerState {
@@ -90,14 +98,18 @@ interface ShipPlannerStore extends ShipPlannerState {
   setPartMode: (partKey: string, mode: string) => void
   /** Sets a hasActiveSkill part key's active/inactive override — see ShipBuild.activeOverrides. Passing `true` (the default) removes the override entirely, same "absent key means default" convention as setPartMode. */
   setPartActive: (partKey: string, active: boolean) => void
+  /** Sets a part key's Auto-Fill lock — see ShipBuild.lockedParts. Passing `false` (the default) removes the override entirely, same "absent key means default" convention as setPartMode/setPartActive. */
+  setPartLocked: (partKey: string, locked: boolean) => void
+  /** Bulk-replaces the active build's `parts` with an Auto-Fill search result (see shipOptimizer.ts's runAutoFill) — implemented as one setPartQty call per key that actually changed, so every existing per-key cleanup (patch-allocation shrink-clamp, stale mode/active/lock override removal) applies for free, exactly as if the player had edited each quantity by hand. */
+  applyAutoFillParts: (parts: ShipParts) => void
   clearBuild: () => void
 
   createBuild: (name: string) => void
   switchBuild: (id: string) => void
   renameBuild: (name: string) => void
   deleteBuild: () => void
-  /** Overwrites the active build's name/parts/patches/modeOverrides/activeOverrides from an imported file — see BuildSelectorBar.tsx. Keeps the active build's own id; runs the same migration an old-shape persisted build would get. */
-  importBuildData: (data: Partial<Pick<ShipBuild, 'name' | 'parts' | 'patches' | 'modeOverrides' | 'activeOverrides'>>) => void
+  /** Overwrites the active build's name/parts/patches/modeOverrides/activeOverrides/lockedParts from an imported file — see BuildSelectorBar.tsx. Keeps the active build's own id; runs the same migration an old-shape persisted build would get. */
+  importBuildData: (data: Partial<Pick<ShipBuild, 'name' | 'parts' | 'patches' | 'modeOverrides' | 'activeOverrides' | 'lockedParts'>>) => void
 }
 
 export const useShipPlannerStore = create<ShipPlannerStore>()(
@@ -130,7 +142,7 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
             return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts, patches } } }
           }
           delete parts[partKey]
-          // Removing the part entirely also drops any patches/mode/active
+          // Removing the part entirely also drops any patches/mode/active/lock
           // override assigned to it — none of them mean anything with no
           // host part left.
           const patches = { ...(build.patches ?? {}) }
@@ -139,7 +151,9 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
           delete modeOverrides[partKey]
           const activeOverrides = { ...(build.activeOverrides ?? {}) }
           delete activeOverrides[partKey]
-          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts, patches, modeOverrides, activeOverrides } } }
+          const lockedParts = { ...(build.lockedParts ?? {}) }
+          delete lockedParts[partKey]
+          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts, patches, modeOverrides, activeOverrides, lockedParts } } }
         }),
 
       setPartPatchAllocations: (partKey, allocations) =>
@@ -172,11 +186,32 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
           return { builds: { ...st.builds, [st.activeBuildId]: { ...build, activeOverrides } } }
         }),
 
+      setPartLocked: (partKey, locked) =>
+        set((st) => {
+          const build = st.builds[st.activeBuildId]
+          if (!build) return st
+          const lockedParts = { ...(build.lockedParts ?? {}) }
+          if (!locked) delete lockedParts[partKey]
+          else lockedParts[partKey] = true
+          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, lockedParts } } }
+        }),
+
+      applyAutoFillParts: (parts) => {
+        const build = get().builds[get().activeBuildId]
+        if (!build) return
+        const keys = new Set([...Object.keys(build.parts), ...Object.keys(parts)])
+        for (const key of keys) {
+          const before = build.parts[key] ?? 0
+          const after = parts[key] ?? 0
+          if (before !== after) get().setPartQty(key, after)
+        }
+      },
+
       clearBuild: () =>
         set((st) => {
           const build = st.builds[st.activeBuildId]
           if (!build) return st
-          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts: {}, patches: {}, modeOverrides: {}, activeOverrides: {} } } }
+          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts: {}, patches: {}, modeOverrides: {}, activeOverrides: {}, lockedParts: {} } } }
         }),
 
       createBuild: (name) => {
@@ -225,7 +260,8 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
             parts: data.parts ?? {},
             patches: data.patches ?? {},
             modeOverrides: data.modeOverrides ?? {},
-            activeOverrides: data.activeOverrides ?? {}
+            activeOverrides: data.activeOverrides ?? {},
+            lockedParts: data.lockedParts ?? {}
           })
           return { builds: { ...st.builds, [st.activeBuildId]: migrated } }
         })

@@ -1273,6 +1273,91 @@ in the current (CDB-correct) behavior against regression). No UI or data
 changes — this round was investigation-and-documentation only, since the
 current code was already correct.
 
+## Post-v2.0 refinements #14: goal-directed Auto-Fill with locked loadout choices
+
+Backlog item: given some manually "locked" part choices, auto-generate/
+refine the rest of the loadout to optimize a chosen objective subject to
+threshold constraints (e.g. "maximize Top Speed, keep System Efficiency
+>= 100%"). Confirmed scope with the user up front (two `AskUserQuestion`
+rounds) rather than guessing: **(1)** Auto-Fill may introduce brand-new part
+categories and hull frames, not just adjust parts already placed — full
+from-scratch generation, not a narrower "top up what's there" mode; **(2)**
+the goal is defined via a **generic stat picker** (any stat, maximize or
+minimize, plus any number of threshold constraints), not a curated preset
+list — reuses the existing stat-label catalog so it works for every stat
+this planner tracks today, with no hardcoded goal list to maintain.
+
+- **New `ShipBuild.lockedParts?: Record<string, boolean>`** (types.ts),
+  same absent-key-means-unlocked convention as `modeOverrides`/
+  `activeOverrides`. New `setPartLocked()` store action and a "Lock"
+  checkbox column in `AddedPartsList.tsx` (every row now: name/qty/mode/
+  active/**lock**/patches/remove). `setPartQty`'s existing "drop stale
+  overrides when a part's qty reaches 0" cleanup, and `migrateBuild`'s
+  existing stale-entry hygiene, both extended to cover `lockedParts` too.
+- **New `shipGoalStats.ts`**: the single canonical list of every stat a
+  goal can target — every derived rollup `ShipTotals` exposes at its top
+  level (System Efficiency, Integrity, Top Speed, Ship Points, Power
+  Usage/Generation totals, etc.) plus every raw per-part stat key this
+  planner tracks (reusing `statLabels.ts`'s `STAT_LABELS` as the canonical
+  key list, so the picker never drifts from what `ShipTotalsPanel.tsx`
+  itself already shows). One `getGoalStatValue(totals, key)` reader shared
+  by the picker UI and the search itself.
+- **New `shipOptimizer.ts`**: a bounded greedy local search (hill-climbing),
+  not an exact solver — this planner has no combinatorial-optimization
+  dependency to reach for, and an exact search over the full ~166-key
+  catalog with unbounded quantities isn't tractable anyway. Every step
+  tries every single-unit change (add one, remove one of any *unlocked*
+  key) plus, for the game's three "exactly one of these" slots (Cockpit,
+  and each `installOnceTag` group — FTL Engine, Shield), a **swap** move
+  (replace the current unlocked occupant with a different one) — without
+  swap as its own move type, the search could never change *which*
+  Cockpit/Engine/Shield is used, since adding a second one directly always
+  fails the "exactly one" validity rule and would never be picked. Two-
+  phase evaluation every step, both from a real `computeShipTotals()` call
+  (never duplicated): **repair** (while any of `shipValidity.ts`'s hard
+  rules or any user constraint is violated, take whichever change reduces
+  total violation the most — hard validity rules are never optional, an
+  Auto-Filled build should never come out unbuildable) then **optimize**
+  (once everything is satisfied, take whichever change improves the
+  objective most *without* breaking anything already satisfied). Stops at
+  a local optimum or a `maxIterations` cap (default 150); the result
+  reports `satisfied`/`hitIterationLimit` so an infeasible or still-
+  improving search is visible, not silently presented as final.
+- **New `AutoFillModal.tsx`** (mirrors `RecipePickerModal.tsx`'s overlay/
+  panel convention): objective (maximize/minimize + stat dropdown),
+  repeatable constraint rows (stat + `>=`/`<=` + value), a "Run" step that
+  defers the search one tick so the "Searching…" state actually paints
+  before the synchronous loop blocks the renderer, then a diff preview
+  (every part key whose quantity would change, before → after) with
+  "Apply"/"Back" — nothing is written to the build until the user applies
+  it. New `applyAutoFillParts()` store action applies the result as one
+  `setPartQty` call per changed key, so every existing per-key cleanup
+  (patch-allocation shrink-clamp, stale mode/active/lock override removal)
+  applies for free, exactly as if the player had edited each quantity by
+  hand — no new cleanup logic needed. Wired into `ShipTotalsPanel.tsx` via
+  a new "🎯 Auto-Fill" button, reachable even from a completely empty build
+  (the from-scratch generation case).
+
+**Verified**: `npm run typecheck` and `npm run test` pass (291/291, up from
+285 — 5 new `shipOptimizer.test.ts` cases against a small synthetic catalog
+sized for every move type: building a minimal valid ship from nothing,
+never touching a locked part even when it blocks its own slot, swapping an
+unlocked singleton part for a better one under the objective, adding
+engines to improve Top Speed while respecting a System Efficiency
+constraint and leaving locked parts untouched, and reporting
+`hitIterationLimit`/`satisfied: false` for an out-of-reach constraint; plus
+6 new `store.test.ts` cases for `setPartLocked` and `applyAutoFillParts`).
+Live-verified under `xvfb-run` + a fresh-profile Playwright Electron
+driver: ran Auto-Fill on a completely empty build (maximize Top Speed,
+System Efficiency >= 100%) and confirmed it added a real minimal valid
+loadout (`"Pathfinder" Cockpit` + `Fusion Generator`) with zero build
+issues; confirmed the Added Parts list's new Lock checkbox; locked the
+Cockpit and re-ran Auto-Fill with an unconstrained "maximize Weight"
+goal (deliberately unbounded, to stress-test the lock) — it correctly hit
+the 150-iteration cap by stacking a hull frame up to qty 150 while the
+locked Cockpit stayed at exactly qty 1 throughout, confirming locked parts
+are never touched by the search end-to-end in the real app.
+
 ---
 
 ## Task Breakdown & Sequencing
