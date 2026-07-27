@@ -1647,6 +1647,40 @@ selection is Temperate, switching to Very Hot correctly changes Time to
 Overheat, and both new heat stats appear as selectable Auto-Fill
 objectives.
 
+### Post-#18 addendum: re-verification against both sources, and one flagged, unresolved discrepancy
+
+After #18 shipped, both source documents (the investigation doc's verbatim
+reference-tool JS, and a fresh re-download of `thermal_system.json`'s
+`tuning_constants`) were re-checked independently against the shipped code —
+not from memory, a literal fresh pull of both. Every formula, environment
+definition, and constant matched exactly except one:
+
+- **`OverheatTemperature`**: the CDB's own `tuning_constants` gives a flat
+  `50`. The reference tool's own UI/code hardcodes `190` and runs it
+  through `internalTemperature()` (`Y()` in the tool's own minified source)
+  before comparing against simulated heat — `internalTemperature(190)` ≈
+  `49.926`, not exactly `50`. This planner deliberately uses the tool's
+  `190`/`internalTemperature()` path (see the long comment on
+  `overheatThresholdDisplay` in `shipFormulas.ts`), not the CDB's raw `50`,
+  because the goal was replicating the reference tool's exact reported
+  numbers — confirmed to 10+ significant figures against its own worked
+  examples (§3a/§3b/§3c of the investigation doc) — not building the most
+  literal simulation from the raw game constant.
+- These two numbers almost certainly describe the same real threshold in
+  two different unit spaces (CDB's `50` reads as already-internal;
+  `displayTemperature(50)` ≈ `190.48`, which a site author would plausibly
+  round to "190" for a UI label) — but that reading is **unconfirmed**, since
+  neither source documents which unit space its own constant is in.
+- **If a real in-game overheat is ever observed to disagree with this
+  planner's "Time to Overheat" prediction**, this is the one place already
+  flagged as a candidate cause — try swapping `overheatThresholdDisplay: 190`
+  for a hardcoded internal `50` (skip the `internalTemperature()` call at
+  its point of use in `simulateShipHeat()`) as the first thing to test,
+  rather than starting a fresh investigation. Every other constant/formula/
+  environment-range this planner uses was independently confirmed to match
+  the CDB exactly, so this is the one and only spot with any known
+  ambiguity.
+
 ---
 
 ## Task Breakdown & Sequencing

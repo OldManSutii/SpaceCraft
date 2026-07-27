@@ -207,6 +207,33 @@ const HEAT = {
   // Using 50 directly here previously shifted every computed "time to
   // overheat" by a small but real amount (~0.15%) -- caught by regression
   // tests reproducing the reference tool's own worked examples exactly.
+  //
+  // KNOWN, UNRESOLVED AMBIGUITY (only real discrepancy found between the
+  // reference tool and the CDB's own thermal_system extract -- every other
+  // constant/formula/environment range matched exactly between the two
+  // independent sources): CDB's `OverheatTemperature: 50` and the reference
+  // tool's hardcoded `190` almost certainly describe the *same* underlying
+  // threshold in two different unit spaces -- CDB's 50 looks like it's
+  // already "internal" units, and displayTemperature(50) ≈ 190.48, which a
+  // site author would plausibly round to "190" for a UI label. That reading
+  // is unconfirmed, though (the CDB doesn't document which space its own
+  // constant is in), so this is the site's *rounded* value run back through
+  // internalTemperature(), not the CDB's own precise constant.
+  // `190`/internalTemperature() was deliberately chosen over a hardcoded
+  // `50` because the goal was replicating the reference tool's exact
+  // reported numbers (confirmed against its own worked examples down to
+  // 10+ significant figures -- see shipFormulas.test.ts and
+  // docs/V2-ROADMAP.md's refinements #18 entry), not building the most
+  // precise possible simulation from the raw game constant.
+  //
+  // IF a real in-game overheat ever measurably disagrees with what this
+  // planner predicts (e.g. the game overheats sooner/later than this
+  // planner's "Time to Overheat" says), try switching this single line to
+  // a hardcoded internal-units `50` (i.e. skip the internalTemperature()
+  // call at the point of use in simulateShipHeat() below and use `50 *
+  // p.heatCapacity` directly) as the first thing to test -- that's the one
+  // spot this planner already knows might not match the real game, and the
+  // fix is a one-line, already-identified change, not a fresh investigation.
   overheatThresholdDisplay: 190,
   simStepSeconds: 0.25,
   simMaxIterations: 600,
