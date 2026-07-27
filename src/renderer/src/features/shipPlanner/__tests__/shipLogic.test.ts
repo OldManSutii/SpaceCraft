@@ -63,7 +63,7 @@ const PATCHES: PatchDef[] = [
     itemName: 'Module Patch: System I',
     family: 'System',
     tier: 1,
-    effects: [{ statKey: 'systemRequirements', value: -10, percent: true }]
+    effects: [{ statKey: 'systemRequirements', value: -10, percent: true, unit: '%' }]
   },
   {
     key: 'generator__generator-patch-power-i',
@@ -71,8 +71,18 @@ const PATCHES: PatchDef[] = [
     family: 'Generator',
     tier: 1,
     effects: [
-      { statKey: 'powerGeneration', value: 5, percent: false },
-      { statKey: null, value: 5, percent: true } // e.g. an FTL-style effect with no tracked stat
+      { statKey: 'powerGeneration', value: 5, percent: false, unit: '' },
+      { statKey: null, value: 5, percent: true, unit: '%' } // e.g. an FTL-style effect with no tracked stat
+    ]
+  },
+  {
+    key: 'laser__laser-patch-increased-output-i',
+    itemName: 'Laser Patch: Increased Output I',
+    family: 'Laser',
+    tier: 1,
+    effects: [
+      { statKey: 'miningOutputIncrease', value: 25, percent: false, unit: '%' }, // e.g. a Mining Laser loot-bonus with no base value at all
+      { statKey: 'shieldMaxCharge', value: 999, percent: true, unit: '%' } // a percent effect targeting a stat this part doesn't have -> must stay a no-op, not "introduce from zero"
     ]
   }
 ]
@@ -221,6 +231,26 @@ describe('patch effects', () => {
   it('ignores a stale patch key not present in the catalog', () => {
     const totals = computeShipTotals({ 'engine__cart-pusher': 1 }, { 'engine__cart-pusher': ['nonexistent-patch'] })
     expect(totals.raw.systemRequirements).toBe(300)
+  })
+
+  it('initializes a flat effect from 0 when the part has no base value for that stat at all, scaled by quantity, but leaves a percent effect on an absent stat as a no-op', () => {
+    const totals = computeShipTotals(
+      { 'engine__cart-pusher': 3 },
+      { 'engine__cart-pusher': ['laser__laser-patch-increased-output-i'] }
+    )
+    expect(totals.raw.miningOutputIncrease).toBe(75) // 25 flat, introduced from 0, times qty 3
+    expect(totals.raw.shieldMaxCharge).toBeUndefined() // percent-of-nothing stays a no-op, not introduced
+  })
+
+  it('sums an introduced-from-zero stat across multiple different patched part keys', () => {
+    const totals = computeShipTotals(
+      { 'engine__cart-pusher': 1, 'power-generator__fusion-generator': 1 },
+      {
+        'engine__cart-pusher': ['laser__laser-patch-increased-output-i'],
+        'power-generator__fusion-generator': ['laser__laser-patch-increased-output-i']
+      }
+    )
+    expect(totals.raw.miningOutputIncrease).toBe(50) // 25 from each of the two patched part keys
   })
 })
 

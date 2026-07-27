@@ -31,6 +31,20 @@ interface ResolvedPart {
  * default to their "attack" mode for ship-total purposes — a documented
  * simplification. This tool doesn't yet have a per-weapon mode selector;
  * revisit if that turns out to matter for a real build.
+ *
+ * Known consequence for Crude/Simple Mining Laser specifically (the two
+ * dual-mode Mining Lasers): their `miningTier`/`miningPower` base stats live
+ * only in `modes.mining`, which never gets merged in here, so those two
+ * items never contribute to the Mining Tier/Power totals at all, and a
+ * "Mining Tier"/"Mining Power" family patch applied to one of them modifies
+ * nothing (falls through applyPatches()'s introduce-from-zero branch instead
+ * of correctly adding to a base value that isn't visible in this bag). The
+ * 3 patch-only loot-bonus stats (Last Yield/Increased Output/Rare Find) are
+ * unaffected — they don't exist in either mode, so a patch introduces them
+ * the same way regardless. Not fixed here: doing so would mean either a
+ * real per-weapon mode selector or merging both modes' stats (which would
+ * also change Missile Launchers' already-correct attack-mode-only totals,
+ * since they share this same mechanism for a different reason).
  */
 const DEFAULT_WEAPON_MODE = 'attack'
 
@@ -68,14 +82,20 @@ function resolvePart(key: string): ResolvedPart | null {
 /**
  * Applies every assigned patch's effects to a part's own stat bag, in place —
  * percent effects multiply the existing value by `(1 + value/100)`, flat
- * effects add `value` directly. An effect whose `statKey` isn't present on
- * this part's bag (or is null — no corresponding tracked stat, e.g. FTL
- * fuel/jump mechanics) is silently skipped: this is what makes a single
- * patch's multiple CDB "hidden" effect variants (e.g. Power Efficiency
- * targeting PowerUsage/BoostConsumption/EngineConsumption/
+ * effects add `value` directly. An effect whose `statKey` is null (no
+ * corresponding tracked stat, e.g. FTL fuel/jump mechanics) is silently
+ * skipped, as is a percent effect whose `statKey` isn't present on this
+ * part's bag (percent-of-nothing is meaningless): this is what makes a
+ * single patch's multiple CDB "hidden" effect variants (e.g. Power
+ * Efficiency targeting PowerUsage/BoostConsumption/EngineConsumption/
  * RegenPowerConsumption at once) resolve correctly per part without needing
  * to encode the game's own skill-context graph — whichever keys the part
- * actually has are the ones that apply. See docs/V2-ROADMAP.md.
+ * actually has are the ones that apply. A *flat* effect whose `statKey`
+ * isn't present is instead initialized from 0 — this is how patch-only
+ * stats with no base value anywhere work (Mining Laser loot-bonus patches:
+ * no laser has an intrinsic "Increased Output", the patch is the only
+ * source of it, and it should still sum across every patched laser and its
+ * quantity like any other stat). See docs/V2-ROADMAP.md.
  */
 function applyPatches(statsBag: Record<string, number>, patchKeys: string[]): void {
   for (const patchKey of patchKeys) {
@@ -84,7 +104,10 @@ function applyPatches(statsBag: Record<string, number>, patchKeys: string[]): vo
     for (const effect of patch.effects) {
       if (effect.statKey === null) continue
       const current = statsBag[effect.statKey]
-      if (current === undefined) continue
+      if (current === undefined) {
+        if (!effect.percent) statsBag[effect.statKey] = effect.value
+        continue
+      }
       statsBag[effect.statKey] = effect.percent ? current * (1 + effect.value / 100) : current + effect.value
     }
   }

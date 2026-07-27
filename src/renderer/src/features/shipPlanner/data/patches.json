@@ -8,7 +8,8 @@
       {
         "statKey": "systemRequirements",
         "value": -5,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -21,7 +22,8 @@
       {
         "statKey": "systemRequirements",
         "value": -10,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -34,7 +36,8 @@
       {
         "statKey": "systemRequirements",
         "value": -20,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -47,12 +50,14 @@
       {
         "statKey": null,
         "value": -15,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "boostHeatGeneration",
         "value": -15,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -65,12 +70,14 @@
       {
         "statKey": null,
         "value": -30,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "boostHeatGeneration",
         "value": -30,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -83,12 +90,14 @@
       {
         "statKey": null,
         "value": -60,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "boostHeatGeneration",
         "value": -60,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -101,27 +110,32 @@
       {
         "statKey": null,
         "value": -10,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "powerUsage",
         "value": -10,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "boostPowerConsumption",
         "value": -10,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "powerConsumption",
         "value": -10,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "regenPowerConsumption",
         "value": -10,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -134,27 +148,32 @@
       {
         "statKey": null,
         "value": -20,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "powerUsage",
         "value": -20,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "boostPowerConsumption",
         "value": -20,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "powerConsumption",
         "value": -20,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "regenPowerConsumption",
         "value": -20,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -167,27 +186,32 @@
       {
         "statKey": null,
         "value": -40,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "powerUsage",
         "value": -40,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "boostPowerConsumption",
         "value": -40,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "powerConsumption",
         "value": -40,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "regenPowerConsumption",
         "value": -40,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -200,7 +224,8 @@
       {
         "statKey": "fuelConsumption",
         "value": -5,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -213,7 +238,8 @@
       {
         "statKey": "fuelConsumption",
         "value": -10,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -226,7 +252,8 @@
       {
         "statKey": "fuelConsumption",
         "value": -20,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -239,7 +266,8 @@
       {
         "statKey": "powerStorage",
         "value": 25,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -252,7 +280,8 @@
       {
         "statKey": "powerStorage",
         "value": 50,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -265,7 +294,8 @@
       {
         "statKey": "powerStorage",
         "value": 100,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -278,7 +308,8 @@
       {
         "statKey": "accuracy",
         "value": 10,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -291,7 +322,8 @@
       {
         "statKey": "accuracy",
         "value": 20,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -304,7 +336,8 @@
       {
         "statKey": "accuracy",
         "value": 40,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -317,12 +350,14 @@
       {
         "statKey": "structuralDamage",
         "value": 15,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "reliability",
         "value": -13,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -335,12 +370,14 @@
       {
         "statKey": "structuralDamage",
         "value": 30,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "reliability",
         "value": -23,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -353,12 +390,14 @@
       {
         "statKey": "structuralDamage",
         "value": 60,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "reliability",
         "value": -37,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -371,7 +410,8 @@
       {
         "statKey": "reliability",
         "value": 0.1,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -384,7 +424,8 @@
       {
         "statKey": "reliability",
         "value": 0.2,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -397,7 +438,8 @@
       {
         "statKey": "reliability",
         "value": 0.4,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -410,7 +452,8 @@
       {
         "statKey": null,
         "value": 1,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -423,7 +466,8 @@
       {
         "statKey": null,
         "value": 2,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -436,7 +480,8 @@
       {
         "statKey": null,
         "value": -5,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -449,7 +494,8 @@
       {
         "statKey": null,
         "value": -10,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -462,7 +508,8 @@
       {
         "statKey": null,
         "value": -20,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -475,7 +522,8 @@
       {
         "statKey": null,
         "value": 15,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -488,7 +536,8 @@
       {
         "statKey": null,
         "value": 30,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -501,7 +550,8 @@
       {
         "statKey": null,
         "value": 60,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -514,7 +564,8 @@
       {
         "statKey": null,
         "value": -10,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -527,7 +578,8 @@
       {
         "statKey": null,
         "value": -20,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -540,7 +592,8 @@
       {
         "statKey": null,
         "value": -40,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -553,7 +606,8 @@
       {
         "statKey": "miningTier",
         "value": 1,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -566,7 +620,8 @@
       {
         "statKey": "miningTier",
         "value": 2,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -577,9 +632,10 @@
     "tier": 1,
     "effects": [
       {
-        "statKey": null,
+        "statKey": "miningLastYield",
         "value": 1,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -592,7 +648,8 @@
       {
         "statKey": "miningPower",
         "value": 20,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -605,7 +662,8 @@
       {
         "statKey": "miningPower",
         "value": 40,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -618,7 +676,8 @@
       {
         "statKey": "miningPower",
         "value": 80,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -629,9 +688,10 @@
     "tier": 1,
     "effects": [
       {
-        "statKey": null,
+        "statKey": "miningOutputIncrease",
         "value": 25,
-        "percent": false
+        "percent": false,
+        "unit": "%"
       }
     ]
   },
@@ -642,9 +702,10 @@
     "tier": 2,
     "effects": [
       {
-        "statKey": null,
+        "statKey": "miningOutputIncrease",
         "value": 50,
-        "percent": false
+        "percent": false,
+        "unit": "%"
       }
     ]
   },
@@ -655,9 +716,10 @@
     "tier": 3,
     "effects": [
       {
-        "statKey": null,
+        "statKey": "miningOutputIncrease",
         "value": 100,
-        "percent": false
+        "percent": false,
+        "unit": "%"
       }
     ]
   },
@@ -668,9 +730,10 @@
     "tier": 1,
     "effects": [
       {
-        "statKey": null,
+        "statKey": "miningSecondaryChanceIncrease",
         "value": 1.5,
-        "percent": false
+        "percent": false,
+        "unit": "%"
       }
     ]
   },
@@ -681,9 +744,10 @@
     "tier": 2,
     "effects": [
       {
-        "statKey": null,
+        "statKey": "miningSecondaryChanceIncrease",
         "value": 3,
-        "percent": false
+        "percent": false,
+        "unit": "%"
       }
     ]
   },
@@ -694,9 +758,10 @@
     "tier": 3,
     "effects": [
       {
-        "statKey": null,
+        "statKey": "miningSecondaryChanceIncrease",
         "value": 6,
-        "percent": false
+        "percent": false,
+        "unit": "%"
       }
     ]
   },
@@ -709,7 +774,8 @@
       {
         "statKey": "powerGeneration",
         "value": 5,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -722,7 +788,8 @@
       {
         "statKey": "powerGeneration",
         "value": 10,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -735,7 +802,8 @@
       {
         "statKey": "powerGeneration",
         "value": 20,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -748,7 +816,8 @@
       {
         "statKey": "maxRange",
         "value": 25,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -761,7 +830,8 @@
       {
         "statKey": "maxRange",
         "value": 50,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -774,7 +844,8 @@
       {
         "statKey": "maxRange",
         "value": 100,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -787,7 +858,8 @@
       {
         "statKey": "shieldMaxCharge",
         "value": 10,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -800,7 +872,8 @@
       {
         "statKey": "shieldMaxCharge",
         "value": 20,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -813,7 +886,8 @@
       {
         "statKey": "shieldMaxCharge",
         "value": 40,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -826,12 +900,14 @@
       {
         "statKey": "regenSpeed",
         "value": 15,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "regenPowerConsumption",
         "value": 15,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -844,12 +920,14 @@
       {
         "statKey": "regenSpeed",
         "value": 30,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "regenPowerConsumption",
         "value": 30,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -862,12 +940,14 @@
       {
         "statKey": "regenSpeed",
         "value": 60,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       },
       {
         "statKey": "regenPowerConsumption",
         "value": 60,
-        "percent": true
+        "percent": true,
+        "unit": "%"
       }
     ]
   },
@@ -880,12 +960,14 @@
       {
         "statKey": "damageNegation",
         "value": 4,
-        "percent": false
+        "percent": false,
+        "unit": ""
       },
       {
         "statKey": "powerUsage",
         "value": 10,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -898,12 +980,14 @@
       {
         "statKey": "damageNegation",
         "value": 8,
-        "percent": false
+        "percent": false,
+        "unit": ""
       },
       {
         "statKey": "powerUsage",
         "value": 20,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   },
@@ -916,12 +1000,14 @@
       {
         "statKey": "damageNegation",
         "value": 16,
-        "percent": false
+        "percent": false,
+        "unit": ""
       },
       {
         "statKey": "powerUsage",
         "value": 40,
-        "percent": false
+        "percent": false,
+        "unit": ""
       }
     ]
   }

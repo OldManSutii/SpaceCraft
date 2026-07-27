@@ -15,7 +15,8 @@
       "heatCond": 36,
       "deco": 0
     },
-    "hidden": true
+    "hidden": true,
+    "cdbVerified": true
   },
   {
     "key": "alloy-x-12x6x4",
@@ -33,7 +34,8 @@
       "heatCond": 36,
       "deco": 0
     },
-    "hidden": true
+    "hidden": true,
+    "cdbVerified": true
   },
   {
     "key": "alloy-x-16x6x2",
@@ -51,7 +53,8 @@
       "heatCond": 36,
       "deco": 0
     },
-    "hidden": true
+    "hidden": true,
+    "cdbVerified": true
   },
   {
     "key": "alloy-x-16x6x4",
@@ -69,7 +72,8 @@
       "heatCond": 36,
       "deco": 0
     },
-    "hidden": true
+    "hidden": true,
+    "cdbVerified": true
   },
   {
     "key": "alloy-x-4x3x1",
@@ -87,7 +91,8 @@
       "heatCond": 36,
       "deco": 0
     },
-    "hidden": true
+    "hidden": true,
+    "cdbVerified": true
   },
   {
     "key": "alloy-x-4x3x2",
@@ -105,7 +110,8 @@
       "heatCond": 36,
       "deco": 0
     },
-    "hidden": true
+    "hidden": true,
+    "cdbVerified": true
   },
   {
     "key": "alloy-x-6x3x1",
@@ -123,7 +129,8 @@
       "heatCond": 36,
       "deco": 0
     },
-    "hidden": true
+    "hidden": true,
+    "cdbVerified": true
   },
   {
     "key": "alloy-x-6x3x2",
@@ -141,7 +148,8 @@
       "heatCond": 36,
       "deco": 0
     },
-    "hidden": true
+    "hidden": true,
+    "cdbVerified": true
   },
   {
     "key": "alloy-x-8x3x1",
@@ -159,7 +167,8 @@
       "heatCond": 36,
       "deco": 0
     },
-    "hidden": true
+    "hidden": true,
+    "cdbVerified": true
   },
   {
     "key": "alloy-x-8x3x2",
@@ -177,7 +186,8 @@
       "heatCond": 36,
       "deco": 0
     },
-    "hidden": true
+    "hidden": true,
+    "cdbVerified": true
   },
   {
     "key": "alloy-x-8x6x2",
@@ -195,7 +205,8 @@
       "heatCond": 36,
       "deco": 0
     },
-    "hidden": true
+    "hidden": true,
+    "cdbVerified": true
   },
   {
     "key": "levinium-4x3x2",
@@ -212,7 +223,8 @@
       "partsHeatInterface": 36,
       "heatCond": 120,
       "deco": 6
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "levinium-6x3x2",
@@ -229,7 +241,8 @@
       "partsHeatInterface": 54,
       "heatCond": 120,
       "deco": 9
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "levinium-8x3x2",
@@ -246,7 +259,8 @@
       "partsHeatInterface": 72,
       "heatCond": 120,
       "deco": 12
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "solid-frame-12x6x2",
@@ -263,7 +277,8 @@
       "partsHeatInterface": 72,
       "heatCond": 60,
       "deco": 24
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "solid-frame-16x6x2",
@@ -280,7 +295,8 @@
       "partsHeatInterface": 96,
       "heatCond": 60,
       "deco": 32
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "solid-frame-4x3x1",
@@ -297,7 +313,8 @@
       "partsHeatInterface": 12,
       "heatCond": 60,
       "deco": 4
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "solid-frame-6x3x1",
@@ -314,7 +331,8 @@
       "partsHeatInterface": 18,
       "heatCond": 60,
       "deco": 6
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "solid-frame-8x3x1",
@@ -331,7 +349,8 @@
       "partsHeatInterface": 24,
       "heatCond": 60,
       "deco": 8
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "solid-frame-8x6x2",
@@ -348,7 +367,8 @@
       "partsHeatInterface": 48,
       "heatCond": 60,
       "deco": 16
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "steel-4x3x1",
@@ -365,7 +385,8 @@
       "partsHeatInterface": 12,
       "heatCond": 60,
       "deco": 4
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "steel-4x3x2",
@@ -382,7 +403,8 @@
       "partsHeatInterface": 18,
       "heatCond": 60,
       "deco": 6
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "steel-6x3x1",
@@ -399,7 +421,8 @@
       "partsHeatInterface": 18,
       "heatCond": 60,
       "deco": 6
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "steel-6x3x2",
@@ -416,7 +439,8 @@
       "partsHeatInterface": 27,
       "heatCond": 60,
       "deco": 9
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "steel-8x3x1",
@@ -433,7 +457,8 @@
       "partsHeatInterface": 24,
       "heatCond": 60,
       "deco": 8
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "steel-8x3x2",
@@ -450,7 +475,8 @@
       "partsHeatInterface": 36,
       "heatCond": 60,
       "deco": 12
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "thermal-steel-4x3x1",
@@ -467,7 +493,8 @@
       "partsHeatInterface": 8,
       "heatCond": 40,
       "deco": 4
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "thermal-steel-4x3x2",
@@ -484,7 +511,8 @@
       "partsHeatInterface": 12,
       "heatCond": 40,
       "deco": 6
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "thermal-steel-6x3x1",
@@ -501,7 +529,8 @@
       "partsHeatInterface": 12,
       "heatCond": 40,
       "deco": 6
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "thermal-steel-6x3x2",
@@ -518,7 +547,8 @@
       "partsHeatInterface": 18,
       "heatCond": 40,
       "deco": 9
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "thermal-steel-8x3x1",
@@ -535,7 +565,8 @@
       "partsHeatInterface": 16,
       "heatCond": 40,
       "deco": 8
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "thermal-steel-8x3x2",
@@ -552,7 +583,8 @@
       "partsHeatInterface": 24,
       "heatCond": 40,
       "deco": 12
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "thermal-titanium-12x6x2",
@@ -569,7 +601,8 @@
       "partsHeatInterface": 48,
       "heatCond": 40,
       "deco": 24
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "thermal-titanium-16x6x2",
@@ -586,7 +619,8 @@
       "partsHeatInterface": 64,
       "heatCond": 40,
       "deco": 32
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "thermal-titanium-4x3x1",
@@ -603,7 +637,8 @@
       "partsHeatInterface": 8,
       "heatCond": 40,
       "deco": 4
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "thermal-titanium-4x3x2",
@@ -620,7 +655,8 @@
       "partsHeatInterface": 12,
       "heatCond": 40,
       "deco": 6
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "thermal-titanium-6x3x1",
@@ -637,7 +673,8 @@
       "partsHeatInterface": 12,
       "heatCond": 40,
       "deco": 6
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "thermal-titanium-6x3x2",
@@ -654,7 +691,8 @@
       "partsHeatInterface": 18,
       "heatCond": 40,
       "deco": 9
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "thermal-titanium-8x3x1",
@@ -671,7 +709,8 @@
       "partsHeatInterface": 16,
       "heatCond": 40,
       "deco": 8
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "thermal-titanium-8x3x2",
@@ -688,7 +727,8 @@
       "partsHeatInterface": 24,
       "heatCond": 40,
       "deco": 12
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "thermal-titanium-8x6x2",
@@ -705,7 +745,8 @@
       "partsHeatInterface": 32,
       "heatCond": 40,
       "deco": 16
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "titanium-12x6x2",
@@ -722,7 +763,8 @@
       "partsHeatInterface": 72,
       "heatCond": 60,
       "deco": 24
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "titanium-16x6x2",
@@ -739,7 +781,8 @@
       "partsHeatInterface": 96,
       "heatCond": 60,
       "deco": 32
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "titanium-4x3x1",
@@ -756,7 +799,8 @@
       "partsHeatInterface": 12,
       "heatCond": 60,
       "deco": 4
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "titanium-4x3x2",
@@ -773,7 +817,8 @@
       "partsHeatInterface": 18,
       "heatCond": 60,
       "deco": 6
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "titanium-6x3x1",
@@ -790,7 +835,8 @@
       "partsHeatInterface": 18,
       "heatCond": 60,
       "deco": 6
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "titanium-6x3x2",
@@ -807,7 +853,8 @@
       "partsHeatInterface": 27,
       "heatCond": 60,
       "deco": 9
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "titanium-8x3x1",
@@ -824,7 +871,8 @@
       "partsHeatInterface": 24,
       "heatCond": 60,
       "deco": 8
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "titanium-8x3x2",
@@ -841,7 +889,8 @@
       "partsHeatInterface": 36,
       "heatCond": 60,
       "deco": 12
-    }
+    },
+    "cdbVerified": true
   },
   {
     "key": "titanium-8x6x2",
@@ -858,6 +907,7 @@
       "partsHeatInterface": 48,
       "heatCond": 60,
       "deco": 16
-    }
+    },
+    "cdbVerified": true
   }
 ]

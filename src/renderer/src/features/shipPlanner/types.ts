@@ -6,7 +6,7 @@ export interface HullStats {
   /** Confirmed absent from every Hull frame item in the game's own data — not a gap. Steering only exists on Engine/Wing parts (see ShipPartDef). */
   steering: null
   heatCap: number
-  /** Hand-authored per item in the game's own data, not derivable from other stats — see docs/V2-ROADMAP.md. */
+  /** Confirmed matching the CDB's own `HeatInterfaceParts` attribute value-for-value across all 50 hull frames (see docs/V2-ROADMAP.md's full-audit entry) — corrects an earlier, stale claim that this field couldn't be verified against the CDB at all. */
   partsHeatInterface: number
   heatCond: number
   deco: number
@@ -22,6 +22,18 @@ export interface HullFrameDef {
   stats: HullStats | null
   /** True for content the game's own data tags unlockType 3 (Cannot_Unlock) -- no player can obtain it through any known means (the entire "Alloy X" material). Set here rather than looked up from craftingCalculator's ITEMS[itemName].hidden because a couple of these items have no ITEMS entry at all (no recipe data exists for them whatsoever). Hidden from the part catalog unless the "Show unobtainable items" settings toggle is on. */
   hidden?: boolean
+  /**
+   * True once this item's `stats` have been individually cross-checked
+   * value-for-value against a direct CastleDB export (`data.cdb.json`), not
+   * merely present in the game's `item` sheet by name. As of the full audit
+   * documented in docs/V2-ROADMAP.md, this is `true` for all 50 hull
+   * frames — there is currently no item in this file sourced only from the
+   * original Google Sheet / external reference tool with no CDB
+   * corroboration. Absent or `false` would mean "not yet verified this
+   * way — treat with the same caution as any externally-sourced stat until
+   * it's checked."
+   */
+  cdbVerified?: boolean
 }
 
 export interface StatValue {
@@ -59,21 +71,32 @@ export interface ShipPartDef {
    * set on parts with a positive `patchSlots` stat. See docs/V2-ROADMAP.md.
    */
   patchFamilies?: string[]
+  /** Same meaning as HullFrameDef.cdbVerified — `true` for all 115 ship parts as of the full audit in docs/V2-ROADMAP.md (mode-aware: dual-mode items have both their base `stats` and every `modes` bag individually checked). */
+  cdbVerified?: boolean
 }
 
 /**
  * One effect of a PatchDef (see patches.ts). `statKey` is a normalized stat
  * key (matching ShipPartDef.stats' keys) the effect modifies — `percent`
  * true means multiply the target part's existing value by `(1 + value/100)`,
- * false means add `value` directly. `statKey` is null for effects with no
- * corresponding tracked stat in this planner (e.g. FTL fuel/jump mechanics,
- * which this planner doesn't model at all) — informational only, never
- * applied to any total.
+ * false means add `value` directly (initializing from 0 first if the target
+ * part has no base value for this stat at all — see applyPatches() in
+ * shipLogic.ts — which is how patch-introduced stats like the Mining Laser
+ * loot-bonus effects work: there is no base "Increased Output" on any
+ * laser, the patch is the only source of that stat). `statKey` is null for
+ * effects with no corresponding tracked stat in this planner at all (FTL
+ * fuel/jump mechanics, which this planner doesn't model) — informational
+ * only, never applied to any total. `unit` is the CDB's own display unit
+ * for this effect (`'%'` or `''`) — independent of `percent`, since a flat
+ * (non-multiplicative) effect can still be denominated in percentage
+ * points, e.g. Increased Output's `+25` is a flat add but is itself a %
+ * quantity.
  */
 export interface PatchEffect {
   statKey: string | null
   value: number
   percent: boolean
+  unit: string
 }
 
 export interface PatchDef {

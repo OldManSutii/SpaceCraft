@@ -65,6 +65,10 @@ export const STAT_LABELS: Record<string, string> = {
   ftlCritChance: 'FTL Crit Chance',
   miningTier: 'Mining Tier',
   miningPower: 'Mining Power',
+  /** Patch-only stats — no Mining Laser has a base value for these; only a patch introduces them. See applyPatches() in shipLogic.ts. */
+  miningLastYield: 'Last Yield',
+  miningOutputIncrease: 'Increased Output',
+  miningSecondaryChanceIncrease: 'Rare Find Probability',
   /** The game's own attribute name is literally "Heat Generation" too (CDB `attribute` sheet, id ActiveHeatGeneration, note: "For activated tools") — distinct from the passive heatGeneration key used by always-on Heat Module heaters. */
   activeHeatGeneration: 'Heat Generation',
   sustain: 'Sustain'

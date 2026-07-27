@@ -46,6 +46,19 @@ export default function ShipTotalsPanel(): React.JSX.Element {
       ? 'warning'
       : undefined
   const decorationStatus: StatStatus = t.decorationPointsUsed > t.decorationCapacity ? 'critical' : undefined
+  // Any of the 5 Mining Laser stats being present at all means a Mining Laser is in the
+  // build. Can't gate on just miningTier/miningPower: Crude/Simple Mining Laser default to
+  // their "attack" mode for ship totals (the same documented simplification Missile
+  // Launchers use — see resolvePart() in shipLogic.ts), so those two never show up for
+  // them specifically, but the 3 patch-only loot-bonus stats are unaffected by mode
+  // selection (they don't exist in any mode, so a patch introduces them either way).
+  const hasMiningLasers = [
+    t.raw.miningTier,
+    t.raw.miningPower,
+    t.raw.miningLastYield,
+    t.raw.miningOutputIncrease,
+    t.raw.miningSecondaryChanceIncrease
+  ].some((v) => v !== undefined)
 
   if (t.totalPieceCount === 0) {
     return <div className="plan-empty">No parts added yet — set a quantity on any part below to start budgeting a build.</div>
@@ -107,6 +120,19 @@ export default function ShipTotalsPanel(): React.JSX.Element {
         <Stat label="Boost Speed" value={t.maxBoostSpeed.toFixed(2)} />
         <Stat label="Maneuverability" value={t.maneuverability.toFixed(2)} />
       </div>
+
+      {hasMiningLasers && (
+        <>
+          <div className="plan-section-label">Mining</div>
+          <div className="hull-totals-grid">
+            <Stat label="Mining Tier" value={fmt(t.raw.miningTier ?? 0)} />
+            <Stat label="Mining Power" value={`${fmt(t.raw.miningPower ?? 0)} MJ`} />
+            <Stat label="Last Yield" value={`+${fmt(t.raw.miningLastYield ?? 0)}`} />
+            <Stat label="Increased Output" value={`+${fmt(t.raw.miningOutputIncrease ?? 0)}%`} />
+            <Stat label="Rare Find Probability" value={`+${fmt(t.raw.miningSecondaryChanceIncrease ?? 0)}%`} />
+          </div>
+        </>
+      )}
 
       {(t.noStatsPieceCount > 0 || t.noCostDataPieceCount > 0) && (
         <div className="hull-pending-note">
