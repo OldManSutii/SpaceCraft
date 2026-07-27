@@ -789,6 +789,49 @@ popup.
 
 ---
 
+## Post-v2.0 refinements #5e: remove the non-functional "Have" field from the Crafting Calculator breakdown tree
+
+Bug report: adding 1× Large Solar Panel to the crafting plan and opening its
+full breakdown showed a "Have" (stock) input next to raw-material leaf nodes
+(a-Carbon, Iron Ore, etc.) — every occurrence of the field there was reported
+as redundant and asked to be removed outright, not just for raw materials but
+under any circumstances it could appear.
+
+Tracing `BreakdownTree.tsx`'s `BreakdownNodeView`, the "Have" input rendered
+only in the third branch of a `node.recipe` / `node.acquireOnly` / else
+conditional — i.e. exactly the leaf-raw-material case, confirming the report.
+Cross-checking against `planSummary.ts` and `craftLogic.ts` showed the field
+was worse than merely duplicated — it was inert. `planSummary.ts`'s own
+comment on its `stockRemaining`/`takeFromStock` pool states it exists "for
+the illustrative tree only"; the authoritative numbers come from
+`buildCraftsRequired()` in `craftLogic.ts`, which for any non-crafted node
+(a true raw material) counts its **full demand** toward "Materials needed"
+**regardless of stock** (`craftLogic.ts`'s own comment: "full demand counts
+toward Materials needed regardless of stock"). So editing "Have" on a raw
+material inside the breakdown tree never affected the Materials needed
+table, the overall gain/loss, or any other authoritative total — its only
+effect was the tree row's own "covered by stock" vs. "acquire N×" label,
+recomputed fresh from the same underlying `stock` map on every render. Stock
+for craftable items is already editable — and *does* feed the authoritative
+totals — via the "Have" columns on the "Items to craft" and "Crafts
+Required" tables in `PlanSummaryPanel.tsx`; the breakdown tree correctly
+omits the field for those nodes (the `node.recipe` and `node.acquireOnly`
+branches never rendered it). Removed the `stockInputEl` block and its
+`stock`/`setStock` store reads from `BreakdownNodeView` entirely, along with
+the now-dead `.bd-stock` CSS rule; the "covered by stock" / "acquire N×"
+status label is unchanged and continues to reflect whatever stock value was
+set (if any) via those other tables.
+
+**Verified**: `npm run typecheck` and `npm run test` (234/234) pass with no
+changes needed to existing tests — no test exercised the removed input.
+Live-verified under `xvfb-run` + a fresh-profile Playwright Electron driver:
+flagged Large Solar Panel, opened its full breakdown, and confirmed zero
+`.bd-stock` elements and zero "Have" labels anywhere in the panel — every
+raw-material leaf (a-Carbon, Iron Ore, Titanium Ore, Wire, Water, etc.) now
+shows only its `ACQUIRE N×` status with no input alongside it.
+
+---
+
 ## Task Breakdown & Sequencing
 
 Two decisions confirmed since the initial roadmap, both affecting task order:

@@ -12,12 +12,9 @@ function BreakdownNodeView({
   depth: number
   onJump: (name: string) => void
 }): React.JSX.Element {
-  const stock = useCraftingPlansStore((s) => s.activeState().stock[node.name])
-  const setStock = useCraftingPlansStore((s) => s.setStock)
   const setCraftOverride = useCraftingPlansStore((s) => s.setCraftOverride)
 
   let statusEl: React.JSX.Element
-  let stockInputEl: React.JSX.Element | null = null
   let craftToggleEl: React.JSX.Element | null = null
 
   if (node.recipe) {
@@ -44,21 +41,6 @@ function BreakdownNodeView({
       ) : (
         <span className="bd-status acquire">acquire {fmt(qtyToCraft)}×</span>
       )
-    stockInputEl = (
-      <span className="bd-stock">
-        <label>Have</label>
-        <input
-          type="number"
-          min={0}
-          step="any"
-          value={stock ?? 0}
-          onChange={(e) => {
-            const v = parseFloat(e.target.value)
-            setStock(node.name, Number.isNaN(v) || v < 0 ? 0 : v)
-          }}
-        />
-      </span>
-    )
   }
 
   return (
@@ -68,7 +50,6 @@ function BreakdownNodeView({
           <JumpableName name={node.name} onJump={onJump} />
         </span>
         <span className="bd-need">need {fmt(node.qtyNeeded)}×</span>
-        {stockInputEl}
         {statusEl}
         {craftToggleEl}
       </div>

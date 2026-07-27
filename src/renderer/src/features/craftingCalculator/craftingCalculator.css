@@ -285,23 +285,6 @@
   color: var(--text-muted);
   font-size: 11px;
 }
-.crafting-calculator-view .bd-stock {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--text-muted);
-}
-.crafting-calculator-view .bd-stock input {
-  width: 70px;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 4px;
-  padding: 3px 6px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-}
 .crafting-calculator-view .bd-status {
   font-family: var(--font-mono);
   font-size: 10px;
