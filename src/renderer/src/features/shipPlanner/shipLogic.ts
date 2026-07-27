@@ -137,9 +137,10 @@ const MAX_AGGREGATED_STATS = new Set(['miningTier', 'lightAngle', 'scanningTier'
  * by `qty` — shared between an allocation's patched contribution and the
  * unpatched remainder's base contribution, so both go through the exact same
  * accumulation logic. Returns this group's own power-generation split (by
- * category) so the caller can add it into the running totals; done as a
- * return value rather than a mutable accumulator parameter to keep this
- * function free of side effects beyond `raw`/`thrustValues`/`boostThrustValues`.
+ * category) and Mining Laser slice of `powerUsage` (see `computeShipTotals`'s
+ * power-usage breakdown) so the caller can add them into the running totals;
+ * done as a return value rather than a mutable accumulator parameter to keep
+ * this function free of side effects beyond `raw`/`thrustValues`/`boostThrustValues`.
  */
 function accumulateStatsGroup(
   raw: Record<string, number>,
@@ -148,7 +149,7 @@ function accumulateStatsGroup(
   category: string,
   thrustValues: number[],
   boostThrustValues: number[]
-): { powerGenerationSolar: number; powerGenerationGenerators: number } {
+): { powerGenerationSolar: number; powerGenerationGenerators: number; powerUsageMiningLasers: number } {
   for (const [statKey, value] of Object.entries(statsBag)) {
     if (MAX_AGGREGATED_STATS.has(statKey)) {
       raw[statKey] = raw[statKey] === undefined ? value : Math.max(raw[statKey], value)
@@ -165,7 +166,8 @@ function accumulateStatsGroup(
     if (category === 'Power Tools') powerGenerationSolar = powerGen * qty
     else if (category === 'Power Generator') powerGenerationGenerators = powerGen * qty
   }
-  return { powerGenerationSolar, powerGenerationGenerators }
+  const powerUsageMiningLasers = category === 'Mining Laser' && statsBag.powerUsage ? statsBag.powerUsage * qty : 0
+  return { powerGenerationSolar, powerGenerationGenerators, powerUsageMiningLasers }
 }
 
 export interface ShipTotals {
@@ -197,7 +199,33 @@ export interface ShipTotals {
 
   powerGenerationSolar: number
   powerGenerationGenerators: number
+  /**
+   * `nightPowerConsumption` (CDB `EngineConsumptionReductionInDark`) is
+   * deliberately excluded from every total below — its CDB flags are
+   * `IsPercent`/`DisplayNegative`, not `IsPowerContributor` like the four
+   * stats that follow. It's a discount percentage applied to Engine
+   * Consumption in darkness, not an independent draw to add in — this
+   * planner doesn't model day/night state, so the key stays informational-only.
+   *
+   * True total power draw — `powerUsageEngines + powerUsageBoost +
+   * powerUsageShieldRegen + raw.powerUsage` (the last already covers both
+   * `powerUsageMiningLasers` and `powerUsageOtherModules`, see their own doc
+   * comments). Previously just `raw.powerUsage` alone, silently missing
+   * Engine/Booster/Shield-regen draw entirely — see docs/V2-ROADMAP.md for
+   * the CDB confirmation (`IsPowerContributor` flag) that all of these are
+   * meant to count toward the same overall total.
+   */
   powerUsage: number
+  /** Engine category's baseline draw (CDB `EngineConsumption`) — was previously omitted from `powerUsage` entirely. */
+  powerUsageEngines: number
+  /** Booster + Engine boost-mode draw (CDB `BoostConsumption`) — was previously omitted from `powerUsage` entirely. */
+  powerUsageBoost: number
+  /** Mining Laser category's slice of the shared `powerUsage` stat key — split out by category, not a distinct CDB attribute. */
+  powerUsageMiningLasers: number
+  /** Every other category sharing the `powerUsage` key (Light, Cockpit, Shield, Weapon, Tool Special, Heat Module, Heat Tools, Radar) — `raw.powerUsage` minus the Mining Laser slice. */
+  powerUsageOtherModules: number
+  /** Shield category's regen-only draw (CDB `RegenPowerConsumption`) — was previously omitted from `powerUsage` entirely. */
+  powerUsageShieldRegen: number
   powerStorage: number
 
   engineForce: number
@@ -227,6 +255,7 @@ export function computeShipTotals(parts: ShipParts, patches: Record<string, Patc
   const boostThrustValues: number[] = []
   let powerGenerationSolar = 0
   let powerGenerationGenerators = 0
+  let powerUsageMiningLasers = 0
   let cockpitCount = 0
   const installOnceCounts: Record<string, number> = {}
 
@@ -266,11 +295,13 @@ export function computeShipTotals(parts: ShipParts, patches: Record<string, Patc
         const power = accumulateStatsGroup(raw, patchedBag, effectiveQty, resolved.category, thrustValues, boostThrustValues)
         powerGenerationSolar += power.powerGenerationSolar
         powerGenerationGenerators += power.powerGenerationGenerators
+        powerUsageMiningLasers += power.powerUsageMiningLasers
       }
       if (unallocatedQty > 0) {
         const power = accumulateStatsGroup(raw, resolved.statsBag, unallocatedQty, resolved.category, thrustValues, boostThrustValues)
         powerGenerationSolar += power.powerGenerationSolar
         powerGenerationGenerators += power.powerGenerationGenerators
+        powerUsageMiningLasers += power.powerUsageMiningLasers
       }
     } else {
       noStatsPieceCount += qty
@@ -351,7 +382,12 @@ export function computeShipTotals(parts: ShipParts, patches: Record<string, Patc
 
     powerGenerationSolar,
     powerGenerationGenerators,
-    powerUsage: raw.powerUsage ?? 0,
+    powerUsage: (raw.powerConsumption ?? 0) + (raw.boostPowerConsumption ?? 0) + (raw.regenPowerConsumption ?? 0) + (raw.powerUsage ?? 0),
+    powerUsageEngines: raw.powerConsumption ?? 0,
+    powerUsageBoost: raw.boostPowerConsumption ?? 0,
+    powerUsageMiningLasers,
+    powerUsageOtherModules: (raw.powerUsage ?? 0) - powerUsageMiningLasers,
+    powerUsageShieldRegen: raw.regenPowerConsumption ?? 0,
     powerStorage,
 
     engineForce,

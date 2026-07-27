@@ -58,7 +58,7 @@ const SHIP_PARTS: ShipPartDef[] = [
     key: 'mining-laser__basic-laser',
     itemName: 'Basic Laser',
     category: 'Mining Laser',
-    stats: { miningTier: { value: 2, unit: '' }, systemRequirements: { value: 50, unit: 'SP' } }
+    stats: { miningTier: { value: 2, unit: '' }, systemRequirements: { value: 50, unit: 'SP' }, powerUsage: { value: 100, unit: 'MA' } }
   },
   {
     key: 'mining-laser__strong-laser',
@@ -70,7 +70,7 @@ const SHIP_PARTS: ShipPartDef[] = [
     key: 'radar__weak-detector',
     itemName: 'Weak Detector',
     category: 'Radar',
-    stats: { maxRange: { value: 40, unit: 'np' }, scanningTier: { value: 1, unit: '' } }
+    stats: { maxRange: { value: 40, unit: 'np' }, scanningTier: { value: 1, unit: '' }, powerUsage: { value: 20, unit: 'MA' } }
   },
   {
     key: 'radar__strong-detector',
@@ -83,6 +83,24 @@ const SHIP_PARTS: ShipPartDef[] = [
     itemName: 'Headlight',
     category: 'Light',
     stats: { lightAngle: { value: 90, unit: '' } }
+  },
+  {
+    key: 'engine__ion-thruster',
+    itemName: 'Ion Thruster',
+    category: 'Engine',
+    stats: { powerConsumption: { value: 40, unit: 'MA' }, boostPowerConsumption: { value: 60, unit: 'MA' } }
+  },
+  {
+    key: 'booster__mini-booster',
+    itemName: 'Mini Booster',
+    category: 'Booster',
+    stats: { boostPowerConsumption: { value: 25, unit: 'MA' } }
+  },
+  {
+    key: 'shield__basic-shield',
+    itemName: 'Basic Shield',
+    category: 'Shield',
+    stats: { powerUsage: { value: 15, unit: 'MA' }, regenPowerConsumption: { value: 35, unit: 'MA' } }
   }
 ]
 const SHIP_PARTS_BY_KEY = Object.fromEntries(SHIP_PARTS.map((p) => [p.key, p]))
@@ -365,6 +383,44 @@ describe('AggregateByMax stats (Mining Tier, Light Angle, Scanning Tier, Radar M
     const totals = computeShipTotals({ 'mining-laser__basic-laser': 3, 'mining-laser__strong-laser': 1 })
     expect(totals.raw.miningTier).toBe(5) // max, not summed
     expect(totals.raw.systemRequirements).toBe(230) // 50*3 + 80*1 = 230, summed as normal
+  })
+})
+
+describe('power usage breakdown by category', () => {
+  it('splits Engine baseline draw and Boost draw into their own buckets, previously omitted from Usage entirely', () => {
+    const totals = computeShipTotals({ 'engine__ion-thruster': 2 })
+    expect(totals.powerUsageEngines).toBe(80) // 40 * 2, was never counted at all before this fix
+    expect(totals.powerUsageBoost).toBe(120) // 60 * 2, was never counted at all before this fix
+  })
+
+  it('Boost draw sums across both Engine and Booster categories, since both can contribute it', () => {
+    const totals = computeShipTotals({ 'engine__ion-thruster': 1, 'booster__mini-booster': 3 })
+    expect(totals.powerUsageBoost).toBe(60 + 25 * 3) // 60 + 75 = 135
+  })
+
+  it('splits the shared powerUsage stat key by category into Mining Lasers vs every other module', () => {
+    const totals = computeShipTotals({ 'mining-laser__basic-laser': 2, 'radar__weak-detector': 1, 'shield__basic-shield': 1 })
+    expect(totals.powerUsageMiningLasers).toBe(200) // 100 * 2, Mining Laser category only
+    expect(totals.powerUsageOtherModules).toBe(35) // 20 (Radar) + 15 (Shield) -- everything else sharing the same key
+    expect(totals.raw.powerUsage).toBe(235) // the unsplit raw sum, for reference -- 200 + 35
+  })
+
+  it('tracks Shield Regen draw as its own bucket, previously omitted from Usage entirely', () => {
+    const totals = computeShipTotals({ 'shield__basic-shield': 2 })
+    expect(totals.powerUsageShieldRegen).toBe(70) // 35 * 2, was never counted at all before this fix
+  })
+
+  it('Usage (Total) sums every bucket -- Engines + Boost + Shield Regen + the full unsplit powerUsage', () => {
+    const totals = computeShipTotals({
+      'engine__ion-thruster': 1,
+      'booster__mini-booster': 1,
+      'mining-laser__basic-laser': 1,
+      'radar__weak-detector': 1,
+      'shield__basic-shield': 1
+    })
+    // Engines 40, Boost 60+25=85, Shield Regen 35, powerUsage 100+20+15=135 -> total 295
+    expect(totals.powerUsage).toBe(40 + 85 + 35 + 135)
+    expect(totals.powerUsage).toBe(295)
   })
 })
 

@@ -1060,6 +1060,58 @@ didn't disturb the unrelated fix from the previous round.
 
 ---
 
+## Post-v2.0 refinements #10: Power Usage split into categories — and a real gap it uncovered
+
+Backlog item from refinements #8: "separate power usage out into categories
+(engines, boost, mining lasers)."
+
+- **The single "Usage" figure was silently missing Engine/Booster/Shield-regen
+  draw entirely, not just poorly categorized.** `data.cdb.json`'s `attribute`
+  sheet flags `PowerProduction`, `PowerUsage`, `EngineConsumption`
+  (`powerConsumption`), `BoostConsumption` (`boostPowerConsumption`), and
+  `RegenPowerConsumption` all with `IsPowerContributor` (bit 13) — the
+  game's own marker that these all count toward the same overall power
+  balance. `ShipTotalsPanel.tsx`'s old "Usage" row only ever read
+  `raw.powerUsage`, a *different* stat key from the other three — Engine's
+  baseline draw, Boost draw (Engine + Booster), and Shield's regen draw were
+  computed into `raw` (the generic per-stat sum already covers every key)
+  but never surfaced or added into the displayed total at all.
+- **`nightPowerConsumption` (CDB `EngineConsumptionReductionInDark`) is
+  correctly excluded** — checked and confirmed it carries `IsPercent`/
+  `DisplayNegative` flags, not `IsPowerContributor`: it's a discount
+  percentage on Engine Consumption in darkness, not an independent draw.
+  This planner doesn't model day/night state, so the key stays
+  informational-only, deliberately left out of every total.
+- **"Mining Lasers" isn't its own CDB attribute** — Mining Laser shares the
+  plain `PowerUsage` key with Light, Cockpit, Shield, Weapon, Tool Special,
+  Heat Module, Heat Tools, and Radar. Splitting it out needed a
+  category-gated slice at accumulation time (mirroring the existing
+  Solar-vs-Generator `powerGeneration` split), not a new stat key — new
+  `powerUsageMiningLasers` tracked the same way, with everything else
+  sharing `powerUsage` folding into `powerUsageOtherModules`.
+- New `ShipTotals` fields: `powerUsageEngines`, `powerUsageBoost`,
+  `powerUsageMiningLasers`, `powerUsageOtherModules`, `powerUsageShieldRegen`
+  — `powerUsage` itself keeps its name but is now the *correct* grand total
+  (`powerUsageEngines + powerUsageBoost + powerUsageShieldRegen +
+  raw.powerUsage`, the last term already covering the Mining
+  Lasers/Other-Modules split). `ShipTotalsPanel.tsx`'s single "Usage" row
+  becomes six: Engines, Boost, Mining Lasers, Shield Regen, Other Modules,
+  and Total.
+
+**Verified**: `npm run typecheck` and `npm run test` pass (256/256, up from
+251 — 5 new `shipLogic.test.ts` cases covering each new bucket independently,
+Boost summing across both Engine and Booster categories, and Usage (Total)
+matching the sum of every bucket). Live-verified under `xvfb-run` + a
+fresh-profile Playwright Electron driver: re-imported the same real build
+from refinements #8/#9 and confirmed `Usage (Mining Lasers)` (6,100) +
+`Usage (Other Modules)` (238.16) = `6,338.16` — an exact match for what the
+old single "Usage" figure showed before this fix — with the new total
+correctly adding the previously-invisible `Usage (Engines)` (510),
+`Usage (Boost)` (900), and `Usage (Shield Regen)` (90) on top, for a
+corrected `Usage (Total)` of `7,838.16`.
+
+---
+
 ## Task Breakdown & Sequencing
 
 Two decisions confirmed since the initial roadmap, both affecting task order:

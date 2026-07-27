@@ -107,7 +107,12 @@ export default function ShipTotalsPanel(): React.JSX.Element {
       <div className="hull-totals-grid">
         <Stat label="Production (Generators)" value={`${fmt(t.powerGenerationGenerators)} MA`} />
         <Stat label="Production (Solar)" value={`${fmt(t.powerGenerationSolar)} MA`} />
-        <Stat label="Usage" value={`${fmt(t.powerUsage)} MA`} />
+        <Stat label="Usage (Engines)" value={`${fmt(t.powerUsageEngines)} MA`} />
+        <Stat label="Usage (Boost)" value={`${fmt(t.powerUsageBoost)} MA`} />
+        <Stat label="Usage (Mining Lasers)" value={`${fmt(t.powerUsageMiningLasers)} MA`} />
+        <Stat label="Usage (Shield Regen)" value={`${fmt(t.powerUsageShieldRegen)} MA`} />
+        <Stat label="Usage (Other Modules)" value={`${fmt(t.powerUsageOtherModules)} MA`} />
+        <Stat label="Usage (Total)" value={`${fmt(t.powerUsage)} MA`} />
         <Stat label="Storage" value={`${fmt(t.powerStorage)} MAs`} />
       </div>
 
