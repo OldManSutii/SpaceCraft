@@ -5,7 +5,7 @@ import { DEFAULT_DUAL_MODE } from './shipLogic'
 import type { PatchAllocation, ShipBuild, ShipPlannerState } from './types'
 
 function blankBuild(name: string): ShipBuild {
-  return { id: makeBuildId(), name, parts: {}, patches: {}, modeOverrides: {} }
+  return { id: makeBuildId(), name, parts: {}, patches: {}, modeOverrides: {}, activeOverrides: {} }
 }
 
 function makeBuildId(): string {
@@ -70,7 +70,13 @@ function migrateBuild(build: ShipBuild & { pieces?: Record<string, number>; patc
   for (const [partKey, mode] of Object.entries(rawModeOverrides)) {
     if ((parts[partKey] ?? 0) > 0) modeOverrides[partKey] = mode
   }
-  return { id: build.id, name: build.name, parts, patches, modeOverrides }
+  // Same hygiene again for activeOverrides.
+  const rawActiveOverrides = build.activeOverrides ?? {}
+  const activeOverrides: Record<string, boolean> = {}
+  for (const [partKey, active] of Object.entries(rawActiveOverrides)) {
+    if ((parts[partKey] ?? 0) > 0) activeOverrides[partKey] = active
+  }
+  return { id: build.id, name: build.name, parts, patches, modeOverrides, activeOverrides }
 }
 
 interface ShipPlannerStore extends ShipPlannerState {
@@ -82,14 +88,16 @@ interface ShipPlannerStore extends ShipPlannerState {
   setPartPatchAllocations: (partKey: string, allocations: PatchAllocation[]) => void
   /** Sets a dual-mode part key's fire mode override — see ShipBuild.modeOverrides and shipLogic.ts's DEFAULT_DUAL_MODE. Passing the default mode removes the override entirely, matching this store's existing "absent key means default" convention. */
   setPartMode: (partKey: string, mode: string) => void
+  /** Sets a hasActiveSkill part key's active/inactive override — see ShipBuild.activeOverrides. Passing `true` (the default) removes the override entirely, same "absent key means default" convention as setPartMode. */
+  setPartActive: (partKey: string, active: boolean) => void
   clearBuild: () => void
 
   createBuild: (name: string) => void
   switchBuild: (id: string) => void
   renameBuild: (name: string) => void
   deleteBuild: () => void
-  /** Overwrites the active build's name/parts/patches/modeOverrides from an imported file — see BuildSelectorBar.tsx. Keeps the active build's own id; runs the same migration an old-shape persisted build would get. */
-  importBuildData: (data: Partial<Pick<ShipBuild, 'name' | 'parts' | 'patches' | 'modeOverrides'>>) => void
+  /** Overwrites the active build's name/parts/patches/modeOverrides/activeOverrides from an imported file — see BuildSelectorBar.tsx. Keeps the active build's own id; runs the same migration an old-shape persisted build would get. */
+  importBuildData: (data: Partial<Pick<ShipBuild, 'name' | 'parts' | 'patches' | 'modeOverrides' | 'activeOverrides'>>) => void
 }
 
 export const useShipPlannerStore = create<ShipPlannerStore>()(
@@ -122,13 +130,16 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
             return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts, patches } } }
           }
           delete parts[partKey]
-          // Removing the part entirely also drops any patches/mode override
-          // assigned to it — neither means anything with no host part left.
+          // Removing the part entirely also drops any patches/mode/active
+          // override assigned to it — none of them mean anything with no
+          // host part left.
           const patches = { ...(build.patches ?? {}) }
           delete patches[partKey]
           const modeOverrides = { ...(build.modeOverrides ?? {}) }
           delete modeOverrides[partKey]
-          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts, patches, modeOverrides } } }
+          const activeOverrides = { ...(build.activeOverrides ?? {}) }
+          delete activeOverrides[partKey]
+          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts, patches, modeOverrides, activeOverrides } } }
         }),
 
       setPartPatchAllocations: (partKey, allocations) =>
@@ -151,11 +162,21 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
           return { builds: { ...st.builds, [st.activeBuildId]: { ...build, modeOverrides } } }
         }),
 
+      setPartActive: (partKey, active) =>
+        set((st) => {
+          const build = st.builds[st.activeBuildId]
+          if (!build) return st
+          const activeOverrides = { ...(build.activeOverrides ?? {}) }
+          if (active) delete activeOverrides[partKey]
+          else activeOverrides[partKey] = false
+          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, activeOverrides } } }
+        }),
+
       clearBuild: () =>
         set((st) => {
           const build = st.builds[st.activeBuildId]
           if (!build) return st
-          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts: {}, patches: {}, modeOverrides: {} } } }
+          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts: {}, patches: {}, modeOverrides: {}, activeOverrides: {} } } }
         }),
 
       createBuild: (name) => {
@@ -203,7 +224,8 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
             name: data.name ?? build.name,
             parts: data.parts ?? {},
             patches: data.patches ?? {},
-            modeOverrides: data.modeOverrides ?? {}
+            modeOverrides: data.modeOverrides ?? {},
+            activeOverrides: data.activeOverrides ?? {}
           })
           return { builds: { ...st.builds, [st.activeBuildId]: migrated } }
         })

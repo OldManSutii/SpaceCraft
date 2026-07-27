@@ -31,8 +31,8 @@ export default function ShipTotalsPanel(): React.JSX.Element {
   // stores outside React's data flow), so they have to be explicit
   // dependencies here too.
   const t = useMemo(
-    () => computeShipTotals(activeBuild.parts, activeBuild.patches ?? {}, activeBuild.modeOverrides ?? {}),
-    [activeBuild.parts, activeBuild.patches, activeBuild.modeOverrides, showUnobtainable, ownedRecipeKeys]
+    () => computeShipTotals(activeBuild.parts, activeBuild.patches ?? {}, activeBuild.modeOverrides ?? {}, activeBuild.activeOverrides ?? {}),
+    [activeBuild.parts, activeBuild.patches, activeBuild.modeOverrides, activeBuild.activeOverrides, showUnobtainable, ownedRecipeKeys]
   )
   const hasAddedParts = Object.values(activeBuild.parts).some((qty) => qty > 0)
   const materialRows = Object.entries(t.materialsNeeded)

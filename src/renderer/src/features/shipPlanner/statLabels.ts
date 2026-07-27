@@ -59,6 +59,8 @@ export const STAT_LABELS: Record<string, string> = {
   lightRange: 'Light Range',
   scanningPower: 'Scanning Power',
   scanningTier: 'Scanning Tier',
+  /** CDB `FluidPumpingSpeed` — the Simple Hose Pump's own skill-scoped stat (FluidGather), only present while the tool is active. */
+  fluidPumpingSpeed: 'Fluid Pumping Speed',
   heatDissipation: 'Heat Dissipation',
   shuttleRange: 'Shuttle Range',
   hullImpactDamage: 'Hull Impact Damage',

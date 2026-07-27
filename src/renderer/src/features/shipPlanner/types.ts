@@ -71,6 +71,16 @@ export interface ShipPartDef {
    * set on parts with a positive `patchSlots` stat. See docs/V2-ROADMAP.md.
    */
   patchFamilies?: string[]
+  /**
+   * Set only for items whose CDB `item.props.skills` carries a real,
+   * non-combat "active" skill — one whose `displayAttributes` only apply
+   * while the skill is in use (confirmed per-item, not inferred from
+   * category: e.g. Radar's "Gravitron" and Shield's "Magnetokinetic Shield
+   * Generator" carry no skill at all and are correctly excluded). See
+   * ShipBuild.activeOverrides and docs/V2-ROADMAP.md for the full list and
+   * provenance.
+   */
+  hasActiveSkill?: boolean
   /** Same meaning as HullFrameDef.cdbVerified — `true` for all 115 ship parts as of the full audit in docs/V2-ROADMAP.md (mode-aware: dual-mode items have both their base `stats` and every `modes` bag individually checked). */
   cdbVerified?: boolean
 }
@@ -152,6 +162,18 @@ export interface ShipBuild {
    * of that part key, not a per-unit split.
    */
   modeOverrides?: Record<string, string>
+  /**
+   * Part key -> whether it's actively in use, for items ShipPartDef.hasActiveSkill
+   * flags (Mining Lasers, Radar/resource detectors, Shields, Scanning tools,
+   * Missile Launchers' non-combat mode, fluid intake tools). Absent key means
+   * active (the default) — same absent-key-means-default convention as
+   * `modeOverrides`. An inactive part still counts toward System
+   * Support/Requirements and every other "just installed" stat (see
+   * shipLogic.ts's ALWAYS_ON_STATS) but contributes none of its power draw or
+   * situational bonus stats — matching the real game's own distinction
+   * between a module being present and it being switched on right now.
+   */
+  activeOverrides?: Record<string, boolean>
 }
 
 export interface ShipPlannerState {

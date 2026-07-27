@@ -1904,7 +1904,8 @@
         "unit": "SP"
       }
     },
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "radar__gravitron",
@@ -1944,7 +1945,8 @@
       "PowerEfficiency",
       "Radar"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "radar__simple-resource-detector",
@@ -1973,7 +1975,8 @@
       "PowerEfficiency",
       "Radar"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "radar__spectral-resource-detector",
@@ -2010,7 +2013,8 @@
       "PowerEfficiency",
       "Radar"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "shield__barrier-shield",
@@ -2060,7 +2064,8 @@
       "PowerEfficiency",
       "Shield"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "shield__heavy-shield",
@@ -2110,7 +2115,8 @@
       "PowerEfficiency",
       "Shield"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "shield__hyper-reactive-shield",
@@ -2160,7 +2166,8 @@
       "PowerEfficiency",
       "Shield"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "shield__large-barrier-shield",
@@ -2210,7 +2217,8 @@
       "PowerEfficiency",
       "Shield"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "shield__large-heavy-shield",
@@ -2260,7 +2268,8 @@
       "PowerEfficiency",
       "Shield"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "shield__magnetokinetic-shield-generator",
@@ -2317,7 +2326,8 @@
       "PowerEfficiency",
       "Shield"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "shield__small-barrier-shield",
@@ -2367,7 +2377,8 @@
       "PowerEfficiency",
       "Shield"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "shield__small-reactive-shield",
@@ -2417,7 +2428,8 @@
       "PowerEfficiency",
       "Shield"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "ship-decorative__big-intake-vent",
@@ -2517,7 +2529,8 @@
         "unit": "SP"
       }
     },
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "tool-special__scanalyzer-beta",
@@ -2541,7 +2554,8 @@
         "unit": "SP"
       }
     },
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "tool-special__spacetime-puncher",
@@ -2620,7 +2634,8 @@
       "PowerEfficiency",
       "Weapon"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "weapon__gun-turret",
@@ -2728,7 +2743,8 @@
       "PowerEfficiency",
       "Weapon"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "weapon__small-gun-turret",
@@ -3167,7 +3183,8 @@
         }
       }
     },
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "mining-laser__simple-mining-laser",
@@ -3239,7 +3256,8 @@
       "Weapon",
       "Laser"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "mining-laser__overclocked-mining-laser",
@@ -3280,7 +3298,8 @@
       "PowerEfficiency",
       "Laser"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "mining-laser__cooling-laser",
@@ -3317,7 +3336,8 @@
       "PowerEfficiency",
       "Laser"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "mining-laser__hi-pi-laser",
@@ -3354,7 +3374,8 @@
       "PowerEfficiency",
       "Laser"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "mining-laser__overclocked-hi-pi-laser",
@@ -3395,7 +3416,8 @@
       "PowerEfficiency",
       "Laser"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "mining-laser__giant-laser",
@@ -3432,7 +3454,8 @@
       "PowerEfficiency",
       "Laser"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
   },
   {
     "key": "mining-laser__overclocked-giant-laser",
@@ -3473,6 +3496,36 @@
       "PowerEfficiency",
       "Laser"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "tool-special__simple-hose-pump",
+    "itemName": "Simple Hose Pump",
+    "category": "Tool Special",
+    "stats": {
+      "systemRequirements": {
+        "value": 250,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      },
+      "solidStorage": {
+        "value": 10,
+        "unit": "su"
+      },
+      "powerUsage": {
+        "value": 55,
+        "unit": "MA"
+      },
+      "fluidPumpingSpeed": {
+        "value": 20,
+        "unit": ""
+      }
+    },
+    "cdbVerified": true,
+    "hasActiveSkill": true
   }
 ]

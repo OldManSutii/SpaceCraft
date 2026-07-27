@@ -1164,6 +1164,71 @@ back restores `90`/`900`.
 
 ---
 
+## Post-v2.0 refinements #12: active/inactive toggle for modules with a real active skill
+
+Backlog item from refinements #6: "toggle certain modules active/inactive
+(mining lasers, resource detectors, shields — should be anything with an
+active skill)." Confirmed scope with the user against the CDB's `skill`
+sheet before building, since "anything with an active skill" turned out to
+span far more than the three named examples once checked directly.
+
+- **Found the real mechanism: the CDB `skill` sheet.** Each skill lists
+  `displayAttributes` — the exact stats that only apply while it's in use —
+  and each item's `props.skills` names which skill(s) it carries. Checked
+  every item in the user's approved scope individually (not by category —
+  Radar's "Gravitron" and Shield's "Magnetokinetic Shield Generator" both
+  carry *no* skill at all despite their category, confirmed correctly
+  excluded). Final set, all cross-checked: 8 Mining Lasers (`Mine`), 4 Radar
+  items (`RadarPing`/`DetectItem`), 8 Shields (`Shield`), 2 Scanning tools
+  (`Scan`), 2 Missile Launchers' non-combat mode (`MiningMissile`) — 24 items,
+  new `ShipPartDef.hasActiveSkill: true`.
+- **Discovered and added a missing real item along the way**: fluid intake
+  tools (`FluidGather` skill) weren't in `shipParts.json` at all. Traced the
+  CDB's "Simple Hose Pump" (`FluidPumpingTool1`) to a real, craftable item
+  already in `items.json` (value 289, weight 10, matching the CDB's price
+  exactly) with a genuine crafting recipe — just never added to the Ship
+  Planner's own catalog. Added under Tool Special (mirroring Scanalyzer's
+  single-skill-tool convention): `systemRequirements` 250, `patchSlots` 2,
+  `solidStorage` 10 (CDB `StorageUnits`), `powerUsage` 55, and a new
+  `fluidPumpingSpeed` stat key (CDB `FluidPumpingSpeed`) for its skill's own
+  contribution. 25th `hasActiveSkill` item.
+- **New `ShipBuild.activeOverrides`** (`Record<partKey, boolean>`,
+  absent-key-means-active, same convention as `modeOverrides`), a
+  `setPartActive()` store action, and an "Active" checkbox in
+  `AddedPartsList.tsx` next to each placed `hasActiveSkill` part.
+- **New `ALWAYS_ON_STATS`** in `shipLogic.ts` — the stats that count even
+  while inactive: System Support/Requirements/Penalty, weight/frame/hull,
+  passive heat properties, decoration footprint, and patch slots (a patch
+  can stay fitted to a module you've switched off) — everything about a
+  module being *installed*, not in use. `accumulateStatsGroup()` now takes
+  an `active` flag and skips every other stat *before* accumulation when
+  false, so a flat patch effect can't "introduce from zero" a stripped stat
+  either (matching "do not apply their bonuses" literally, not just zeroing
+  the result after the fact). `computeShipTotals()`'s Mining-Laser
+  power-usage slice (refinements #10) is gated the same way.
+- **Not applied to `nightPowerConsumption`** — already established
+  (refinements #10) as a percent-based discount modifier, not an independent
+  draw; unaffected by this feature either.
+
+**Verified**: `npm run typecheck` and `npm run test` pass (279/279, up from
+267 — 6 new `shipLogic.test.ts` cases covering the default-active state, a
+stripped inactive part still counting its always-on stats, the Mining-Laser
+power-usage slice correctly reporting 0 (not omission) while inactive, a
+flat patch effect *not* reintroducing a stripped stat, qty-scaling in both
+states, and a stray `activeOverrides` entry on a non-`hasActiveSkill` part
+being safely ignored; plus 8 new `store.test.ts` cases for `setPartActive`
+and `activeOverrides` cleanup/migration/import behavior). Live-verified
+under `xvfb-run` + a fresh-profile Playwright Electron driver: confirmed
+"Simple Hose Pump" now appears under Tool Special; placed a Reactive Shield
+and the new Simple Hose Pump, confirmed both "Active" checkboxes default
+checked; toggling both off dropped `Usage (Shield Regen)` from `190` to `0`
+and `Usage (Other Modules)` from `65` to `0` while `Requirement/Support`
+stayed exactly `4,250 / 0` throughout — confirming the module still counts
+toward System Support while switched off; toggling Shield back on restored
+`Usage (Shield Regen)` to `190`.
+
+---
+
 ## Task Breakdown & Sequencing
 
 Two decisions confirmed since the initial roadmap, both affecting task order:

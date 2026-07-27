@@ -24,6 +24,8 @@ interface ResolvedPart {
   hasStats: boolean
   /** See ShipPartDef.installOnceTag — undefined for hull frames and every part not subject to the game's "InstallOnce" rule. */
   installOnceTag?: string
+  /** See ShipPartDef.hasActiveSkill — false for hull frames and every part without a real, non-combat active skill. */
+  hasActiveSkill: boolean
 }
 
 /**
@@ -48,7 +50,7 @@ export const DEFAULT_DUAL_MODE = 'mining'
 function resolvePart(key: string, mode: string): ResolvedPart | null {
   const hull = HULL_FRAMES_BY_KEY[key]
   if (hull) {
-    if (!hull.stats) return { itemName: hull.itemName, category: `Hull (${hull.material})`, statsBag: {}, hasStats: false }
+    if (!hull.stats) return { itemName: hull.itemName, category: `Hull (${hull.material})`, statsBag: {}, hasStats: false, hasActiveSkill: false }
     const s = hull.stats
     const bag: Record<string, number> = {
       systemSupport: s.sp,
@@ -61,7 +63,7 @@ function resolvePart(key: string, mode: string): ResolvedPart | null {
       decorationCapacity: s.deco
     }
     if (s.steering != null) bag.steeringStrength = s.steering
-    return { itemName: hull.itemName, category: `Hull (${hull.material})`, statsBag: bag, hasStats: true }
+    return { itemName: hull.itemName, category: `Hull (${hull.material})`, statsBag: bag, hasStats: true, hasActiveSkill: false }
   }
 
   const part = SHIP_PARTS_BY_KEY[key]
@@ -70,7 +72,14 @@ function resolvePart(key: string, mode: string): ResolvedPart | null {
     for (const [k, sv] of Object.entries(part.stats)) bag[k] = sv.value
     const modeStats = part.modes?.[mode]
     if (modeStats) for (const [k, sv] of Object.entries(modeStats)) bag[k] = sv.value
-    return { itemName: part.itemName, category: part.category, statsBag: bag, hasStats: Object.keys(bag).length > 0, installOnceTag: part.installOnceTag }
+    return {
+      itemName: part.itemName,
+      category: part.category,
+      statsBag: bag,
+      hasStats: Object.keys(bag).length > 0,
+      installOnceTag: part.installOnceTag,
+      hasActiveSkill: !!part.hasActiveSkill
+    }
   }
 
   return null
@@ -129,15 +138,49 @@ function applyPatches(statsBag: Record<string, number>, patchKeys: string[]): vo
 const MAX_AGGREGATED_STATS = new Set(['miningTier', 'lightAngle', 'scanningTier', 'maxRange'])
 
 /**
+ * Stats that count even for a part toggled inactive (see
+ * ShipBuild.activeOverrides / ShipPartDef.hasActiveSkill) — everything about
+ * a module just being *installed*, not currently in use: its System
+ * Support/Requirements draw, physical properties (weight/frame/hull), passive
+ * heat properties, decoration footprint, and patch slots (a patch can stay
+ * fitted to a module you've temporarily switched off). Every other stat a
+ * hasActiveSkill part carries (power draw, active-tool heat, and whatever
+ * situational bonus its skill grants — Mining Tier/Power, Radar Max Range,
+ * Shield Max Charge, Fluid Pumping Speed, etc.) is conditional on the skill
+ * actually being used, matching the real game's own module-vs-skill split
+ * (CDB `skill` sheet: each skill's `displayAttributes` list is exactly the
+ * set of stats that only apply while it's active).
+ */
+const ALWAYS_ON_STATS = new Set([
+  'systemSupport',
+  'systemRequirements',
+  'systemPenalty',
+  'weight',
+  'frame',
+  'hull',
+  'heatCapacity',
+  'partsHeatInterface',
+  'materialHeatConductivity',
+  'decorationCapacity',
+  'decorationPointsCost',
+  'patchSlots'
+])
+
+/**
  * Sums (or, for `MAX_AGGREGATED_STATS`, takes the highest single contributor
  * of) one already-resolved (and possibly patched) stat bag into `raw`, scaled
  * by `qty` — shared between an allocation's patched contribution and the
  * unpatched remainder's base contribution, so both go through the exact same
- * accumulation logic. Returns this group's own power-generation split (by
- * category) and Mining Laser slice of `powerUsage` (see `computeShipTotals`'s
- * power-usage breakdown) so the caller can add them into the running totals;
- * done as a return value rather than a mutable accumulator parameter to keep
- * this function free of side effects beyond `raw`/`thrustValues`/`boostThrustValues`.
+ * accumulation logic. When `active` is false (a hasActiveSkill part switched
+ * off), only `ALWAYS_ON_STATS` are counted — everything else this group would
+ * have contributed (power draw, active-tool heat, situational bonus stats)
+ * is skipped entirely, not just zeroed after the fact, so a patch targeting
+ * one of those stats can't reintroduce it "from zero" on an inactive part
+ * either. Returns this group's own power-generation split (by category) and
+ * Mining Laser slice of `powerUsage` (see `computeShipTotals`'s power-usage
+ * breakdown) so the caller can add them into the running totals; done as a
+ * return value rather than a mutable accumulator parameter to keep this
+ * function free of side effects beyond `raw`/`thrustValues`/`boostThrustValues`.
  */
 function accumulateStatsGroup(
   raw: Record<string, number>,
@@ -145,9 +188,11 @@ function accumulateStatsGroup(
   qty: number,
   category: string,
   thrustValues: number[],
-  boostThrustValues: number[]
+  boostThrustValues: number[],
+  active: boolean
 ): { powerGenerationSolar: number; powerGenerationGenerators: number; powerUsageMiningLasers: number } {
   for (const [statKey, value] of Object.entries(statsBag)) {
+    if (!active && !ALWAYS_ON_STATS.has(statKey)) continue
     if (MAX_AGGREGATED_STATS.has(statKey)) {
       raw[statKey] = raw[statKey] === undefined ? value : Math.max(raw[statKey], value)
     } else {
@@ -158,12 +203,12 @@ function accumulateStatsGroup(
   }
   let powerGenerationSolar = 0
   let powerGenerationGenerators = 0
-  const powerGen = statsBag.powerGeneration
+  const powerGen = active ? statsBag.powerGeneration : undefined
   if (powerGen) {
     if (category === 'Power Tools') powerGenerationSolar = powerGen * qty
     else if (category === 'Power Generator') powerGenerationGenerators = powerGen * qty
   }
-  const powerUsageMiningLasers = category === 'Mining Laser' && statsBag.powerUsage ? statsBag.powerUsage * qty : 0
+  const powerUsageMiningLasers = active && category === 'Mining Laser' && statsBag.powerUsage ? statsBag.powerUsage * qty : 0
   return { powerGenerationSolar, powerGenerationGenerators, powerUsageMiningLasers }
 }
 
@@ -254,7 +299,8 @@ export interface ShipTotals {
 export function computeShipTotals(
   parts: ShipParts,
   patches: Record<string, PatchAllocation[]> = {},
-  modeOverrides: Record<string, string> = {}
+  modeOverrides: Record<string, string> = {},
+  activeOverrides: Record<string, boolean> = {}
 ): ShipTotals {
   const raw: Record<string, number> = {}
   let totalPieceCount = 0
@@ -282,6 +328,9 @@ export function computeShipTotals(
     if (!itemExists(resolved.itemName)) noCostDataPieceCount += qty
     if (resolved.category === 'Cockpit') cockpitCount += qty
     if (resolved.installOnceTag) installOnceCounts[resolved.installOnceTag] = (installOnceCounts[resolved.installOnceTag] ?? 0) + qty
+    // Only a hasActiveSkill part can ever be inactive -- everything else always counts in full,
+    // regardless of any stale/irrelevant activeOverrides entry that might exist for its key.
+    const active = !resolved.hasActiveSkill || (activeOverrides[key] ?? true)
 
     // Allocations let different quantities of the same part key carry
     // different patch loadouts (see ShipBuild.patches). Compute each
@@ -304,13 +353,13 @@ export function computeShipTotals(
         if (effectiveQty <= 0) continue
         const patchedBag = { ...resolved.statsBag }
         if (patchKeys.length > 0) applyPatches(patchedBag, patchKeys)
-        const power = accumulateStatsGroup(raw, patchedBag, effectiveQty, resolved.category, thrustValues, boostThrustValues)
+        const power = accumulateStatsGroup(raw, patchedBag, effectiveQty, resolved.category, thrustValues, boostThrustValues, active)
         powerGenerationSolar += power.powerGenerationSolar
         powerGenerationGenerators += power.powerGenerationGenerators
         powerUsageMiningLasers += power.powerUsageMiningLasers
       }
       if (unallocatedQty > 0) {
-        const power = accumulateStatsGroup(raw, resolved.statsBag, unallocatedQty, resolved.category, thrustValues, boostThrustValues)
+        const power = accumulateStatsGroup(raw, resolved.statsBag, unallocatedQty, resolved.category, thrustValues, boostThrustValues, active)
         powerGenerationSolar += power.powerGenerationSolar
         powerGenerationGenerators += power.powerGenerationGenerators
         powerUsageMiningLasers += power.powerUsageMiningLasers

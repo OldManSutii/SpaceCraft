@@ -58,7 +58,8 @@ const SHIP_PARTS: ShipPartDef[] = [
     key: 'mining-laser__basic-laser',
     itemName: 'Basic Laser',
     category: 'Mining Laser',
-    stats: { miningTier: { value: 2, unit: '' }, systemRequirements: { value: 50, unit: 'SP' }, powerUsage: { value: 100, unit: 'MA' } }
+    stats: { miningTier: { value: 2, unit: '' }, systemRequirements: { value: 50, unit: 'SP' }, powerUsage: { value: 100, unit: 'MA' } },
+    hasActiveSkill: true
   },
   {
     key: 'mining-laser__strong-laser',
@@ -474,6 +475,56 @@ describe('Heat Generated includes both passive and active-tool sources', () => {
   it('netHeat also accounts for activeHeatGeneration, not just the passive source', () => {
     const totals = computeShipTotals({ 'heat-module__cold-heater': 1, 'mining-laser__dual-mode-laser': 1 })
     expect(totals.netHeat).toBe(940) // (50 + 900) - 10 dissipation
+  })
+})
+
+describe('active/inactive toggle for hasActiveSkill parts', () => {
+  it('defaults to active with no override -- full stats count, same as before this feature existed', () => {
+    const totals = computeShipTotals({ 'mining-laser__basic-laser': 1 })
+    expect(totals.raw.powerUsage).toBe(100)
+    expect(totals.raw.miningTier).toBe(2)
+    expect(totals.raw.systemRequirements).toBe(50)
+  })
+
+  it('switched inactive: power draw and situational bonus stats drop out, but ALWAYS_ON_STATS (System Requirements) still counts', () => {
+    const totals = computeShipTotals({ 'mining-laser__basic-laser': 1 }, {}, {}, { 'mining-laser__basic-laser': false })
+    expect(totals.raw.powerUsage).toBeUndefined()
+    expect(totals.raw.miningTier).toBeUndefined()
+    expect(totals.raw.systemRequirements).toBe(50) // still installed, still draws its System Requirement budget
+  })
+
+  it('an inactive part still contributes toward Usage (Mining Lasers) as exactly 0, not by omission', () => {
+    const totals = computeShipTotals({ 'mining-laser__basic-laser': 1 }, {}, {}, { 'mining-laser__basic-laser': false })
+    expect(totals.powerUsageMiningLasers).toBe(0)
+  })
+
+  it('a flat patch effect does not "introduce from zero" a stat stripped by inactivity, matching "do not apply their bonuses"', () => {
+    // laser__laser-patch-mining-tier-ii is a flat +4 miningTier effect. If applied naively
+    // after stripping, it would wrongly set miningTier=4 on an inactive laser from nothing.
+    const totals = computeShipTotals(
+      { 'mining-laser__basic-laser': 1 },
+      { 'mining-laser__basic-laser': [{ qty: 1, patchKeys: ['laser__laser-patch-mining-tier-ii'] }] },
+      {},
+      { 'mining-laser__basic-laser': false }
+    )
+    expect(totals.raw.miningTier).toBeUndefined()
+  })
+
+  it('scales by qty like any other stat while active, and stays fully stripped while inactive regardless of qty', () => {
+    const active = computeShipTotals({ 'mining-laser__basic-laser': 3 })
+    expect(active.raw.powerUsage).toBe(300)
+
+    const inactive = computeShipTotals({ 'mining-laser__basic-laser': 3 }, {}, {}, { 'mining-laser__basic-laser': false })
+    expect(inactive.raw.powerUsage).toBeUndefined()
+    expect(inactive.raw.systemRequirements).toBe(150) // 50 * 3, still always-on
+  })
+
+  it('an activeOverrides entry for a part without hasActiveSkill is simply ignored -- full stats still count', () => {
+    // engine__cart-pusher has no hasActiveSkill flag at all; a stray activeOverrides
+    // entry for it (e.g. stale/corrupt persisted data) must not silently zero it out.
+    const totals = computeShipTotals({ 'engine__cart-pusher': 1 }, {}, {}, { 'engine__cart-pusher': false })
+    expect(totals.raw.force).toBe(300)
+    expect(totals.raw.thrust).toBe(50)
   })
 })
 

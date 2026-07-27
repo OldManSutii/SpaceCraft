@@ -140,6 +140,53 @@ describe('useShipPlannerStore setPartMode', () => {
   })
 })
 
+describe('useShipPlannerStore setPartActive', () => {
+  function activePartKey(): string {
+    return 'test-part-key'
+  }
+
+  it('sets an override for inactive (false)', () => {
+    const store = useShipPlannerStore.getState()
+    const key = activePartKey()
+    store.setPartQty(key, 1)
+    store.setPartActive(key, false)
+    expect(useShipPlannerStore.getState().activeBuild().activeOverrides?.[key]).toBe(false)
+
+    useShipPlannerStore.getState().setPartQty(key, 0) // cleanup
+  })
+
+  it('setting active (true, the default) removes the override entirely, matching the absent-key-means-default convention', () => {
+    const store = useShipPlannerStore.getState()
+    const key = activePartKey()
+    store.setPartQty(key, 1)
+    store.setPartActive(key, false)
+    useShipPlannerStore.getState().setPartActive(key, true)
+    expect(useShipPlannerStore.getState().activeBuild().activeOverrides?.[key]).toBeUndefined()
+
+    useShipPlannerStore.getState().setPartQty(key, 0) // cleanup
+  })
+
+  it('zeroing a part\'s qty removes its active override entirely', () => {
+    const store = useShipPlannerStore.getState()
+    const key = activePartKey()
+    store.setPartQty(key, 1)
+    store.setPartActive(key, false)
+    useShipPlannerStore.getState().setPartQty(key, 0)
+    expect(useShipPlannerStore.getState().activeBuild().activeOverrides?.[key]).toBeUndefined()
+  })
+
+  it('clearBuild resets activeOverrides along with parts/patches/modeOverrides', () => {
+    const store = useShipPlannerStore.getState()
+    const key = activePartKey()
+    store.setPartQty(key, 1)
+    store.setPartActive(key, false)
+    useShipPlannerStore.getState().clearBuild()
+    expect(useShipPlannerStore.getState().activeBuild().activeOverrides).toEqual({})
+
+    useShipPlannerStore.getState().setPartQty(key, 0) // cleanup, in case clearBuild's shape ever changes
+  })
+})
+
 describe('useShipPlannerStore importBuildData', () => {
   it('overwrites name/parts/patches on the active build, keeping its own id', () => {
     const before = useShipPlannerStore.getState().activeBuild()
@@ -206,6 +253,26 @@ describe('useShipPlannerStore importBuildData', () => {
       modeOverrides: { 'test-part-key': 'attack', 'some-other-key': 'attack' }
     })
     expect(useShipPlannerStore.getState().activeBuild().modeOverrides).toEqual({ 'test-part-key': 'attack' })
+
+    useShipPlannerStore.getState().setPartQty('test-part-key', 0) // cleanup
+  })
+
+  it('restores activeOverrides for a part key that is actually placed', () => {
+    useShipPlannerStore.getState().importBuildData({
+      parts: { 'test-part-key': 1 },
+      activeOverrides: { 'test-part-key': false }
+    })
+    expect(useShipPlannerStore.getState().activeBuild().activeOverrides).toEqual({ 'test-part-key': false })
+
+    useShipPlannerStore.getState().setPartQty('test-part-key', 0) // cleanup
+  })
+
+  it('drops an activeOverrides entry for a part key not actually placed, same hygiene as modeOverrides', () => {
+    useShipPlannerStore.getState().importBuildData({
+      parts: { 'test-part-key': 1 },
+      activeOverrides: { 'test-part-key': false, 'some-other-key': false }
+    })
+    expect(useShipPlannerStore.getState().activeBuild().activeOverrides).toEqual({ 'test-part-key': false })
 
     useShipPlannerStore.getState().setPartQty('test-part-key', 0) // cleanup
   })

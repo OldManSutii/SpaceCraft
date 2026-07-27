@@ -159,7 +159,9 @@ function PatchPanel({ partKey, name, totalQty }: { partKey: string; name: string
 export default function AddedPartsList({ parts }: { parts: ShipParts }): React.JSX.Element | null {
   const setPartQty = useShipPlannerStore((s) => s.setPartQty)
   const setPartMode = useShipPlannerStore((s) => s.setPartMode)
+  const setPartActive = useShipPlannerStore((s) => s.setPartActive)
   const modeOverrides = useShipPlannerStore((s) => s.activeBuild().modeOverrides ?? {})
+  const activeOverrides = useShipPlannerStore((s) => s.activeBuild().activeOverrides ?? {})
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
 
   const entries = useMemo(
@@ -175,6 +177,9 @@ export default function AddedPartsList({ parts }: { parts: ShipParts }): React.J
           // Launcher) -- see shipLogic.ts's DEFAULT_DUAL_MODE for why 'mining' (non-combat)
           // is the default and 'attack' has to be opted into per placed part key.
           dualMode: !!SHIP_PARTS_BY_KEY[key]?.modes,
+          // Mining Lasers, Radar/resource detectors, Shields, Scanning tools, Missile
+          // Launchers' non-combat mode, and fluid intake tools -- see ShipPartDef.hasActiveSkill.
+          activeCapable: !!SHIP_PARTS_BY_KEY[key]?.hasActiveSkill,
           group: HULL_FRAMES_BY_KEY[key] ? 'Hull' : 'Other'
         }))
         // Hull first, then Other -- matches PartCatalog's own top-to-bottom convention --
@@ -191,10 +196,11 @@ export default function AddedPartsList({ parts }: { parts: ShipParts }): React.J
         <span className="plan-cell name" />
         <span className="plan-cell qty">Qty</span>
         <span className="plan-cell mode" />
+        <span className="plan-cell active" />
         <span className="plan-cell patches" />
         <span className="plan-cell action" />
       </div>
-      {entries.map(({ key, qty, name, patchable, dualMode, group }, i) => (
+      {entries.map(({ key, qty, name, patchable, dualMode, activeCapable, group }, i) => (
         <Fragment key={key}>
           {(i === 0 || entries[i - 1].group !== group) && <div className="added-parts-group-label">{group}</div>}
           <div className="plan-row">
@@ -214,13 +220,25 @@ export default function AddedPartsList({ parts }: { parts: ShipParts }): React.J
             </span>
             <span className="plan-cell mode">
               {dualMode && (
-                <label className="mode-toggle" title="Combat isn't implemented in the game yet -- non-combat mode is the accurate default. Switch this on only to see this part's stats in its combat mode.">
+                <label className="toggle-label" title="Combat isn't implemented in the game yet -- non-combat mode is the accurate default. Switch this on only to see this part's stats in its combat mode.">
                   <input
                     type="checkbox"
                     checked={(modeOverrides[key] ?? DEFAULT_DUAL_MODE) === 'attack'}
                     onChange={(e) => setPartMode(key, e.target.checked ? 'attack' : DEFAULT_DUAL_MODE)}
                   />
                   <span>Combat mode</span>
+                </label>
+              )}
+            </span>
+            <span className="plan-cell active">
+              {activeCapable && (
+                <label className="toggle-label" title="Still counts toward System Support and every other 'just installed' stat, but its power draw and bonuses only apply while active.">
+                  <input
+                    type="checkbox"
+                    checked={activeOverrides[key] ?? true}
+                    onChange={(e) => setPartActive(key, e.target.checked)}
+                  />
+                  <span>Active</span>
                 </label>
               )}
             </span>

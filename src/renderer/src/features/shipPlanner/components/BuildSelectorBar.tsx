@@ -48,7 +48,13 @@ export default function BuildSelectorBar(): React.JSX.Element {
       parts: activeBuild.parts,
       patches: activeBuild.patches ?? {},
       modeOverrides: activeBuild.modeOverrides ?? {},
-      computedTotals: computeShipTotals(activeBuild.parts, activeBuild.patches ?? {}, activeBuild.modeOverrides ?? {})
+      activeOverrides: activeBuild.activeOverrides ?? {},
+      computedTotals: computeShipTotals(
+        activeBuild.parts,
+        activeBuild.patches ?? {},
+        activeBuild.modeOverrides ?? {},
+        activeBuild.activeOverrides ?? {}
+      )
     }
     const blob = new Blob([JSON.stringify(exported, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
