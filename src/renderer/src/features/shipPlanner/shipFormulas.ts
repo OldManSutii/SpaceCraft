@@ -64,10 +64,22 @@ function clamp(v: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, v))
 }
 
+/** The pre-clamp `2 - Requirement/Support` ratio behind systemEfficiency() — see its own doc comment for the clamped, display-facing version. Exposed separately for shipOptimizer.ts's Auto-Fill search: a greedy hill-climber steering by the *clamped* value goes blind deep inside the clamp's floor/ceiling (every candidate move looks identical once support is far enough below requirement that the clamped result is pinned at its 1% floor either way), so the search needs this unclamped, always-monotonic version to see a gradient there while still reporting success/failure against the real clamped value. Not itself a value to display anywhere. */
+export function systemEfficiencyUnclamped(support: number, requirement: number): number {
+  if (support <= 0) return requirement <= 0 ? 2 : -1e6
+  return 2 - requirement / support
+}
+
 /** clamp(2 - Requirement/Support, 1%, 100%). Support<=0 is not covered by the source (never observed at 0 support with parts installed); treated as 100% with no requirement, 1% floor otherwise, as the closest reading of the formula's intent. */
 export function systemEfficiency(support: number, requirement: number): number {
   if (support <= 0) return requirement <= 0 ? 1 : 0.01
   return clamp(2 - requirement / support, 0.01, 1)
+}
+
+/** Pre-clamp version of integrityFactor() -- same rationale as systemEfficiencyUnclamped() above, for shipOptimizer.ts's search. */
+export function integrityFactorUnclamped(weight: number, frame: number): number {
+  if (frame <= 0) return weight <= 0 ? 2 : -1e6
+  return 2 - (C.integrityFactor * weight * weight) / frame
 }
 
 /** Shared helper behind Integrity% and Effective Hull. */

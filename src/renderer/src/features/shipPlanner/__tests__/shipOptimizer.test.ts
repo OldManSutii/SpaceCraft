@@ -54,6 +54,18 @@ const SHIP_PARTS: ShipPartDef[] = [
     itemName: 'Strong Engine',
     category: 'Engine',
     stats: { force: { value: 100, unit: 't' }, thrust: { value: 30, unit: 'np/s' }, systemRequirements: { value: 60, unit: 'SP' } }
+  },
+  {
+    key: 'module__ballast',
+    itemName: 'Ballast Module',
+    category: 'Module',
+    stats: { systemRequirements: { value: 5000, unit: 'SP' } }
+  },
+  {
+    key: 'generator__backup',
+    itemName: 'Backup Generator',
+    category: 'Power Generator',
+    stats: { powerGeneration: { value: 5, unit: 'MA' }, systemRequirements: { value: 15, unit: 'SP' } }
   }
 ]
 const SHIP_PARTS_BY_KEY = Object.fromEntries(SHIP_PARTS.map((p) => [p.key, p]))
@@ -73,6 +85,8 @@ vi.mock('../data', () => ({ HULL_FRAMES, HULL_FRAMES_BY_KEY, SHIP_PARTS, SHIP_PA
 vi.mock('../../craftingCalculator/data', () => ({ ITEMS, RAW_INFO }))
 
 const { runAutoFill } = await import('../shipOptimizer')
+const { useBlueprintOwnershipStore } = await import('../../craftingCalculator/blueprintStore')
+const { recipeKey } = await import('../../craftingCalculator/dataAccess')
 
 describe('runAutoFill', () => {
   it('builds up a minimal valid ship from a completely empty build', () => {
@@ -122,6 +136,83 @@ describe('runAutoFill', () => {
     expect(result.parts['cockpit__small']).toBe(1)
     expect(result.parts['generator__basic']).toBe(1)
     expect(result.parts['battery__basic']).toBe(1)
+  })
+
+  it('escapes System Efficiency\'s clamped floor by adding hull across several steps, not just one', () => {
+    // Requirement (5080) starts so far above Support (0, no hull yet) that
+    // System Efficiency is clamped to its 1% floor -- and stays exactly
+    // there for the first two hull additions too (support 1000 and 2000
+    // both still read as the identical clamped 1%). A search that only
+    // ever looks at the *displayed* (clamped) value sees zero improvement
+    // for any of those steps and gives up immediately, never reaching the
+    // 3rd/4th addition where the real, unclamped ratio finally crosses back
+    // above the floor and becomes visible again.
+    const build = {
+      parts: { 'module__ballast': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 }
+    }
+    const locked = { 'module__ballast': true, 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true }
+    const result = runAutoFill(build, locked, {
+      objectiveKey: 'totalPieceCount',
+      direction: 'minimize',
+      constraints: [{ statKey: 'systemEfficiency', op: '>=', value: 50 }]
+    })
+    expect(result.satisfied).toBe(true)
+    expect(result.totals.systemEfficiency * 100).toBeGreaterThanOrEqual(50)
+    expect(result.parts['hull-a']).toBeGreaterThan(0)
+  })
+
+  it('trades a constraint dip for an objective gain by pairing an engine addition with a compensating hull addition', () => {
+    // hull-a's own Support (1000) covers the fixed baseline (80) with huge
+    // room to spare, so a "safe-moves-only" sweep can add engines freely
+    // for a while -- but eventually pushing Requirement past 1000 would
+    // violate System Efficiency >= 100%, and neither "add one more engine"
+    // nor "add one more hull piece" alone is worth taking at that exact
+    // point (the engine alone breaks the constraint; the hull alone doesn't
+    // improve Thrust). Only the *paired* move -- add an engine AND a hull
+    // piece in the same step -- is both feasible and an improvement.
+    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }
+    const locked = { 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true }
+    const result = runAutoFill(build, locked, {
+      objectiveKey: 'raw.thrust',
+      direction: 'maximize',
+      constraints: [{ statKey: 'systemEfficiency', op: '>=', value: 100 }]
+    })
+    expect(result.satisfied).toBe(true)
+    expect(result.totals.systemRequirements).toBeLessThanOrEqual(result.totals.systemSupport)
+    // Couldn't have pushed Requirement past the original 1000 Support budget
+    // without also growing hull past its starting 1 unit -- proof the combo
+    // move actually fired, not just the plain safe-moves-only sweep.
+    expect(result.totals.systemRequirements).toBeGreaterThan(1000)
+    expect(result.parts['hull-a']).toBeGreaterThan(1)
+  })
+
+  it('excludes a part with no owned recipe from the search when ownedRecipesOnly is set, using an owned alternative instead', () => {
+    useBlueprintOwnershipStore.getState().setOwned(recipeKey('Basic Generator', 0), false)
+    try {
+      const result = runAutoFill(
+        { parts: {} },
+        {},
+        { objectiveKey: 'totalPieceCount', direction: 'minimize', constraints: [] },
+        150,
+        true
+      )
+      expect(result.parts['generator__basic'] ?? 0).toBe(0)
+      expect(result.parts['generator__backup']).toBe(1)
+      expect(result.totals.validityIssues).toEqual([])
+    } finally {
+      useBlueprintOwnershipStore.getState().setOwned(recipeKey('Basic Generator', 0), true) // restore for other tests
+    }
+  })
+
+  it('allows an unowned part again once ownedRecipesOnly is left off (the default)', () => {
+    useBlueprintOwnershipStore.getState().setOwned(recipeKey('Basic Generator', 0), false)
+    try {
+      const result = runAutoFill({ parts: {} }, {}, { objectiveKey: 'totalPieceCount', direction: 'minimize', constraints: [] })
+      const generatorQty = (result.parts['generator__basic'] ?? 0) + (result.parts['generator__backup'] ?? 0)
+      expect(generatorQty).toBeGreaterThan(0)
+    } finally {
+      useBlueprintOwnershipStore.getState().setOwned(recipeKey('Basic Generator', 0), true)
+    }
   })
 
   it('reports hitting the iteration limit without satisfying an out-of-reach constraint', () => {

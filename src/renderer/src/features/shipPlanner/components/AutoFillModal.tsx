@@ -23,6 +23,7 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
   const [objectiveKey, setObjectiveKey] = useState(GOAL_STATS[0].key)
   const [direction, setDirection] = useState<'maximize' | 'minimize'>('maximize')
   const [constraints, setConstraints] = useState<GoalConstraint[]>([])
+  const [ownedRecipesOnly, setOwnedRecipesOnly] = useState(true)
   const [phase, setPhase] = useState<'form' | 'running' | 'preview'>('form')
   const [result, setResult] = useState<AutoFillResult | null>(null)
 
@@ -44,7 +45,7 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
     // (a synchronous greedy loop of a few hundred computeShipTotals calls)
     // blocks the single renderer thread.
     setTimeout(() => {
-      const r = runAutoFill(build, lockedParts, goal)
+      const r = runAutoFill(build, lockedParts, goal, 150, ownedRecipesOnly)
       setResult(r)
       setPhase('preview')
     }, 0)
@@ -85,6 +86,11 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
                 ? `${lockedCount} part${lockedCount === 1 ? '' : 's'} locked — those quantities won't be touched. Everything else, including parts not yet placed, is fair game.`
                 : `No parts locked yet — Auto-Fill is free to change anything, including your hull frame. Tick "Lock" next to a part in Added Parts to protect it first.`}
             </div>
+
+            <label className="autofill-owned-toggle">
+              <input type="checkbox" checked={ownedRecipesOnly} onChange={(e) => setOwnedRecipesOnly(e.target.checked)} />
+              <span>Only use parts I own the recipe for</span>
+            </label>
 
             <div className="plan-section-label">Objective</div>
             <div className="autofill-objective-row">

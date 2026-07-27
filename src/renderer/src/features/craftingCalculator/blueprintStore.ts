@@ -78,6 +78,20 @@ export const useBlueprintOwnershipStore = create<BlueprintOwnershipStore>()(
  * bestRecipeIndex() has no ownership concept and must stay ownership-agnostic
  * for that reason.
  */
+/**
+ * Whether the player owns *any* recipe for this item at all — unlike
+ * bestOwnedRecipeIndex() below, this never falls back to "ignore ownership"
+ * when none are owned; it's meant for callers that need to genuinely
+ * exclude an item (e.g. Ship Planner's Auto-Fill, opt-in "only use parts I
+ * own the recipe for"), not just flag it while still offering it.
+ */
+export function isItemOwned(name: string): boolean {
+  const item = ITEMS[name]
+  if (!item) return false
+  const owned = useBlueprintOwnershipStore.getState().ownedRecipeKeys
+  return item.recipes.some((_, i) => owned.has(recipeKey(name, i)))
+}
+
 export function bestOwnedRecipeIndex(name: string): number {
   const item = ITEMS[name]
   const owned = useBlueprintOwnershipStore.getState().ownedRecipeKeys

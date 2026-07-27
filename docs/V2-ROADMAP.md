@@ -1389,6 +1389,84 @@ computed styles (`borderRadius: 6px`, `borderWidth: 1px`, identical
 `borderColor`/`background`/`color` on both) directly from the built app,
 not just the CSS source.
 
+## Post-v2.0 refinements #16: three real Auto-Fill bugs found from an actual reported build
+
+User report, with an exported build attached: running Auto-Fill (maximize
+Boost Speed, System Efficiency >= 50%) against a real 5-part loadout only
+ever added a Battery and a Generator, reported it couldn't reach the
+constraint, and never touched Boost Speed at all — plus a request to be
+able to exclude parts the player hasn't personally unlocked yet from the
+search. Reproduced the exact reported build directly against the real
+game data (not a synthetic fixture) before touching any code, confirmed
+the bug, then fixed three separate, real issues in `shipOptimizer.ts`/
+`shipGoalStats.ts`/`shipFormulas.ts`.
+
+- **Bug 1 — the search went blind inside a clamped stat's floor.** System
+  Efficiency is `clamp(2 - Requirement/Support, 1%, 100%)` — the reported
+  build's Requirement (2900) so far exceeded Support (400) that the
+  *displayed* value was pinned at its 1% floor, and stayed exactly there
+  for the first couple of hull additions too (support 400→1000→2000 all
+  still read as the identical clamped 1%). A search steering purely by the
+  displayed value sees zero gradient between "add no hull" and "add one
+  hull piece" in that state and gives up immediately — exactly what
+  happened. Fixed by adding an unclamped, always-monotonic "search proxy"
+  reading for both System Efficiency and Integrity (the only two clamped
+  derived stats — new `systemEfficiencyUnclamped()`/
+  `integrityFactorUnclamped()` in `shipFormulas.ts`, new
+  `GoalStat.getSearchProxy` in `shipGoalStats.ts`), used by the search to
+  steer itself while a separate check against the real, displayed
+  (clamped) value still decides whether a constraint actually counts as
+  met — so "satisfied: true" still means what the player would actually
+  see on screen, never the internal proxy.
+- **Bug 2 — a strictly single-move-per-step search can't find a
+  compensating trade.** Once repaired to *exactly* the constraint's
+  threshold (zero margin), adding an Engine to improve Boost Speed always
+  broke System Efficiency again in a single step, and adding hull alone
+  didn't help Boost Speed — so a search that only ever takes one
+  fully-safe move per step stalls there permanently, unable to see that
+  "add an Engine *and* enough hull in the same step" is both feasible and
+  an improvement. Fixed with a bounded, one-level lookahead: each optimize
+  step also tries pairing the single best objective-improving move
+  (regardless of feasibility) with one immediate repair step on top of it,
+  and takes that combined pair instead of the plain safe move whenever it
+  nets a real objective gain. Refactored the move-generation/evaluation
+  logic into reusable `candidateMoves()`/`bestMove()` helpers to support
+  this without duplicating the sweep logic three times.
+- **Bug 3 (feature request, not a bug) — filter by what's actually
+  unlocked.** New `ownedRecipesOnly` parameter on `runAutoFill()`, gated by
+  a new "Only use parts I own the recipe for" checkbox in
+  `AutoFillModal.tsx` (default on). Reuses the existing per-recipe
+  ownership store (`blueprintStore.ts`, already driving the Crafting
+  Calculator/Base Planner's "flag unowned" UI) rather than inventing a
+  parallel model — but that store's existing `bestOwnedRecipeIndex()`
+  deliberately *falls back* to ignoring ownership when nothing is owned
+  (correct for its own "flag, don't gate" display use, wrong for actually
+  excluding a candidate), so this needed a new, non-falling-back
+  `isItemOwned()` export instead.
+
+Applying the reported build's exact loadout after the fix: System
+Efficiency reaches 77.4% (was stuck at 1%) and Boost Speed reaches 65.15
+(was stuck at 5, since no Engine/Booster had ever been added) — confirmed
+against the real game data, not a synthetic scenario. Worth flagging back
+to the user directly: the search also *removed* their FTL Engine, Mag-
+Plasma Tank, Radar, and Shield, since none of those were locked — correct
+per this feature's existing "everything unlocked is fair game, including
+removal" design (confirmed with the user before Auto-Fill was originally
+built), but a real, visible consequence they should know about — lock
+anything worth keeping before running a speed-maximizing search like this.
+
+**Verified**: `npm run typecheck` and `npm run test` pass (295/295, up
+from 291 — 4 new `shipOptimizer.test.ts` cases: escaping System
+Efficiency's clamped floor across several hull additions, pairing an
+Engine addition with a compensating hull addition to beat a tight System
+Efficiency constraint, excluding an unowned part in favor of an owned
+alternative, and confirming an unowned part stays available when the new
+checkbox is off). Live-verified under `xvfb-run` + a fresh-profile
+Playwright Electron driver: imported the user's own exported build file
+via the Import button, ran Auto-Fill with their exact goal/constraint, and
+read the real post-Apply stats directly off the built app — 77.4% System
+Efficiency, 65.15 Boost Speed, zero validity issues.
+
 ---
 
 ## Task Breakdown & Sequencing

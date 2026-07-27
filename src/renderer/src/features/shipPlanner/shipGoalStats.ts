@@ -11,16 +11,38 @@
  */
 import type { ShipTotals } from './shipLogic'
 import { STAT_LABELS } from './statLabels'
+import { systemEfficiencyUnclamped, integrityFactorUnclamped } from './shipFormulas'
 
 export interface GoalStat {
   key: string
   label: string
   get: (totals: ShipTotals) => number
+  /**
+   * Only set for stats whose displayed value is clamped/saturating
+   * (System Efficiency, Integrity) — an always-monotonic, never-flat
+   * reading of the same underlying quantity, used *only* by
+   * shipOptimizer.ts's search to steer itself while deep inside the
+   * clamp's floor/ceiling, where `get()` alone would show zero gradient
+   * between candidate moves and stall the search. Never used for display;
+   * `get()` remains the only value ever shown in the UI. Falls back to
+   * `get()` for every stat that isn't clamped (see getGoalStatSearchValue).
+   */
+  getSearchProxy?: (totals: ShipTotals) => number
 }
 
 const DERIVED_STATS: GoalStat[] = [
-  { key: 'systemEfficiency', label: 'System Efficiency (%)', get: (t) => t.systemEfficiency * 100 },
-  { key: 'integrityPercent', label: 'Integrity (%)', get: (t) => t.integrityPercent },
+  {
+    key: 'systemEfficiency',
+    label: 'System Efficiency (%)',
+    get: (t) => t.systemEfficiency * 100,
+    getSearchProxy: (t) => systemEfficiencyUnclamped(t.systemSupport, t.systemRequirements) * 100
+  },
+  {
+    key: 'integrityPercent',
+    label: 'Integrity (%)',
+    get: (t) => t.integrityPercent,
+    getSearchProxy: (t) => 100 * integrityFactorUnclamped(t.raw.weight ?? 0, t.raw.frame ?? 0)
+  },
   { key: 'effectiveHull', label: 'Effective Hull', get: (t) => t.effectiveHull },
   { key: 'shipPoints', label: 'Ship Points', get: (t) => t.shipPoints },
   { key: 'heatInterfaceShip', label: 'Heat Interface', get: (t) => t.heatInterfaceShip },
@@ -52,4 +74,10 @@ export function goalStatLabel(key: string): string {
 
 export function getGoalStatValue(totals: ShipTotals, key: string): number {
   return GOAL_STATS_BY_KEY[key]?.get(totals) ?? 0
+}
+
+/** See GoalStat.getSearchProxy's doc comment — shipOptimizer.ts's search should always read a stat through this, not getGoalStatValue, so it never goes gradient-blind inside a clamped stat's floor/ceiling. */
+export function getGoalStatSearchValue(totals: ShipTotals, key: string): number {
+  const stat = GOAL_STATS_BY_KEY[key]
+  return (stat?.getSearchProxy ?? stat?.get)?.(totals) ?? 0
 }
