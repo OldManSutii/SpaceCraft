@@ -1892,6 +1892,74 @@ test — importing the user's build and running their exact goal now adds
 `result.satisfied: true`, instead of the originally-reported zero-Engine,
 unflyable result.
 
+## Backlog (queued, not yet started)
+
+Two items from user direction after #20, deliberately recorded here rather
+than started immediately — both were framed explicitly as backlog/future
+direction, not "do this now."
+
+**Auto-Fill: progress + cancel for longer searches.** Explicit guidance:
+a non-instant run is fine — the user is happy to wait through 50-100+
+steps — *as long as* the UI shows real progress and offers a way to
+cancel mid-run. Today `runAutoFill()` (`shipOptimizer.ts`) is one
+uninterruptible synchronous call; `AutoFillModal.tsx`'s `run()` already
+defers it one tick via `setTimeout(..., 0)` purely so the "Searching…"
+label paints before the (single-threaded, blocking) loop starts — there's
+no progress reporting and no way to stop it once it begins. Implementation
+notes for whoever picks this up:
+- The search loop (`runAutoFill`'s `for (; iterations < maxIterations; ...)`)
+  needs to yield periodically (every N iterations via `setTimeout`/
+  `requestAnimationFrame`, or move the whole search into a Web Worker) so
+  the renderer stays responsive enough to paint a progress update and
+  respond to a Cancel click — a tight synchronous loop currently blocks
+  the single renderer thread for the entire run.
+- Needs a progress signal surfaced back to `AutoFillModal.tsx` — iteration
+  count out of `maxIterations` is the obvious cheap metric, though note
+  the *outer* iteration count no longer maps 1:1 to actual work done since
+  #20's `repairToConvergence()` fix: a single outer iteration's combo step
+  can now internally run up to another full `maxIterations`-sized repair
+  chain. Worth deciding whether "progress" should track outer iterations,
+  total inner+outer moves evaluated, or just elapsed time/a spinner plus a
+  raw move counter — outer-iteration progress alone could look misleadingly
+  stalled during one expensive combo step.
+- Needs a cancel mechanism (an `AbortController`-style flag checked between
+  chunks) that stops the loop and returns the best-so-far state — reuse the
+  existing "closest loadout found" framing `AutoFillResult`/
+  `AutoFillModal.tsx` already have for the `hitIterationLimit` case, since
+  a user-cancelled run is the same shape of result (incomplete but usable).
+- Worth reassessing the default `maxIterations` (150) once longer runs are
+  acceptable UX — it was chosen back when the search had to stay near-
+  instant; a much larger default (with the new cancel button as the actual
+  safety valve) could let the search reach a better optimum on hard cases,
+  the same way #20's repair-to-convergence fix already did.
+
+**Global "export/import everything" from the main title bar.** The user
+wants one action that exports *all* persisted app data at once — every
+Base Planner layout, every Crafting Calculator plan, every Ship Planner
+build, Settings, "everything" — and the inverse Import, distinct from
+Ship Planner's existing per-build export/import (refinements #7), which
+only ever handles one build at a time. Grounding for whoever picks this
+up: every store already persists to its own JSON file under one common
+directory (`src/main/store.ts`'s `STORE_FILES` — `base-planner.json`,
+`crafting-plans.json`, `corp-requests.json`, `blueprint-ownership.json`,
+`ship-planner.json`, `settings.json`, `overlay.json`,
+`overlay-window.json`, plus `window-state.json` which probably shouldn't
+be included in a *data* export/import), all under
+`app.getPath('userData')/spacecraft-data/`, already written atomically
+(temp file + rename). That makes a full export/import natural to build as
+a new main-process IPC handler (alongside the existing `readStore`/
+`writeStore` in `store.ts`) that reads every registered file, bundles them
+into one JSON (or a zip, if file-size ever becomes a concern — unlikely
+given these are small JSON files), and the reverse for import — exposed
+through `preload.ts`/`window.*` the same way `window.store`/`window.overlay`
+already are. UI: a new button in `App.tsx`'s `.app-tabbar-icon-group`
+(alongside Overlay/Blueprints/Settings), not per-tool. Needs explicit
+user confirmation before an import overwrites existing data (this is a
+genuinely destructive action per this project's own safety conventions),
+and some thought about version/shape compatibility if the export format
+ever needs to change later (a top-level `{ version: 1, stores: {...} }`
+envelope would keep that option open cheaply from day one).
+
 ---
 
 ## Task Breakdown & Sequencing
