@@ -165,6 +165,21 @@ export default function ShipTotalsPanel(): React.JSX.Element {
           value={t.timeToOverheatSeconds === null ? 'Never' : `${t.timeToOverheatSeconds.toFixed(1)}s`}
           status={t.timeToOverheatSeconds === null ? undefined : 'warning'}
         />
+        <Stat
+          label="Time to Critical Heat"
+          value={t.timeToCriticalHeatSeconds === null ? 'Never' : `${t.timeToCriticalHeatSeconds.toFixed(1)}s`}
+          status={t.timeToCriticalHeatSeconds === null ? undefined : 'critical'}
+        />
+        <Stat
+          label="Time to Cold"
+          value={t.timeToColdSeconds === null ? 'Never' : `${t.timeToColdSeconds.toFixed(1)}s`}
+          status={t.timeToColdSeconds === null ? undefined : 'warning'}
+        />
+        <Stat
+          label="Time to Critical Cold"
+          value={t.timeToCriticalColdSeconds === null ? 'Never' : `${t.timeToCriticalColdSeconds.toFixed(1)}s`}
+          status={t.timeToCriticalColdSeconds === null ? undefined : 'critical'}
+        />
       </div>
 
       <div className="plan-section-label">Power</div>

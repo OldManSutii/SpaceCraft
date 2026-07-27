@@ -75,6 +75,27 @@ const DERIVED_STATS: GoalStat[] = [
     label: 'Time to Overheat (sec)',
     get: (t) => t.timeToOverheatSeconds ?? Number.POSITIVE_INFINITY
   },
+  {
+    // Same null->+Infinity convention as timeToOverheatSeconds above.
+    key: 'timeToCriticalHeatSeconds',
+    label: 'Time to Critical Heat (sec)',
+    get: (t) => t.timeToCriticalHeatSeconds ?? Number.POSITIVE_INFINITY
+  },
+  {
+    key: 'timeToColdSeconds',
+    label: 'Time to Cold (sec)',
+    get: (t) => t.timeToColdSeconds ?? Number.POSITIVE_INFINITY
+  },
+  {
+    // Currently always +Infinity for every build -- see simulateShipHeat()'s
+    // own doc comment for why Critical Cold is unreachable given this
+    // planner's 5 environments. Still selectable, since a ">=" constraint
+    // against it is trivially always satisfied (harmless) and it becomes
+    // meaningful the moment a colder environment is ever added.
+    key: 'timeToCriticalColdSeconds',
+    label: 'Time to Critical Cold (sec)',
+    get: (t) => t.timeToCriticalColdSeconds ?? Number.POSITIVE_INFINITY
+  },
   { key: 'decorationPointsUsed', label: 'Deco Points Used', get: (t) => t.decorationPointsUsed },
   { key: 'totalCraftValue', label: 'Total Build Value', get: (t) => t.totalCraftValue },
   { key: 'totalCraftWeight', label: 'Total Build Weight', get: (t) => t.totalCraftWeight },

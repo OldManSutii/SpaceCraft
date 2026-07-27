@@ -274,6 +274,12 @@ export interface ShipTotals {
   temperatureChangePerSecond: number
   /** Forward-simulated time to cross the Overheat threshold, or null ("Never") within the simulated horizon — see simulateShipHeat(). */
   timeToOverheatSeconds: number | null
+  /** Past Overheat -- the game's more severe Critical Heat tier. See simulateShipHeat(). */
+  timeToCriticalHeatSeconds: number | null
+  /** Mirror of timeToOverheatSeconds for the cold side. Note: with this planner's 5 environments, only Frozen ever reaches Cold at all (instantly, 0s) — see simulateShipHeat()'s own doc comment. */
+  timeToColdSeconds: number | null
+  /** Past Cold -- the game's more severe Critical Cold tier. Currently unreachable by any build given this planner's 5 environments (none has a cold enough resting point) — see simulateShipHeat()'s own doc comment. */
+  timeToCriticalColdSeconds: number | null
 
   powerGenerationSolar: number
   powerGenerationGenerators: number
@@ -482,6 +488,9 @@ export function computeShipTotals(
     heatChangePerSecond: heatSim.heatChangePerSecond,
     temperatureChangePerSecond: heatSim.temperatureChangePerSecond,
     timeToOverheatSeconds: heatSim.timeToOverheatSeconds,
+    timeToCriticalHeatSeconds: heatSim.timeToCriticalHeatSeconds,
+    timeToColdSeconds: heatSim.timeToColdSeconds,
+    timeToCriticalColdSeconds: heatSim.timeToCriticalColdSeconds,
 
     powerGenerationSolar,
     powerGenerationGenerators,

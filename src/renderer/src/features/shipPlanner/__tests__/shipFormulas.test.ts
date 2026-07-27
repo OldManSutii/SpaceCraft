@@ -235,8 +235,59 @@ describe('simulateShipHeat', () => {
     expect(simulateShipHeat({ ...baseParams, environment: 'temperate', heatCapacity: 0 })).toEqual({
       heatChangePerSecond: 0,
       temperatureChangePerSecond: 0,
-      timeToOverheatSeconds: null
+      timeToOverheatSeconds: null,
+      timeToCriticalHeatSeconds: null,
+      timeToColdSeconds: null,
+      timeToCriticalColdSeconds: null
     })
+  })
+
+  it('Critical Heat is reached strictly later than Overheat on the same rising trajectory', () => {
+    const r = simulateShipHeat({ ...baseParams, environment: 'hot' })
+    expect(r.timeToOverheatSeconds).not.toBeNull()
+    expect(r.timeToCriticalHeatSeconds).not.toBeNull()
+    expect(r.timeToCriticalHeatSeconds!).toBeGreaterThan(r.timeToOverheatSeconds!)
+  })
+
+  it('Very Hot\'s own equilibrium already exceeds Overheat but not Critical Heat -- a bare hull with no heat generation sits exactly at that fixed point forever, never creeping on to Critical Heat', () => {
+    const r = simulateShipHeat({ ...baseParams, environment: 'veryHot', heatGeneration: 0, heatDissipation: 0 })
+    expect(r.timeToOverheatSeconds).toBe(0) // already past Overheat at the environment's own resting point
+    expect(r.timeToCriticalHeatSeconds).toBeNull() // zero net heat change -- a true fixed point, never reaches the stricter tier
+    expect(r.heatChangePerSecond).toBeCloseTo(0, 6)
+  })
+
+  it('Frozen\'s own equilibrium is already Cold but never reaches Critical Cold -- true for every build, not just a bare hull, since nothing in this model can push heat below an environment\'s own resting point', () => {
+    // See docs/V2-ROADMAP.md's refinements entry for this round: traced and
+    // confirmed by sweeping every environment against extreme parts (huge
+    // radiators, near-zero efficiency) -- Critical Cold is unreachable given
+    // the 5 environments this planner exposes. Frozen's equilibrium (-65
+    // internal) is the coldest available, past Cold (-25) but short of
+    // Critical Cold (-100); every other environment's equilibrium is >= 0,
+    // and heat generation/dissipation can only push heat up or back toward
+    // zero, never below an environment's own resting point.
+    const bare = simulateShipHeat({ ...baseParams, environment: 'frozen', heatGeneration: 0, heatDissipation: 0 })
+    expect(bare.timeToColdSeconds).toBe(0)
+    expect(bare.timeToCriticalColdSeconds).toBeNull()
+
+    const withRadiator = simulateShipHeat({ ...baseParams, environment: 'frozen', heatGeneration: 0, heatDissipation: 100000 })
+    expect(withRadiator.timeToColdSeconds).toBe(0)
+    expect(withRadiator.timeToCriticalColdSeconds).toBeNull()
+  })
+
+  it('no environment ever reaches Cold/Critical Cold except Frozen\'s own already-there equilibrium, even with an extreme radiator and near-zero efficiency', () => {
+    for (const env of ['space', 'temperate', 'hot', 'veryHot'] as ShipEnvironmentId[]) {
+      const r = simulateShipHeat({
+        environment: env,
+        heatCapacity: 50,
+        heatInterface: 0.001,
+        heatGeneration: 0,
+        heatDissipation: 100000,
+        engineHeatDissipation: 0,
+        systemEfficiency: 0.01
+      })
+      expect(r.timeToColdSeconds).toBeNull()
+      expect(r.timeToCriticalColdSeconds).toBeNull()
+    }
   })
 
   it('starts from the environment\'s own equilibrium heat -- Space (no equilibrium) starts colder than Very Hot with identical parts', () => {

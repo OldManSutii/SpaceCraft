@@ -1681,6 +1681,77 @@ definition, and constant matched exactly except one:
   the CDB exactly, so this is the one and only spot with any known
   ambiguity.
 
+## Post-v2.0 refinements #19: Cold/Critical Cold/Critical Heat thermal ladder
+
+Follow-up to #18: the reference tool only implements a single Overheat
+threshold, but the game's own `st.HeatState` runtime enum (pulled from
+compiled bytecode) has six states — `Normal`/`Overheat`/`CriticalHeat`/
+`Cold`/`Freeze`/`CriticalCold`. User asked to build out the cold side.
+
+- **`Freeze` deliberately not modeled.** Searched both the consolidated
+  `thermal_system` extract and the full raw `data.cdb.json` export for any
+  `FreezeTemperature`-style constant — zero matches anywhere. `Freeze` only
+  appears as an enum value and in an alert-text catalog, with no confirmed
+  numeric threshold to place it at between Cold and CriticalCold. Rather
+  than guess (e.g. the midpoint between Cold and CriticalCold), it's left
+  unmodeled — a real in-game state name with no crossing point in this
+  planner. Flagged to the user before implementing; confirmed to skip it.
+- **`CriticalHeatTemperature`/`ColdTemperature`/`CriticalColdTemperature`**
+  (all confirmed `tuning_constants` entries: `100`/`-25`/`-100`) added as a
+  two-tier ladder on each side, going beyond the reference tool's own scope
+  (which only ever implements Overheat). Used as literal internal-units
+  values straight from the CDB, under the same "CDB's raw constant is
+  probably already internal units" reading the addendum above establishes
+  for `OverheatTemperature` — unconfirmed for these three specifically, but
+  there's no reference-tool runtime value to check them against the way
+  `190`/`internalTemperature()` could be checked for Overheat, so this is
+  the most consistent reading available. If that reading is ever proven
+  wrong, it's wrong for all four thresholds together, not independently.
+- **Generalized, not duplicated**: the previously Overheat-only forward
+  simulation loop in `simulateShipHeat()`/`shipFormulas.ts` became
+  `simulateTimeToThresholds()`, tracking a near+far threshold pair in one
+  direction (rising or falling) per pass — two passes per call (one each
+  direction) instead of duplicating the loop four times.
+- **A real, load-bearing finding, not a guess**: traced through the model's
+  own physics and confirmed by sweeping every environment against extreme
+  parts (100,000-unit radiators, 1% System Efficiency, near-zero Heat
+  Interface) that **Critical Cold is unreachable by any possible ship**
+  given this planner's 5 environments. The `control` term's cooling branch
+  is capped so it can never push heat below `0` in a single step, and every
+  environment except Frozen has a resting equilibrium at or above `0`
+  internal, so heat only ever approaches `0` from above — it can't cross
+  further into deep negative territory. Frozen's own equilibrium (`-65`
+  internal) is the coldest available, already past Cold (`-25`) but short
+  of Critical Cold (`-100`), and every environment's equilibrium is a fixed
+  point once reached (zero net heat generation means zero net heat change,
+  forever) — so nothing can push a ship any colder than wherever its chosen
+  environment already rests. Flagged to the user before shipping; confirmed
+  to add the stat anyway (correct, if currently always "Never" — becomes
+  meaningful the moment a colder environment, e.g. the CDB's own "Dead
+  Frozen"/`PlanetCold3` at `-130` to `-105`, is ever added).
+- **Wired end-to-end** the same way as #18's `timeToOverheatSeconds`: new
+  `ShipTotals` fields (`timeToCriticalHeatSeconds`/`timeToColdSeconds`/
+  `timeToCriticalColdSeconds`), 3 new Heat panel stat rows (Critical-tier
+  rows use `critical` styling, Cold uses `warning` — same convention as
+  Overheat), 3 new selectable Auto-Fill stats in `shipGoalStats.ts` (same
+  null→`+Infinity` "bigger is safer" convention).
+
+**Verified**: `npm run typecheck` and `npm run test` pass (319/319 — up
+from 316, 3 new `shipFormulas.test.ts` cases confirming Critical Heat is
+reached strictly later than Overheat on the same trajectory, that a bare
+Very Hot hull sits at a true fixed point past Overheat but never reaches
+Critical Heat, and that no environment except Frozen's own already-there
+equilibrium ever reaches Cold/Critical Cold even under extreme parts; 3 new
+`shipOptimizer.test.ts` cases confirming Auto-Fill can maximize Time to
+Critical Heat by adding coolers, that environment threading reaches the new
+cold-side stats correctly, and that a Time to Cold constraint evaluates
+correctly). Live-verified under `xvfb-run` + a fresh-profile Playwright
+Electron driver: confirmed all 3 new stat rows render, Frozen shows "Time
+to Cold: 0.0s" / "Time to Critical Cold: Never", Very Hot shows "Time to
+Overheat: 0.0s" / "Time to Critical Heat: Never" (matching the bare-hull
+fixed-point finding exactly), and all 3 new stats appear as selectable
+Auto-Fill objectives.
+
 ---
 
 ## Task Breakdown & Sequencing

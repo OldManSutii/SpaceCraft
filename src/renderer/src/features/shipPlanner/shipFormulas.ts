@@ -187,9 +187,18 @@ export function isSystemSupportWarning(support: number, requirement: number): bo
  * `ShipStatHeatInterfacePower`, `OverheatTemperature`, `OverheatCooldown`) —
  * every constant below has a confirmed real-game counterpart. The reference
  * tool implements only a single Overheat threshold (no "time to freeze" or
- * Critical-tier equivalent), even though the game's own data has a fuller
- * threshold ladder (Cold/Freeze/CriticalCold/CriticalHeat) — this matches
- * that tool's scope exactly, not a guess at the missing tiers.
+ * Critical-tier equivalent) — this planner extends past the reference
+ * tool's own scope with `CriticalHeatTemperature`/`ColdTemperature`/
+ * `CriticalColdTemperature` (also confirmed `tuning_constants` entries), a
+ * two-tier ladder on each side matching the game's real `st.HeatState`
+ * runtime enum (`Normal`/`Overheat`/`CriticalHeat`/`Cold`/`Freeze`/
+ * `CriticalCold`, pulled from compiled bytecode, no CastleDB equivalent).
+ * `Freeze` is deliberately NOT modeled — no `FreezeTemperature`-style
+ * constant exists anywhere in the exported CDB data (checked both the
+ * consolidated `thermal_system` extract and the full raw export), so
+ * there's no confirmed numeric threshold to place it at; it stays a real
+ * in-game state name with no crossing point in this planner, rather than a
+ * guessed value.
  *
  * Two temperature scales are in play throughout: "internal" simulation units
  * (what all the physics below actually operates in) and "display" °C (what
@@ -235,6 +244,18 @@ const HEAT = {
   // spot this planner already knows might not match the real game, and the
   // fix is a one-line, already-identified change, not a fresh investigation.
   overheatThresholdDisplay: 190,
+  // CriticalHeatTemperature/ColdTemperature/CriticalColdTemperature, unlike
+  // overheatThresholdDisplay above, have no reference-tool runtime value to
+  // replicate (the tool never implements them) -- so these are used as
+  // literal internal-units values straight from the CDB's tuning_constants,
+  // under the same "CDB's raw constant is probably already internal units"
+  // reading that overheatThresholdDisplay's own doc comment above lays out
+  // (unconfirmed, same caveat applies here). If that reading is ever proven
+  // wrong for Overheat, it's almost certainly wrong for these three too --
+  // check together, not independently.
+  criticalHeatThresholdInternal: 100,
+  coldThresholdInternal: -25,
+  criticalColdThresholdInternal: -100,
   simStepSeconds: 0.25,
   simMaxIterations: 600,
   wantedFPS: 60,
@@ -344,17 +365,78 @@ export interface ShipHeatResult {
   temperatureChangePerSecond: number
   /** Forward-simulated in 0.25s steps (matching the CDB's real `OverheatCooldown`) for up to 150 simulated seconds. null ("Never") if the threshold isn't crossed within that horizon. */
   timeToOverheatSeconds: number | null
+  /** Same simulation, past Overheat -- the game's more severe `CriticalHeat` tier. Always >= timeToOverheatSeconds when both are non-null, since it's strictly farther along the same rising trajectory. */
+  timeToCriticalHeatSeconds: number | null
+  /** Mirror of timeToOverheatSeconds for the cold side -- see HEAT.coldThresholdInternal's doc comment for the same unit-space caveat that applies to Overheat. */
+  timeToColdSeconds: number | null
+  /** Same simulation, past Cold -- the game's more severe `CriticalCold` tier. Always >= timeToColdSeconds when both are non-null. `Freeze` (between Cold and CriticalCold in the game's own state machine) has no modeled crossing point -- see this section's own top-level doc comment for why. */
+  timeToCriticalColdSeconds: number | null
+}
+
+/**
+ * Forward-simulates from `startHeat` in one direction (heat trajectory
+ * rising or falling) for up to `HEAT.simMaxIterations` steps, tracking the
+ * interpolated crossing time of two same-direction thresholds in one pass
+ * (e.g. Overheat then CriticalHeat) rather than running the loop twice.
+ * Mirrors the reference tool's own single-threshold algorithm's break
+ * condition (stop once the trajectory stops moving toward the target),
+ * generalized to either direction and to a near/far threshold pair -- this
+ * planner doesn't attempt to detect a mid-simulation direction reversal
+ * (e.g. a cold start that a strong enough heater eventually flips to
+ * rising), matching the same level of fidelity the shipped, reference-tool-
+ * verified Overheat-only version already had.
+ */
+function simulateTimeToThresholds(
+  p: ShipHeatParams,
+  startHeat: number,
+  direction: 'rising' | 'falling',
+  nearThresholdHeat: number,
+  farThresholdHeat: number
+): { near: number | null; far: number | null } {
+  const reachedNear = direction === 'rising' ? (h: number): boolean => h >= nearThresholdHeat : (h: number): boolean => h <= nearThresholdHeat
+  const reachedFar = direction === 'rising' ? (h: number): boolean => h >= farThresholdHeat : (h: number): boolean => h <= farThresholdHeat
+  let near: number | null = reachedNear(startHeat) ? 0 : null
+  let far: number | null = reachedFar(startHeat) ? 0 : null
+  if (near !== null && far !== null) return { near, far }
+
+  let heat = startHeat
+  let elapsed = 0
+  for (let i = 0; i < HEAT.simMaxIterations; i++) {
+    const step = heatStep(p, heat, HEAT.simStepSeconds)
+    const progressing = direction === 'rising' ? step.heatChange > 0 : step.heatChange < 0
+    if (!progressing) break // plateaued/reversed -- won't reach either threshold from here
+    if (near === null && reachedNear(step.projectedHeat)) {
+      near = elapsed + ((nearThresholdHeat - heat) / (step.projectedHeat - heat)) * HEAT.simStepSeconds
+    }
+    if (far === null && reachedFar(step.projectedHeat)) {
+      far = elapsed + ((farThresholdHeat - heat) / (step.projectedHeat - heat)) * HEAT.simStepSeconds
+      break // both found -- nothing further to look for on this pass
+    }
+    heat = step.projectedHeat
+    elapsed += HEAT.simStepSeconds
+  }
+  return { near, far }
 }
 
 /**
  * Starts from the environment's own equilibrium heat (its steady-state
  * resting point -- Space has none, so it starts at 0) and forward-simulates
- * toward the Overheat threshold. `heatChangePerSecond`/
+ * toward both the hot-side ladder (Overheat/CriticalHeat) and the cold-side
+ * ladder (Cold/CriticalCold) in two independent passes. `heatChangePerSecond`/
  * `temperatureChangePerSecond` are the *instantaneous* rate at that starting
  * point, not an average over the simulated horizon.
  */
 export function simulateShipHeat(p: ShipHeatParams): ShipHeatResult {
-  if (p.heatCapacity <= 0) return { heatChangePerSecond: 0, temperatureChangePerSecond: 0, timeToOverheatSeconds: null }
+  if (p.heatCapacity <= 0) {
+    return {
+      heatChangePerSecond: 0,
+      temperatureChangePerSecond: 0,
+      timeToOverheatSeconds: null,
+      timeToCriticalHeatSeconds: null,
+      timeToColdSeconds: null,
+      timeToCriticalColdSeconds: null
+    }
+  }
   const env = shipEnvironmentDef(p.environment)
   const currentHeat = env.internalMidpoint === null ? 0 : p.heatCapacity * env.internalMidpoint
 
@@ -363,24 +445,20 @@ export function simulateShipHeat(p: ShipHeatParams): ShipHeatResult {
   const rateInternal = oneSecond.heatChange / p.heatCapacity
   const temperatureChangePerSecond = displayTemperature(currentTemperatureInternal + rateInternal) - displayTemperature(currentTemperatureInternal)
 
-  const thresholdHeat = internalTemperature(HEAT.overheatThresholdDisplay) * p.heatCapacity
-  let timeToOverheatSeconds: number | null = null
-  if (currentHeat >= thresholdHeat) {
-    timeToOverheatSeconds = 0
-  } else {
-    let heat = currentHeat
-    let elapsed = 0
-    for (let i = 0; i < HEAT.simMaxIterations; i++) {
-      const step = heatStep(p, heat, HEAT.simStepSeconds)
-      if (step.heatChange <= 0) break // cooling/steady -- will never reach the threshold
-      if (step.projectedHeat >= thresholdHeat) {
-        timeToOverheatSeconds = elapsed + ((thresholdHeat - heat) / (step.projectedHeat - heat)) * HEAT.simStepSeconds
-        break
-      }
-      heat = step.projectedHeat
-      elapsed += HEAT.simStepSeconds
-    }
-  }
+  const overheatThresholdHeat = internalTemperature(HEAT.overheatThresholdDisplay) * p.heatCapacity
+  const criticalHeatThresholdHeat = HEAT.criticalHeatThresholdInternal * p.heatCapacity
+  const coldThresholdHeat = HEAT.coldThresholdInternal * p.heatCapacity
+  const criticalColdThresholdHeat = HEAT.criticalColdThresholdInternal * p.heatCapacity
 
-  return { heatChangePerSecond: oneSecond.heatChange, temperatureChangePerSecond, timeToOverheatSeconds }
+  const rising = simulateTimeToThresholds(p, currentHeat, 'rising', overheatThresholdHeat, criticalHeatThresholdHeat)
+  const falling = simulateTimeToThresholds(p, currentHeat, 'falling', coldThresholdHeat, criticalColdThresholdHeat)
+
+  return {
+    heatChangePerSecond: oneSecond.heatChange,
+    temperatureChangePerSecond,
+    timeToOverheatSeconds: rising.near,
+    timeToCriticalHeatSeconds: rising.far,
+    timeToColdSeconds: falling.near,
+    timeToCriticalColdSeconds: falling.far
+  }
 }

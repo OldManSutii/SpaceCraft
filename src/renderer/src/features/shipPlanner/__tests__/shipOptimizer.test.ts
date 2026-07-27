@@ -339,6 +339,44 @@ describe('runAutoFill', () => {
     expect(result.parts['heat-module__cooler']).toBeGreaterThan(0)
   })
 
+  it('maximizes Time to Critical Heat by adding cooler modules, past the point Time to Overheat alone would stop', () => {
+    const build = {
+      parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'heat-module__heater': 100 },
+      environment: 'hot' as const
+    }
+    const locked = { 'hull-a': true, 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true, 'heat-module__heater': true }
+    const goal = { objectiveKey: 'timeToCriticalHeatSeconds', direction: 'maximize' as const, constraints: [] }
+    const baseline = runAutoFill(build, locked, goal, 0).totals.timeToCriticalHeatSeconds
+    const result = runAutoFill(build, locked, goal)
+    expect(result.parts['heat-module__cooler']).toBeGreaterThan(0)
+    expect(result.totals.timeToCriticalHeatSeconds ?? Infinity).toBeGreaterThan(baseline ?? Infinity)
+  })
+
+  it('threads environment through Time to Cold: Frozen is instantly Cold, every other environment in this fixture is never Cold', () => {
+    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }
+    const locked = { 'hull-a': true, 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true }
+    const goal = { objectiveKey: 'totalPieceCount', direction: 'minimize' as const, constraints: [] }
+    const frozen = runAutoFill({ ...build, environment: 'frozen' as const }, locked, goal, 0)
+    const hot = runAutoFill({ ...build, environment: 'hot' as const }, locked, goal, 0)
+    expect(frozen.totals.timeToColdSeconds).toBe(0)
+    expect(hot.totals.timeToColdSeconds).toBeNull()
+    // Critical Cold is unreachable given this planner's 5 environments (see
+    // shipFormulas.ts's simulateShipHeat() doc comment) -- confirmed still
+    // null even in the one environment that's already Cold.
+    expect(frozen.totals.timeToCriticalColdSeconds).toBeNull()
+  })
+
+  it('a Time to Cold constraint is trivially satisfied outside Frozen, and satisfiable by locking the environment to Frozen', () => {
+    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }
+    const result = runAutoFill({ ...build, environment: 'frozen' as const }, {}, {
+      objectiveKey: 'totalPieceCount',
+      direction: 'minimize',
+      constraints: [{ statKey: 'timeToColdSeconds', op: '<=', value: 0 }]
+    })
+    expect(result.satisfied).toBe(true)
+    expect(result.totals.timeToColdSeconds).toBe(0)
+  })
+
   it('reports hitting the iteration limit without satisfying an out-of-reach constraint', () => {
     const build = {
       parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 }
