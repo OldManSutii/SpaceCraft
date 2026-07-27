@@ -82,6 +82,22 @@
   gap: 10px;
   margin-bottom: 12px;
 }
+.ship-planner-view .ship-environment-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.ship-planner-view .ship-environment-picker select {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 5px;
+  padding: 5px 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
 .ship-planner-view .hull-stat {
   display: flex;
   flex-direction: column;

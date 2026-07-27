@@ -289,6 +289,56 @@ describe('runAutoFill', () => {
     expect(result.parts['heat-module__cooler'] ?? 0).toBe(0) // nothing to dissipate, so none added
   })
 
+  it('threads a build\'s environment through the search, changing Time to Overheat between Frozen and Very Hot', () => {
+    const build = {
+      parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'heat-module__heater': 1 }
+    }
+    const locked = { 'hull-a': true, 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true, 'heat-module__heater': true }
+    const goal = { objectiveKey: 'totalPieceCount', direction: 'minimize' as const, constraints: [] }
+    const frozen = runAutoFill({ ...build, environment: 'frozen' as const }, locked, goal, 0).totals.timeToOverheatSeconds
+    const veryHot = runAutoFill({ ...build, environment: 'veryHot' as const }, locked, goal, 0).totals.timeToOverheatSeconds
+    // Very Hot's environment scales byproduct heat up (divides by System
+    // Efficiency) while Frozen scales it down (multiplies by it) -- see
+    // simulateShipHeat() in shipFormulas.ts -- so the same loadout must be
+    // less safe (a shorter, or at least not-longer, time to overheat) in
+    // Very Hot than in Frozen. null ("Never") counts as the longest time.
+    expect(veryHot ?? Infinity).toBeLessThan(frozen ?? Infinity)
+  })
+
+  it('maximizes Time to Overheat by adding cooler modules', () => {
+    // A big enough fixed heat source (100 locked heaters) that this
+    // fixture's very strong natural cooling (partsHeatInterface 5 -> a huge
+    // ship-level Heat Interface via heatInterfaceShip()'s concave power law)
+    // doesn't already trivialize the search to "Never" with no coolers at all.
+    const build = {
+      parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'heat-module__heater': 100 },
+      environment: 'hot' as const
+    }
+    const locked = { 'hull-a': true, 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true, 'heat-module__heater': true }
+    const goal = { objectiveKey: 'timeToOverheatSeconds', direction: 'maximize' as const, constraints: [] }
+    const baseline = runAutoFill(build, locked, goal, 0).totals.timeToOverheatSeconds
+    const result = runAutoFill(build, locked, goal)
+    expect(result.parts['heat-module__cooler']).toBeGreaterThan(0)
+    expect(result.totals.timeToOverheatSeconds ?? Infinity).toBeGreaterThan(baseline ?? Infinity)
+  })
+
+  it('a Time to Overheat constraint forces adding coolers until the threshold is met', () => {
+    const build = {
+      parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'heat-module__heater': 100 },
+      environment: 'hot' as const
+    }
+    const locked = { 'hull-a': true, 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true, 'heat-module__heater': true }
+    const result = runAutoFill(build, locked, {
+      objectiveKey: 'totalPieceCount',
+      direction: 'minimize',
+      constraints: [{ statKey: 'timeToOverheatSeconds', op: '>=', value: 5 }]
+    })
+    expect(result.satisfied).toBe(true)
+    const t = result.totals.timeToOverheatSeconds
+    expect(t === null || t >= 5).toBe(true)
+    expect(result.parts['heat-module__cooler']).toBeGreaterThan(0)
+  })
+
   it('reports hitting the iteration limit without satisfying an out-of-reach constraint', () => {
     const build = {
       parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 }

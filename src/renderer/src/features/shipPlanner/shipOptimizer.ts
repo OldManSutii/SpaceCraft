@@ -46,6 +46,7 @@ import { itemExists } from '../../data/itemInfo'
 import { isItemOwned } from '../craftingCalculator/blueprintStore'
 import { computeShipTotals, type ShipTotals } from './shipLogic'
 import { getGoalStatValue, getGoalStatSearchValue } from './shipGoalStats'
+import { DEFAULT_SHIP_ENVIRONMENT, type ShipEnvironmentId } from './shipFormulas'
 import type { PatchAllocation, ShipParts } from './types'
 
 export interface GoalConstraint {
@@ -178,10 +179,11 @@ function evaluate(
   patches: Record<string, PatchAllocation[]>,
   modeOverrides: Record<string, string>,
   activeOverrides: Record<string, boolean>,
+  environment: ShipEnvironmentId,
   constraints: GoalConstraint[],
   ratioConstraints: RatioConstraint[]
 ): EvalResult {
-  const totals = computeShipTotals(parts, patches, modeOverrides, activeOverrides)
+  const totals = computeShipTotals(parts, patches, modeOverrides, activeOverrides, environment)
   // Gap uses the search-proxy reading (unclamped for a saturating stat like System
   // Efficiency/Integrity) so the search always sees a gradient, even while the
   // *displayed* value is pinned at its floor/ceiling. Whether the constraint is
@@ -227,6 +229,7 @@ function bestMove(
   patches: Record<string, PatchAllocation[]>,
   modeOverrides: Record<string, string>,
   activeOverrides: Record<string, boolean>,
+  environment: ShipEnvironmentId,
   constraints: GoalConstraint[],
   ratioConstraints: RatioConstraint[],
   score: (ev: EvalResult) => number
@@ -234,7 +237,7 @@ function bestMove(
   let best: Move | null = null
   let bestScore = EPSILON
   for (const candidateParts of candidateMoves(baseParts, candidates, bySlot)) {
-    const evalResult = evaluate(candidateParts, patches, modeOverrides, activeOverrides, constraints, ratioConstraints)
+    const evalResult = evaluate(candidateParts, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints)
     const s = score(evalResult)
     if (s > bestScore) {
       bestScore = s
@@ -245,7 +248,13 @@ function bestMove(
 }
 
 export function runAutoFill(
-  build: { parts: ShipParts; patches?: Record<string, PatchAllocation[]>; modeOverrides?: Record<string, string>; activeOverrides?: Record<string, boolean> },
+  build: {
+    parts: ShipParts
+    patches?: Record<string, PatchAllocation[]>
+    modeOverrides?: Record<string, string>
+    activeOverrides?: Record<string, boolean>
+    environment?: ShipEnvironmentId
+  },
   lockedParts: Record<string, boolean>,
   goal: AutoFillGoal,
   maxIterations = 150,
@@ -254,16 +263,17 @@ export function runAutoFill(
   const patches = build.patches ?? {}
   const modeOverrides = build.modeOverrides ?? {}
   const activeOverrides = build.activeOverrides ?? {}
+  const environment = build.environment ?? DEFAULT_SHIP_ENVIRONMENT
   const candidates = buildCandidatePool(ownedRecipesOnly).filter((c) => !lockedParts[c.key])
   const bySlot = groupBySlot(candidates)
   const ratioConstraints = goal.ratioConstraints ?? []
   const objectiveSign = goal.direction === 'maximize' ? 1 : -1
   const objectiveValue = (ev: EvalResult): number => getGoalStatSearchValue(ev.totals, goal.objectiveKey)
   const sweep = (baseParts: ShipParts, score: (ev: EvalResult) => number): Move | null =>
-    bestMove(baseParts, candidates, bySlot, patches, modeOverrides, activeOverrides, goal.constraints, ratioConstraints, score)
+    bestMove(baseParts, candidates, bySlot, patches, modeOverrides, activeOverrides, environment, goal.constraints, ratioConstraints, score)
 
   let current: ShipParts = { ...build.parts }
-  let currentEval = evaluate(current, patches, modeOverrides, activeOverrides, goal.constraints, ratioConstraints)
+  let currentEval = evaluate(current, patches, modeOverrides, activeOverrides, environment, goal.constraints, ratioConstraints)
   let iterations = 0
 
   for (; iterations < maxIterations; iterations++) {

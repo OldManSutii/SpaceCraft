@@ -176,3 +176,184 @@ export function isSystemSupportWarning(support: number, requirement: number): bo
   if (requirement <= 0) return false
   return support < requirement * C.warnSystemSupport
 }
+
+/**
+ * Heat/overheat simulation — ported from the same external reference tool's
+ * client-side JS (its `J()`/`V()`/`Y()` functions) and cross-verified
+ * constant-for-constant against a real `data.cdb.json` export's
+ * `tuning_constants` sheet (`NaturalHeatPlanetAdjustScale`,
+ * `NaturalHeatSpaceAdjustScale`, `ByproductHeatProdColdPlanetScale`,
+ * `ByproductHeatDiffHotPlanetScale`, `ShipStatHeatInterfaceScale`,
+ * `ShipStatHeatInterfacePower`, `OverheatTemperature`, `OverheatCooldown`) —
+ * every constant below has a confirmed real-game counterpart. The reference
+ * tool implements only a single Overheat threshold (no "time to freeze" or
+ * Critical-tier equivalent), even though the game's own data has a fuller
+ * threshold ladder (Cold/Freeze/CriticalCold/CriticalHeat) — this matches
+ * that tool's scope exactly, not a guess at the missing tiers.
+ *
+ * Two temperature scales are in play throughout: "internal" simulation units
+ * (what all the physics below actually operates in) and "display" °C (what
+ * the player/UI sees) — displayTemperature()/internalTemperature() convert
+ * between them and are each other's algebraic inverse.
+ */
+const HEAT = {
+  naturalHeatSpaceAdjustScale: 7e-5,
+  naturalHeatPlanetAdjustScale: 3.5e-5,
+  byproductHeatProdColdPlanetScale: 0.4,
+  byproductHeatDiffHotPlanetScale: 0.4,
+  // NOT the CDB's own rounded `OverheatTemperature: 50` -- the reference
+  // tool's simulation always compares against the precise internal value
+  // internalTemperature(190) (~49.926), not the rounded display constant.
+  // Using 50 directly here previously shifted every computed "time to
+  // overheat" by a small but real amount (~0.15%) -- caught by regression
+  // tests reproducing the reference tool's own worked examples exactly.
+  overheatThresholdDisplay: 190,
+  simStepSeconds: 0.25,
+  simMaxIterations: 600,
+  wantedFPS: 60,
+  assumedThrust: 1
+}
+
+export type ShipEnvironmentId = 'space' | 'frozen' | 'temperate' | 'hot' | 'veryHot'
+
+interface ShipEnvironmentDef {
+  id: ShipEnvironmentId
+  label: string
+  bucket: 'space' | 'planetCold' | 'planetHotOrDefault'
+  internalMidpoint: number | null
+  internalRange: { min: number; max: number } | null
+}
+
+/**
+ * The exact 5 environments the reference tool's own dropdown exposes —
+ * deliberately fewer than the CDB's full planet-temperature list (which also
+ * has `PlanetCold1`/"Cold" -- the CDB's own note: "Please don't use. Does
+ * not really work mechanically" -- plus `PlanetHot3`/"Inferno" and a
+ * distinct "Dead Frozen" tier), none of which this planner exposes either,
+ * matching the reference tool's scope.
+ */
+export const SHIP_ENVIRONMENTS: ShipEnvironmentDef[] = [
+  { id: 'space', label: 'Space', bucket: 'space', internalMidpoint: null, internalRange: null },
+  { id: 'frozen', label: 'Frozen', bucket: 'planetCold', internalMidpoint: -65, internalRange: { min: -75, max: -55 } },
+  { id: 'temperate', label: 'Temperate', bucket: 'planetHotOrDefault', internalMidpoint: 0, internalRange: { min: -10, max: 10 } },
+  { id: 'hot', label: 'Hot', bucket: 'planetHotOrDefault', internalMidpoint: 35, internalRange: { min: 30, max: 40 } },
+  { id: 'veryHot', label: 'Very Hot', bucket: 'planetHotOrDefault', internalMidpoint: 65, internalRange: { min: 55, max: 75 } }
+]
+
+export const DEFAULT_SHIP_ENVIRONMENT: ShipEnvironmentId = 'temperate'
+
+const SHIP_ENVIRONMENTS_BY_ID: Record<ShipEnvironmentId, ShipEnvironmentDef> = Object.fromEntries(
+  SHIP_ENVIRONMENTS.map((e) => [e.id, e])
+) as Record<ShipEnvironmentId, ShipEnvironmentDef>
+
+export function shipEnvironmentDef(id: ShipEnvironmentId): ShipEnvironmentDef {
+  return SHIP_ENVIRONMENTS_BY_ID[id]
+}
+
+/** Display-°C range for an environment's picker label, e.g. "Hot (35 to 47°C)". Space has no fixed equilibrium range. */
+export function shipEnvironmentDisplayRange(id: ShipEnvironmentId): { min: number; max: number } | null {
+  const range = shipEnvironmentDef(id).internalRange
+  if (!range) return null
+  return { min: Math.round(displayTemperature(range.min)), max: Math.round(displayTemperature(range.max)) }
+}
+
+/** Internal simulation units -> display °C. Ported from the reference tool's `V()`. */
+export function displayTemperature(internal: number): number {
+  const quad = internal >= 0 ? 0.05927 : -0.00773
+  return 17.3 + 0.5 * internal + quad * internal * internal
+}
+
+/** Display °C -> internal simulation units -- the algebraic inverse of displayTemperature(). Ported from the reference tool's `Y()`. */
+export function internalTemperature(display: number): number {
+  const quad = display >= 17.3 ? 0.05927 : -0.00773
+  return (-0.5 + Math.sqrt(0.25 - 4 * quad * (17.3 - display))) / (2 * quad)
+}
+
+export interface ShipHeatParams {
+  environment: ShipEnvironmentId
+  heatCapacity: number
+  heatInterface: number
+  heatGeneration: number
+  heatDissipation: number
+  engineHeatDissipation: number
+  systemEfficiency: number
+}
+
+/**
+ * One timestep of the reference tool's heat simulation (ported from `J()`):
+ * a "natural" term (exponential approach toward the environment's
+ * equilibrium heat), a "byproduct" term (heat from active generation,
+ * scaled differently per environment bucket), and a "control" term
+ * (radiator/engine cooling if net-positive, passive warming if net-negative).
+ */
+function heatStep(p: ShipHeatParams, currentHeat: number, dt: number): { heatChange: number; projectedHeat: number } {
+  if (p.heatCapacity <= 0) return { heatChange: 0, projectedHeat: currentHeat }
+  const env = shipEnvironmentDef(p.environment)
+  const equilibriumHeat = env.internalMidpoint === null ? 0 : p.heatCapacity * env.internalMidpoint
+  const adjustScale = env.bucket === 'space' ? HEAT.naturalHeatSpaceAdjustScale : HEAT.naturalHeatPlanetAdjustScale
+  const natural = (1 - Math.pow(1 - (adjustScale * p.heatInterface) / p.heatCapacity, dt * HEAT.wantedFPS)) * (equilibriumHeat - currentHeat)
+  const efficiency = Math.max(p.systemEfficiency, 0.01)
+  const byproduct =
+    env.bucket === 'planetCold'
+      ? HEAT.byproductHeatProdColdPlanetScale * p.heatGeneration * efficiency * dt
+      : env.bucket === 'planetHotOrDefault'
+        ? ((HEAT.byproductHeatDiffHotPlanetScale * p.heatGeneration) / efficiency) * dt
+        : (p.heatGeneration / efficiency) * dt
+  const naturalPlusByproduct = natural + byproduct
+  const beforeControl = currentHeat + naturalPlusByproduct
+  let control = 0
+  if (beforeControl > 0) {
+    const engineTerm = p.engineHeatDissipation * Math.abs(HEAT.assumedThrust) * dt
+    control = -Math.min(p.heatDissipation * dt + engineTerm, beforeControl)
+  } else if (beforeControl < 0) {
+    control = Math.min(p.heatGeneration * dt, -beforeControl)
+  }
+  const heatChange = naturalPlusByproduct + control
+  return { heatChange, projectedHeat: currentHeat + heatChange }
+}
+
+export interface ShipHeatResult {
+  heatChangePerSecond: number
+  temperatureChangePerSecond: number
+  /** Forward-simulated in 0.25s steps (matching the CDB's real `OverheatCooldown`) for up to 150 simulated seconds. null ("Never") if the threshold isn't crossed within that horizon. */
+  timeToOverheatSeconds: number | null
+}
+
+/**
+ * Starts from the environment's own equilibrium heat (its steady-state
+ * resting point -- Space has none, so it starts at 0) and forward-simulates
+ * toward the Overheat threshold. `heatChangePerSecond`/
+ * `temperatureChangePerSecond` are the *instantaneous* rate at that starting
+ * point, not an average over the simulated horizon.
+ */
+export function simulateShipHeat(p: ShipHeatParams): ShipHeatResult {
+  if (p.heatCapacity <= 0) return { heatChangePerSecond: 0, temperatureChangePerSecond: 0, timeToOverheatSeconds: null }
+  const env = shipEnvironmentDef(p.environment)
+  const currentHeat = env.internalMidpoint === null ? 0 : p.heatCapacity * env.internalMidpoint
+
+  const oneSecond = heatStep(p, currentHeat, 1)
+  const currentTemperatureInternal = currentHeat / p.heatCapacity
+  const rateInternal = oneSecond.heatChange / p.heatCapacity
+  const temperatureChangePerSecond = displayTemperature(currentTemperatureInternal + rateInternal) - displayTemperature(currentTemperatureInternal)
+
+  const thresholdHeat = internalTemperature(HEAT.overheatThresholdDisplay) * p.heatCapacity
+  let timeToOverheatSeconds: number | null = null
+  if (currentHeat >= thresholdHeat) {
+    timeToOverheatSeconds = 0
+  } else {
+    let heat = currentHeat
+    let elapsed = 0
+    for (let i = 0; i < HEAT.simMaxIterations; i++) {
+      const step = heatStep(p, heat, HEAT.simStepSeconds)
+      if (step.heatChange <= 0) break // cooling/steady -- will never reach the threshold
+      if (step.projectedHeat >= thresholdHeat) {
+        timeToOverheatSeconds = elapsed + ((thresholdHeat - heat) / (step.projectedHeat - heat)) * HEAT.simStepSeconds
+        break
+      }
+      heat = step.projectedHeat
+      elapsed += HEAT.simStepSeconds
+    }
+  }
+
+  return { heatChangePerSecond: oneSecond.heatChange, temperatureChangePerSecond, timeToOverheatSeconds }
+}

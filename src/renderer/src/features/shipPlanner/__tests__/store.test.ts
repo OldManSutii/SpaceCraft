@@ -234,6 +234,23 @@ describe('useShipPlannerStore setPartLocked', () => {
   })
 })
 
+describe('useShipPlannerStore setEnvironment', () => {
+  it('sets the active build\'s environment', () => {
+    useShipPlannerStore.getState().setEnvironment('hot')
+    expect(useShipPlannerStore.getState().activeBuild().environment).toBe('hot')
+
+    useShipPlannerStore.getState().setEnvironment('temperate') // cleanup back to default
+  })
+
+  it('importBuildData carries an imported environment through', () => {
+    useShipPlannerStore.getState().importBuildData({ parts: { 'test-part-key': 1 }, environment: 'veryHot' })
+    expect(useShipPlannerStore.getState().activeBuild().environment).toBe('veryHot')
+
+    useShipPlannerStore.getState().setPartQty('test-part-key', 0) // cleanup
+    useShipPlannerStore.getState().setEnvironment('temperate')
+  })
+})
+
 describe('useShipPlannerStore applyAutoFillParts', () => {
   it('adds, changes, and removes only the keys that actually differ, reusing setPartQty\'s own cleanup', () => {
     const store = useShipPlannerStore.getState()

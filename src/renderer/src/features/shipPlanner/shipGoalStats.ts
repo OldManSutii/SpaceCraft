@@ -64,6 +64,17 @@ const DERIVED_STATS: GoalStat[] = [
   { key: 'heatDissipation', label: 'Heat Dissipated', get: (t) => t.heatDissipation },
   { key: 'engineHeatDissipation', label: 'Engine Heat Dissipation', get: (t) => t.engineHeatDissipation },
   { key: 'boostHeatGeneration', label: 'Boost Heat Generation', get: (t) => t.boostHeatGeneration },
+  { key: 'heatChangePerSecond', label: 'Heat Change / sec', get: (t) => t.heatChangePerSecond },
+  { key: 'temperatureChangePerSecond', label: 'Temperature Change / sec', get: (t) => t.temperatureChangePerSecond },
+  {
+    // null ("Never") is the best possible outcome for this stat -- bigger is
+    // always safer, so it maps to +Infinity rather than 0, meaning it always
+    // satisfies a ">=" threshold and only satisfies "<=" against an infinite
+    // threshold of its own. See simulateShipHeat() in shipFormulas.ts.
+    key: 'timeToOverheatSeconds',
+    label: 'Time to Overheat (sec)',
+    get: (t) => t.timeToOverheatSeconds ?? Number.POSITIVE_INFINITY
+  },
   { key: 'decorationPointsUsed', label: 'Deco Points Used', get: (t) => t.decorationPointsUsed },
   { key: 'totalCraftValue', label: 'Total Build Value', get: (t) => t.totalCraftValue },
   { key: 'totalCraftWeight', label: 'Total Build Weight', get: (t) => t.totalCraftWeight },

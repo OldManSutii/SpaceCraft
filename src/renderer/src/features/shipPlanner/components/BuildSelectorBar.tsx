@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useShipPlannerStore } from '../store'
 import { computeShipTotals } from '../shipLogic'
+import { DEFAULT_SHIP_ENVIRONMENT } from '../shipFormulas'
 import PromptDialog from '../../../components/PromptDialog'
 import { alertDialog, confirmDialog } from '../../../lib/nativeDialogs'
 
@@ -42,7 +43,7 @@ export default function BuildSelectorBar(): React.JSX.Element {
   function handleExport(): void {
     // computedTotals is a read-only snapshot for reference (e.g. sharing a build
     // for troubleshooting) -- ignored on import, which only ever re-derives from
-    // name/parts/patches/modeOverrides/activeOverrides/lockedParts.
+    // name/parts/patches/modeOverrides/activeOverrides/lockedParts/environment.
     const exported = {
       name: activeBuild.name,
       parts: activeBuild.parts,
@@ -50,11 +51,13 @@ export default function BuildSelectorBar(): React.JSX.Element {
       modeOverrides: activeBuild.modeOverrides ?? {},
       activeOverrides: activeBuild.activeOverrides ?? {},
       lockedParts: activeBuild.lockedParts ?? {},
+      environment: activeBuild.environment ?? DEFAULT_SHIP_ENVIRONMENT,
       computedTotals: computeShipTotals(
         activeBuild.parts,
         activeBuild.patches ?? {},
         activeBuild.modeOverrides ?? {},
-        activeBuild.activeOverrides ?? {}
+        activeBuild.activeOverrides ?? {},
+        activeBuild.environment ?? DEFAULT_SHIP_ENVIRONMENT
       )
     }
     const blob = new Blob([JSON.stringify(exported, null, 2)], { type: 'application/json' })

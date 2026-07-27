@@ -11,7 +11,10 @@ import {
   maxSpeed,
   maxBoostSpeed,
   maneuverability,
-  isUnderpowered
+  isUnderpowered,
+  simulateShipHeat,
+  DEFAULT_SHIP_ENVIRONMENT,
+  type ShipEnvironmentId
 } from './shipFormulas'
 import { checkCockpitCount, checkInstallOnceCounts, checkPowerProduction, checkPowerStorage, checkDecorationCap, type ShipValidityIssue } from './shipValidity'
 import type { PatchAllocation, ShipParts } from './types'
@@ -263,6 +266,14 @@ export interface ShipTotals {
   engineHeatDissipation: number
   boostHeatGeneration: number
   netHeat: number
+  /** Which environment this simulation ran against — see ShipBuild.environment / shipFormulas.ts's SHIP_ENVIRONMENTS. */
+  heatEnvironment: ShipEnvironmentId
+  /** Instantaneous heat change per second at the environment's own equilibrium starting point — see simulateShipHeat(). */
+  heatChangePerSecond: number
+  /** Instantaneous display-°C change per second, same starting point as heatChangePerSecond. */
+  temperatureChangePerSecond: number
+  /** Forward-simulated time to cross the Overheat threshold, or null ("Never") within the simulated horizon — see simulateShipHeat(). */
+  timeToOverheatSeconds: number | null
 
   powerGenerationSolar: number
   powerGenerationGenerators: number
@@ -314,7 +325,8 @@ export function computeShipTotals(
   parts: ShipParts,
   patches: Record<string, PatchAllocation[]> = {},
   modeOverrides: Record<string, string> = {},
-  activeOverrides: Record<string, boolean> = {}
+  activeOverrides: Record<string, boolean> = {},
+  environment: ShipEnvironmentId = DEFAULT_SHIP_ENVIRONMENT
 ): ShipTotals {
   const raw: Record<string, number> = {}
   let totalPieceCount = 0
@@ -424,6 +436,18 @@ export function computeShipTotals(
   const decorationPointsUsed = raw.decorationPointsCost ?? 0
   const totalPowerGeneration = powerGenerationSolar + powerGenerationGenerators
   const powerStorage = raw.powerStorage ?? 0
+
+  const heatInterface = heatInterfaceShip(raw.partsHeatInterface ?? 0)
+  const combinedHeatGeneration = (raw.heatGeneration ?? 0) + (raw.activeHeatGeneration ?? 0)
+  const heatSim = simulateShipHeat({
+    environment,
+    heatCapacity: raw.heatCapacity ?? 0,
+    heatInterface,
+    heatGeneration: combinedHeatGeneration,
+    heatDissipation: raw.heatDissipation ?? 0,
+    engineHeatDissipation: raw.engineHeatDissipation ?? 0,
+    systemEfficiency: efficiency
+  })
   const validityIssues: ShipValidityIssue[] = [
     checkCockpitCount(cockpitCount),
     ...checkInstallOnceCounts(installOnceCounts),
@@ -448,12 +472,16 @@ export function computeShipTotals(
     effectiveHull: effHull,
     hullRaw,
     shipPoints: points,
-    heatInterfaceShip: heatInterfaceShip(raw.partsHeatInterface ?? 0),
-    heatGeneration: (raw.heatGeneration ?? 0) + (raw.activeHeatGeneration ?? 0),
+    heatInterfaceShip: heatInterface,
+    heatGeneration: combinedHeatGeneration,
     heatDissipation: raw.heatDissipation ?? 0,
     engineHeatDissipation: raw.engineHeatDissipation ?? 0,
     boostHeatGeneration: raw.boostHeatGeneration ?? 0,
-    netHeat: (raw.heatGeneration ?? 0) + (raw.activeHeatGeneration ?? 0) - (raw.heatDissipation ?? 0),
+    netHeat: combinedHeatGeneration - (raw.heatDissipation ?? 0),
+    heatEnvironment: environment,
+    heatChangePerSecond: heatSim.heatChangePerSecond,
+    temperatureChangePerSecond: heatSim.temperatureChangePerSecond,
+    timeToOverheatSeconds: heatSim.timeToOverheatSeconds,
 
     powerGenerationSolar,
     powerGenerationGenerators,

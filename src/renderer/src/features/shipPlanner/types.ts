@@ -1,3 +1,5 @@
+import type { ShipEnvironmentId } from './shipFormulas'
+
 export interface HullStats {
   sp: number
   frame: number
@@ -183,6 +185,16 @@ export interface ShipBuild {
    * placed at all) is fair game for the search to add, remove, or adjust.
    */
   lockedParts?: Record<string, boolean>
+  /**
+   * Which environment/temperature band the heat simulation runs against
+   * (see shipFormulas.ts's SHIP_ENVIRONMENTS) — a scenario input the player
+   * picks, not a part-driven stat, so unlike `patches`/`modeOverrides`/
+   * `activeOverrides`/`lockedParts` it's a plain scalar field, not a
+   * per-part-key record (no stale-entry cleanup needed). Absent means
+   * DEFAULT_SHIP_ENVIRONMENT applies, same "absent means default" spirit as
+   * the per-key overrides above.
+   */
+  environment?: ShipEnvironmentId
 }
 
 export interface ShipPlannerState {

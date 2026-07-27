@@ -1553,6 +1553,100 @@ constraint presets in the real Auto-Fill modal, confirmed their
 numerator/denominator selections match the intended stats, and ran a
 search that satisfied both.
 
+## Post-v2.0 refinements #18: environment/temperature bands + Time to Overheat simulation
+
+Follow-up to #17's "investigated but not implemented" note above. The user
+asked to build the full thermal mechanic out, referencing a fan-made
+external ship planner (`spacecraft.tools/ship-planner`) that models the
+same mechanic with a "time until overheat" readout. That site was blocked
+by this session's network egress policy (destination host not on the
+allow-list — reported rather than routed around), so the user scraped its
+client-side JS source and worked reference examples into a detailed
+investigation document via a separate local session, and separately pulled
+a consolidated `thermal_system` extract from the game's own CastleDB export
+via Google Drive. Both sources were cross-checked against each other before
+writing any code: every constant the reference tool's JS actually uses has
+a confirmed real-game counterpart in the CDB's `tuning_constants`
+(`NaturalHeatPlanetAdjustScale: 3.5e-5`, `NaturalHeatSpaceAdjustScale: 7e-5`,
+`ByproductHeatProdColdPlanetScale`/`ByproductHeatDiffHotPlanetScale: 0.4`,
+`ShipStatHeatInterfaceScale: 350`/`Power: 0.62` — already in use by this
+planner's existing `heatInterfaceShip()` — `OverheatTemperature: 50`,
+`OverheatCooldown: 0.25`), giving high confidence the port is both correct
+and complete for what it claims to model.
+
+- **Two temperature scales.** All the physics operates in unitless
+  "internal" simulation units; the player only ever sees "display" °C.
+  `displayTemperature()`/`internalTemperature()` (new in `shipFormulas.ts`)
+  are exact ports of the reference tool's own conversion functions and each
+  other's algebraic inverse.
+- **5 selectable environments**, deliberately matching the reference tool's
+  own dropdown exactly rather than the CDB's fuller planet-temperature
+  list: Space (no fixed equilibrium — radiates toward heat 0), Frozen
+  (-75..-55 internal), Temperate (-10..10, **default**), Hot (30..40), Very
+  Hot (55..75). The CDB additionally defines `PlanetCold1`/"Cold" (its own
+  note: "Please don't use. Does not really work mechanically"),
+  `PlanetHot3`/"Inferno", and a distinct "Dead Frozen" tier — none exposed
+  by the reference tool either, so none are exposed here.
+- **`simulateShipHeat()`** ports the reference tool's core per-timestep
+  function: a "natural" heat-exchange term (exponential approach toward the
+  environment's own equilibrium heat), a "byproduct" term from active heat
+  generation (scaled by System Efficiency — *multiplied* in the cold
+  bucket, *divided* in the hot/space buckets, so a low-efficiency ship is
+  safer when cold but more dangerous when hot), and a "control" term
+  (radiator/engine cooling if net-positive, passive heat-source warming if
+  net-negative).
+- **Time to Overheat**: forward-simulated in 0.25s steps (matching the
+  CDB's real `OverheatCooldown` constant) for up to 150 simulated seconds,
+  against the precise internal threshold `internalTemperature(190)`
+  (≈49.926) — **not** the CDB's own rounded `OverheatTemperature: 50`
+  constant. Using the rounded value directly was a real bug caught during
+  this session's own re-verification (see below): the ~0.15% precision gap
+  measurably shifted every computed time. `null` return means "Never"
+  within the simulated horizon. Deliberately scoped to only this one
+  threshold, matching the reference tool exactly — the CDB's own
+  `st.HeatState` bytecode enum confirms a fuller real in-game ladder exists
+  (Cold/Freeze/CriticalCold/CriticalHeat too), but the reference tool this
+  planner is matching implements only Overheat.
+- **Wired end-to-end**: `ShipBuild.environment` (new optional scalar field,
+  defaults via `DEFAULT_SHIP_ENVIRONMENT` when absent — a scenario input,
+  not a per-part-key record, so no stale-entry migration needed, unlike
+  `patches`/`modeOverrides`/etc.), a new environment `<select>` in the Heat
+  panel showing each option's display-°C range, 3 new Heat stat rows (Heat
+  Change/sec, Temperature Change/sec, Time to Overheat), and 3 new
+  selectable Auto-Fill stats in `shipGoalStats.ts`. `timeToOverheatSeconds`
+  maps its `null` ("Never") case to `+Infinity` in its `get()` reader, since
+  bigger is always safer for this stat — it then naturally satisfies any
+  `>=` threshold and only a `<=` against an infinite threshold of its own.
+  `shipOptimizer.ts`'s `evaluate()`/`bestMove()`/`runAutoFill()` all thread
+  the build's environment straight through to `computeShipTotals()` — a
+  fixed scenario parameter the search itself never changes, only parts are
+  searched. Export/import (`BuildSelectorBar.tsx`/`store.ts`) round-trip it
+  like every other build field.
+- **Bug caught during this work**: the first port hardcoded the overheat
+  threshold as the CDB's own rounded `50` instead of computing
+  `internalTemperature(190)` at runtime like the reference tool does.
+  Caught by writing regression tests that reproduce the reference tool's
+  own documented worked examples exactly (not loosely) — 3 of 4 new
+  `simulateShipHeat` tests came back measurably wrong (e.g. `8.726...`
+  where the reference tool's own reported figure was `8.653...`) until the
+  threshold was switched to computing the precise value at call time.
+
+**Verified**: `npm run typecheck` and `npm run test` pass (312/312). Golden
+regression tests in `shipFormulas.test.ts` cover the display/internal
+temperature conversion (round-trip + each environment's documented range),
+an environment sweep showing a fixed heater overheats sooner in a hotter
+environment, a radiator strong enough to prevent overheating entirely, and
+System Efficiency's opposite-direction effect in the hot vs. cold buckets.
+New `shipOptimizer.test.ts` cases confirm a build's environment actually
+changes Auto-Fill's computed Time to Overheat, that maximizing Time to
+Overheat as an objective adds cooler modules, and that a Time to Overheat
+constraint drives the same. Live-verified under `xvfb-run` + a fresh-profile
+Playwright Electron driver against the real built app: confirmed all 5
+environment options render with correct display-°C ranges, default
+selection is Temperate, switching to Very Hot correctly changes Time to
+Overheat, and both new heat stats appear as selectable Auto-Fill
+objectives.
+
 ---
 
 ## Task Breakdown & Sequencing

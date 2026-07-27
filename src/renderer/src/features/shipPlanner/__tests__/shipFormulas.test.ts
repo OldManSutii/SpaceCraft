@@ -13,7 +13,12 @@ import {
   isUnderpowered,
   isIntegrityCritical,
   isIntegrityWarning,
-  isSystemSupportWarning
+  isSystemSupportWarning,
+  displayTemperature,
+  internalTemperature,
+  simulateShipHeat,
+  shipEnvironmentDisplayRange,
+  type ShipEnvironmentId
 } from '../shipFormulas'
 
 // Golden regression tests: the two live test builds documented in
@@ -153,5 +158,96 @@ describe('warning-threshold constants (from the game\'s own constant sheet)', ()
 
   it('system support has no warning state with zero requirement', () => {
     expect(isSystemSupportWarning(0, 0)).toBe(false)
+  })
+})
+
+describe('displayTemperature / internalTemperature (internal sim units <-> display °C)', () => {
+  it('round-trips through both conversions for a range of values', () => {
+    for (const internal of [-100, -65, -10, 0, 10, 35, 65, 190]) {
+      expect(internalTemperature(displayTemperature(internal))).toBeCloseTo(internal, 6)
+    }
+  })
+
+  it('matches each environment\'s documented internal range when converted to display °C', () => {
+    expect(shipEnvironmentDisplayRange('frozen')).toEqual({ min: displayRounded(-75), max: displayRounded(-55) })
+    expect(shipEnvironmentDisplayRange('temperate')).toEqual({ min: displayRounded(-10), max: displayRounded(10) })
+    expect(shipEnvironmentDisplayRange('hot')).toEqual({ min: displayRounded(30), max: displayRounded(40) })
+    expect(shipEnvironmentDisplayRange('veryHot')).toEqual({ min: displayRounded(55), max: displayRounded(75) })
+    expect(shipEnvironmentDisplayRange('space')).toBeNull()
+  })
+
+  it('internalTemperature(190) is close to, but not exactly, the CDB\'s own rounded OverheatTemperature (50) -- the simulation must use the precise value, not the rounded one', () => {
+    expect(internalTemperature(190)).not.toBeCloseTo(50, 2)
+    expect(internalTemperature(190)).toBeCloseTo(50, 0) // still a sane sanity bound
+  })
+
+  function displayRounded(internal: number): number {
+    return Math.round(displayTemperature(internal))
+  }
+})
+
+describe('simulateShipHeat', () => {
+  const baseParams = {
+    heatCapacity: 50,
+    heatInterface: 10,
+    heatGeneration: 60,
+    heatDissipation: 0,
+    engineHeatDissipation: 0,
+    systemEfficiency: 1
+  }
+
+  it('a fixed heater with no dissipation overheats sooner in a hotter environment than a colder one', () => {
+    const times: Record<ShipEnvironmentId, number> = {} as Record<ShipEnvironmentId, number>
+    for (const env of ['space', 'frozen', 'temperate', 'hot', 'veryHot'] as const) {
+      const r = simulateShipHeat({ ...baseParams, environment: env })
+      times[env] = r.timeToOverheatSeconds ?? Number.POSITIVE_INFINITY
+      expect(r.heatChangePerSecond).toBeGreaterThan(0) // pure heater, no cooling -- always heating up
+    }
+    // Byproduct heat is divided by System Efficiency in the hot/space buckets
+    // and multiplied by it in the cold bucket (see heatStep()'s doc comment)
+    // -- at efficiency 1 that has no effect, but the environments' differing
+    // equilibrium heat (frozen coldest, veryHot hottest) still means a colder
+    // starting point takes longer to reach the same fixed Overheat threshold.
+    expect(times.frozen).toBeGreaterThan(times.temperate)
+    expect(times.temperate).toBeGreaterThan(times.hot)
+    expect(times.hot).toBeGreaterThan(times.veryHot)
+  })
+
+  it('a radiator strong enough to outpace generation prevents ever overheating', () => {
+    const r = simulateShipHeat({ ...baseParams, environment: 'temperate', heatDissipation: 1000 })
+    expect(r.timeToOverheatSeconds).toBeNull()
+    expect(r.heatChangePerSecond).toBeLessThanOrEqual(0)
+  })
+
+  it('a lower System Efficiency amplifies byproduct heat in the hot/space buckets, shortening time to overheat', () => {
+    const full = simulateShipHeat({ ...baseParams, environment: 'hot', systemEfficiency: 1 })
+    const half = simulateShipHeat({ ...baseParams, environment: 'hot', systemEfficiency: 0.5 })
+    expect(half.timeToOverheatSeconds ?? Number.POSITIVE_INFINITY).toBeLessThan(full.timeToOverheatSeconds ?? Number.POSITIVE_INFINITY)
+  })
+
+  it('a lower System Efficiency dampens byproduct heat in the cold bucket, lengthening (or removing) time to overheat', () => {
+    const full = simulateShipHeat({ ...baseParams, environment: 'frozen', systemEfficiency: 1 })
+    const low = simulateShipHeat({ ...baseParams, environment: 'frozen', systemEfficiency: 0.1 })
+    expect(low.timeToOverheatSeconds ?? Number.POSITIVE_INFINITY).toBeGreaterThanOrEqual(full.timeToOverheatSeconds ?? Number.POSITIVE_INFINITY)
+  })
+
+  it('heatCapacity <= 0 is a no-op edge case (nothing to simulate)', () => {
+    expect(simulateShipHeat({ ...baseParams, environment: 'temperate', heatCapacity: 0 })).toEqual({
+      heatChangePerSecond: 0,
+      temperatureChangePerSecond: 0,
+      timeToOverheatSeconds: null
+    })
+  })
+
+  it('starts from the environment\'s own equilibrium heat -- Space (no equilibrium) starts colder than Very Hot with identical parts', () => {
+    const space = simulateShipHeat({ ...baseParams, environment: 'space', heatGeneration: 0 })
+    const veryHot = simulateShipHeat({ ...baseParams, environment: 'veryHot', heatGeneration: 0 })
+    // With no active heat generation at all, Space's natural term pulls
+    // toward equilibrium heat 0 while it's already sitting at 0 -- no drift.
+    // Very Hot starts already hot (positive equilibrium), so with no
+    // generation and no dissipation it should show zero net change too,
+    // once at its own equilibrium -- both settle, but from different starts.
+    expect(space.heatChangePerSecond).toBeCloseTo(0, 6)
+    expect(veryHot.heatChangePerSecond).toBeCloseTo(0, 6)
   })
 })

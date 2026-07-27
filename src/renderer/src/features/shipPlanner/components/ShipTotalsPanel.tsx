@@ -6,7 +6,15 @@ import { useSettingsStore } from '../../../store/settings'
 import { useBlueprintOwnershipStore } from '../../craftingCalculator/blueprintStore'
 import { fmt } from '../../craftingCalculator/format'
 import { itemValue, itemCraftWeight } from '../../../data/itemInfo'
-import { isIntegrityCritical, isIntegrityWarning, isSystemSupportWarning } from '../shipFormulas'
+import {
+  isIntegrityCritical,
+  isIntegrityWarning,
+  isSystemSupportWarning,
+  SHIP_ENVIRONMENTS,
+  DEFAULT_SHIP_ENVIRONMENT,
+  shipEnvironmentDisplayRange,
+  type ShipEnvironmentId
+} from '../shipFormulas'
 import AddedPartsList from './AddedPartsList'
 import AutoFillModal from './AutoFillModal'
 
@@ -23,6 +31,7 @@ function Stat({ label, value, status }: { label: string; value: string; status?:
 
 export default function ShipTotalsPanel(): React.JSX.Element {
   const activeBuild = useShipPlannerStore((s) => s.activeBuild())
+  const setEnvironment = useShipPlannerStore((s) => s.setEnvironment)
   const sendToCraftingPlan = useSendToCraftingPlan()
   const showUnobtainable = useSettingsStore((s) => s.showUnobtainable)
   const ownedRecipeKeys = useBlueprintOwnershipStore((s) => s.ownedRecipeKeys)
@@ -33,8 +42,15 @@ export default function ShipTotalsPanel(): React.JSX.Element {
   // stores outside React's data flow), so they have to be explicit
   // dependencies here too.
   const t = useMemo(
-    () => computeShipTotals(activeBuild.parts, activeBuild.patches ?? {}, activeBuild.modeOverrides ?? {}, activeBuild.activeOverrides ?? {}),
-    [activeBuild.parts, activeBuild.patches, activeBuild.modeOverrides, activeBuild.activeOverrides, showUnobtainable, ownedRecipeKeys]
+    () =>
+      computeShipTotals(
+        activeBuild.parts,
+        activeBuild.patches ?? {},
+        activeBuild.modeOverrides ?? {},
+        activeBuild.activeOverrides ?? {},
+        activeBuild.environment ?? DEFAULT_SHIP_ENVIRONMENT
+      ),
+    [activeBuild.parts, activeBuild.patches, activeBuild.modeOverrides, activeBuild.activeOverrides, activeBuild.environment, showUnobtainable, ownedRecipeKeys]
   )
   const hasAddedParts = Object.values(activeBuild.parts).some((qty) => qty > 0)
   const materialRows = Object.entries(t.materialsNeeded)
@@ -114,7 +130,26 @@ export default function ShipTotalsPanel(): React.JSX.Element {
         </div>
       )}
 
-      <div className="plan-section-label">Heat</div>
+      <div className="plan-panel-header">
+        <div className="plan-section-label">Heat</div>
+        <label className="ship-environment-picker">
+          <span>Environment:</span>
+          <select
+            value={activeBuild.environment ?? DEFAULT_SHIP_ENVIRONMENT}
+            onChange={(e) => setEnvironment(e.target.value as ShipEnvironmentId)}
+          >
+            {SHIP_ENVIRONMENTS.map((env) => {
+              const range = shipEnvironmentDisplayRange(env.id)
+              return (
+                <option key={env.id} value={env.id}>
+                  {env.label}
+                  {range ? ` (${range.min} to ${range.max}°C)` : ''}
+                </option>
+              )
+            })}
+          </select>
+        </label>
+      </div>
       <div className="hull-totals-grid">
         <Stat label="Heat Capacity" value={`${fmt(t.raw.heatCapacity ?? 0)} MJ/K`} />
         <Stat label="Heat Interface" value={fmt(t.heatInterfaceShip)} />
@@ -123,6 +158,13 @@ export default function ShipTotalsPanel(): React.JSX.Element {
         <Stat label="Engine Dissipation" value={fmt(t.engineHeatDissipation)} />
         <Stat label="Boost Heat / sec" value={`${fmt(t.boostHeatGeneration)} MW`} />
         <Stat label="Net Heat" value={`${fmt(t.netHeat)} MW`} />
+        <Stat label="Heat Change / sec" value={fmt(t.heatChangePerSecond)} />
+        <Stat label="Temperature Change / sec" value={`${t.temperatureChangePerSecond >= 0 ? '+' : ''}${t.temperatureChangePerSecond.toFixed(2)}°C`} />
+        <Stat
+          label="Time to Overheat"
+          value={t.timeToOverheatSeconds === null ? 'Never' : `${t.timeToOverheatSeconds.toFixed(1)}s`}
+          status={t.timeToOverheatSeconds === null ? undefined : 'warning'}
+        />
       </div>
 
       <div className="plan-section-label">Power</div>
