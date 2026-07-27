@@ -13,8 +13,15 @@ function displayNameFor(key: string): string {
   return key
 }
 
+/**
+ * A null statKey covers two distinct real mechanics this planner doesn't
+ * model at all: FTL fuel/jump range (FTL Engine family) and mining loot-table
+ * odds (Laser family's Last Yield/Increased Output/Rare Find) — deliberately
+ * generic rather than naming just one of them, since this same helper renders
+ * both.
+ */
 function describeEffect(e: PatchEffect): string {
-  if (e.statKey === null) return "No effect on any stat this planner tracks (this planner doesn't model FTL fuel/jump mechanics)"
+  if (e.statKey === null) return 'No effect on any stat this planner tracks (a mechanic outside this planner’s scope, not a bug)'
   const sign = e.value > 0 ? '+' : ''
   return `${statLabel(e.statKey)}: ${sign}${e.value}${e.percent ? '%' : ''}`
 }

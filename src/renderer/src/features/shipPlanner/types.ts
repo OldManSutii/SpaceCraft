@@ -35,7 +35,7 @@ export interface ShipPartDef {
   itemName: string
   category: string
   stats: Record<string, StatValue>
-  /** Only set for the (currently two) items with distinct mining/attack fire modes carrying different stats — see docs/V2-ROADMAP.md. */
+  /** Only set for items with distinct mining/attack fire modes carrying different stats — the 2 dual-purpose Missile Launchers, plus Crude/Simple Mining Laser (which also carry a Mine skill's stats alongside a MinerAttack combat skill). See docs/V2-ROADMAP.md. */
   modes?: Record<string, Record<string, StatValue>>
   /** True for content the game's own data tags unlockType 3 (Cannot_Unlock) -- currently a handful of ship modules whose only recipe is an unimplemented placeholder (one routed through a machine literally called "Uncraftable" in the source data). Hidden from the part catalog unless the "Show unobtainable items" settings toggle is on. */
   hidden?: boolean

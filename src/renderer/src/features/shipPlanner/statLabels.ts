@@ -62,7 +62,12 @@ export const STAT_LABELS: Record<string, string> = {
   heatDissipation: 'Heat Dissipation',
   shuttleRange: 'Shuttle Range',
   hullImpactDamage: 'Hull Impact Damage',
-  ftlCritChance: 'FTL Crit Chance'
+  ftlCritChance: 'FTL Crit Chance',
+  miningTier: 'Mining Tier',
+  miningPower: 'Mining Power',
+  /** The game's own attribute name is literally "Heat Generation" too (CDB `attribute` sheet, id ActiveHeatGeneration, note: "For activated tools") — distinct from the passive heatGeneration key used by always-on Heat Module heaters. */
+  activeHeatGeneration: 'Heat Generation',
+  sustain: 'Sustain'
 }
 
 export function statLabel(key: string): string {

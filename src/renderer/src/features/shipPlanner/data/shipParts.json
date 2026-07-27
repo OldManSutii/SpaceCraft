@@ -73,7 +73,7 @@
         "unit": "%"
       },
       "selfDischarge": {
-        "value": 0,
+        "value": 0.0001,
         "unit": "%/s"
       }
     },
@@ -108,7 +108,7 @@
         "unit": "%"
       },
       "selfDischarge": {
-        "value": 0,
+        "value": 0.0001,
         "unit": "%/s"
       }
     },
@@ -2521,7 +2521,9 @@
       }
     },
     "patchFamilies": [
-      "System"
+      "System",
+      "PowerEfficiency",
+      "Weapon"
     ]
   },
   {
@@ -2625,7 +2627,9 @@
       }
     },
     "patchFamilies": [
-      "System"
+      "System",
+      "PowerEfficiency",
+      "Weapon"
     ]
   },
   {
@@ -2991,5 +2995,369 @@
         "unit": "W/aK"
       }
     }
+  },
+  {
+    "key": "mining-laser__crude-mining-laser",
+    "itemName": "Crude Mining Laser",
+    "category": "Mining Laser",
+    "stats": {
+      "systemRequirements": {
+        "value": 100,
+        "unit": "SP"
+      },
+      "systemPenalty": {
+        "value": 30,
+        "unit": ""
+      }
+    },
+    "modes": {
+      "mining": {
+        "powerUsage": {
+          "value": 90,
+          "unit": "MA"
+        },
+        "activeHeatGeneration": {
+          "value": 900,
+          "unit": "MW"
+        },
+        "miningTier": {
+          "value": 1,
+          "unit": ""
+        },
+        "miningPower": {
+          "value": 10,
+          "unit": "MJ"
+        }
+      },
+      "attack": {
+        "powerUsage": {
+          "value": 250,
+          "unit": "MA"
+        },
+        "activeHeatGeneration": {
+          "value": 1350,
+          "unit": "MW"
+        },
+        "structuralDamage": {
+          "value": 70,
+          "unit": "hp"
+        },
+        "sustain": {
+          "value": 1.2,
+          "unit": "s"
+        },
+        "burstShotDuration": {
+          "value": 1.2,
+          "unit": "s"
+        },
+        "accuracy": {
+          "value": -10,
+          "unit": ""
+        },
+        "reliability": {
+          "value": 0.8,
+          "unit": ""
+        }
+      }
+    }
+  },
+  {
+    "key": "mining-laser__simple-mining-laser",
+    "itemName": "Simple Mining Laser",
+    "category": "Mining Laser",
+    "stats": {
+      "systemRequirements": {
+        "value": 100,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      }
+    },
+    "modes": {
+      "mining": {
+        "powerUsage": {
+          "value": 90,
+          "unit": "MA"
+        },
+        "activeHeatGeneration": {
+          "value": 900,
+          "unit": "MW"
+        },
+        "miningTier": {
+          "value": 2,
+          "unit": ""
+        },
+        "miningPower": {
+          "value": 15,
+          "unit": "MJ"
+        }
+      },
+      "attack": {
+        "powerUsage": {
+          "value": 250,
+          "unit": "MA"
+        },
+        "activeHeatGeneration": {
+          "value": 1350,
+          "unit": "MW"
+        },
+        "structuralDamage": {
+          "value": 100,
+          "unit": "hp"
+        },
+        "sustain": {
+          "value": 1.2,
+          "unit": "s"
+        },
+        "burstShotDuration": {
+          "value": 1.2,
+          "unit": "s"
+        },
+        "accuracy": {
+          "value": -10,
+          "unit": ""
+        },
+        "reliability": {
+          "value": 0.8,
+          "unit": ""
+        }
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Weapon",
+      "Laser"
+    ]
+  },
+  {
+    "key": "mining-laser__overclocked-mining-laser",
+    "itemName": "Overclocked Mining Laser",
+    "category": "Mining Laser",
+    "stats": {
+      "systemRequirements": {
+        "value": 200,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 3,
+        "unit": ""
+      },
+      "durability": {
+        "value": 1000,
+        "unit": ""
+      },
+      "powerUsage": {
+        "value": 150,
+        "unit": "MA"
+      },
+      "activeHeatGeneration": {
+        "value": 2000,
+        "unit": "MW"
+      },
+      "miningTier": {
+        "value": 3,
+        "unit": ""
+      },
+      "miningPower": {
+        "value": 15,
+        "unit": "MJ"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Laser"
+    ]
+  },
+  {
+    "key": "mining-laser__cooling-laser",
+    "itemName": "Cooling Laser",
+    "category": "Mining Laser",
+    "stats": {
+      "systemRequirements": {
+        "value": 500,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      },
+      "powerUsage": {
+        "value": 100,
+        "unit": "MA"
+      },
+      "activeHeatGeneration": {
+        "value": -2500,
+        "unit": "MW"
+      },
+      "miningTier": {
+        "value": 2,
+        "unit": ""
+      },
+      "miningPower": {
+        "value": 20,
+        "unit": "MJ"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Laser"
+    ]
+  },
+  {
+    "key": "mining-laser__hi-pi-laser",
+    "itemName": "Hi-Pi Laser",
+    "category": "Mining Laser",
+    "stats": {
+      "systemRequirements": {
+        "value": 400,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      },
+      "powerUsage": {
+        "value": 300,
+        "unit": "MA"
+      },
+      "activeHeatGeneration": {
+        "value": 3000,
+        "unit": "MW"
+      },
+      "miningTier": {
+        "value": 3,
+        "unit": ""
+      },
+      "miningPower": {
+        "value": 40,
+        "unit": "MJ"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Laser"
+    ]
+  },
+  {
+    "key": "mining-laser__overclocked-hi-pi-laser",
+    "itemName": "Overclocked Hi-Pi Laser",
+    "category": "Mining Laser",
+    "stats": {
+      "systemRequirements": {
+        "value": 800,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 4,
+        "unit": ""
+      },
+      "durability": {
+        "value": 2000,
+        "unit": ""
+      },
+      "powerUsage": {
+        "value": 500,
+        "unit": "MA"
+      },
+      "activeHeatGeneration": {
+        "value": 7500,
+        "unit": "MW"
+      },
+      "miningTier": {
+        "value": 4,
+        "unit": ""
+      },
+      "miningPower": {
+        "value": 40,
+        "unit": "MJ"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Laser"
+    ]
+  },
+  {
+    "key": "mining-laser__giant-laser",
+    "itemName": "Giant Laser",
+    "category": "Mining Laser",
+    "stats": {
+      "systemRequirements": {
+        "value": 3500,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 3,
+        "unit": ""
+      },
+      "powerUsage": {
+        "value": 2700,
+        "unit": "MA"
+      },
+      "activeHeatGeneration": {
+        "value": 27000,
+        "unit": "MW"
+      },
+      "miningTier": {
+        "value": 4,
+        "unit": ""
+      },
+      "miningPower": {
+        "value": 150,
+        "unit": "MJ"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Laser"
+    ]
+  },
+  {
+    "key": "mining-laser__overclocked-giant-laser",
+    "itemName": "Overclocked Giant Laser",
+    "category": "Mining Laser",
+    "stats": {
+      "systemRequirements": {
+        "value": 7000,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 5,
+        "unit": ""
+      },
+      "durability": {
+        "value": 4000,
+        "unit": ""
+      },
+      "powerUsage": {
+        "value": 4500,
+        "unit": "MA"
+      },
+      "activeHeatGeneration": {
+        "value": 90000,
+        "unit": "MW"
+      },
+      "miningTier": {
+        "value": 5,
+        "unit": ""
+      },
+      "miningPower": {
+        "value": 150,
+        "unit": "MJ"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Laser"
+    ]
   }
 ]

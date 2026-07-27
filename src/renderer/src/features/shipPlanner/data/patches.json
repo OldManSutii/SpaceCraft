@@ -545,6 +545,162 @@
     ]
   },
   {
+    "key": "laser__laser-patch-mining-tier-i",
+    "itemName": "Laser Patch: Mining Tier I",
+    "family": "Laser",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "miningTier",
+        "value": 1,
+        "percent": false
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-mining-tier-ii",
+    "itemName": "Laser Patch: Mining Tier II",
+    "family": "Laser",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": "miningTier",
+        "value": 2,
+        "percent": false
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-last-yield-i",
+    "itemName": "Laser Patch: Last Yield I",
+    "family": "Laser",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": null,
+        "value": 1,
+        "percent": false
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-mining-power-i",
+    "itemName": "Laser Patch: Mining Power I",
+    "family": "Laser",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "miningPower",
+        "value": 20,
+        "percent": true
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-mining-power-ii",
+    "itemName": "Laser Patch: Mining Power II",
+    "family": "Laser",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": "miningPower",
+        "value": 40,
+        "percent": true
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-mining-power-iii",
+    "itemName": "Laser Patch: Mining Power III",
+    "family": "Laser",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": "miningPower",
+        "value": 80,
+        "percent": true
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-increased-output-i",
+    "itemName": "Laser Patch: Increased Output I",
+    "family": "Laser",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": null,
+        "value": 25,
+        "percent": false
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-increased-output-ii",
+    "itemName": "Laser Patch: Increased Output II",
+    "family": "Laser",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": null,
+        "value": 50,
+        "percent": false
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-increased-output-iii",
+    "itemName": "Laser Patch: Increased Output III",
+    "family": "Laser",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": null,
+        "value": 100,
+        "percent": false
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-rare-find-i",
+    "itemName": "Laser Patch: Rare Find I",
+    "family": "Laser",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": null,
+        "value": 1.5,
+        "percent": false
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-rare-find-ii",
+    "itemName": "Laser Patch: Rare Find II",
+    "family": "Laser",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": null,
+        "value": 3,
+        "percent": false
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-rare-find-iii",
+    "itemName": "Laser Patch: Rare Find III",
+    "family": "Laser",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": null,
+        "value": 6,
+        "percent": false
+      }
+    ]
+  },
+  {
     "key": "generator__generator-patch-power-i",
     "itemName": "Generator Patch: Power I",
     "family": "Generator",

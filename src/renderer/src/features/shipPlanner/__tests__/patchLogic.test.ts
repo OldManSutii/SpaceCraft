@@ -46,4 +46,18 @@ describe('compatiblePatchesForKey', () => {
     const patches = compatiblePatchesForKey('power-generator__isotopic-generator').filter((p) => p.family === 'Generator')
     expect(patches.map((p) => p.tier)).toEqual([...patches.map((p) => p.tier)].sort((a, b) => a - b))
   })
+
+  it('includes the Laser family for a real Mining Laser', () => {
+    const patches = compatiblePatchesForKey('mining-laser__simple-mining-laser')
+    expect(patches.some((p) => p.family === 'Laser')).toBe(true)
+  })
+
+  it('is empty for a Mining Laser with no PatchSlots at all (Crude Mining Laser)', () => {
+    expect(compatiblePatchesForKey('mining-laser__crude-mining-laser')).toEqual([])
+  })
+
+  it('includes PowerEfficiency for a dual-mode Missile Launcher, gated on the powerUsage stat carried in its modes rather than its top-level stats', () => {
+    const patches = compatiblePatchesForKey('weapon__8-tube-missile-launcher')
+    expect(patches.some((p) => p.family === 'PowerEfficiency')).toBe(true)
+  })
 })

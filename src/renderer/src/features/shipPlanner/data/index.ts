@@ -29,9 +29,10 @@ export const SHIP_PARTS_BY_KEY: Record<string, ShipPartDef> = Object.fromEntries
 export const SHIP_PART_CATEGORIES: string[] = Array.from(new Set(SHIP_PARTS.map((p) => p.category)))
 
 // Patch items attachable to equipped modules with PatchSlots — see PatchDef's
-// doc comment and docs/V2-ROADMAP.md for scope/provenance (a 12-patch
-// Mining/Laser family is deliberately excluded: no Mining Tool part category
-// is modeled in this planner at all yet).
+// doc comment and docs/V2-ROADMAP.md for scope/provenance. All 62 real Patch
+// items are covered, across 10 families including "Laser" (the Mining Tier/
+// Power/Last Yield/Increased Output/Rare Find family, gated on the Mining
+// Laser category's miningTier/miningPower stats).
 export const PATCHES = patchesJson as PatchDef[]
 
 export const PATCHES_BY_KEY: Record<string, PatchDef> = Object.fromEntries(PATCHES.map((p) => [p.key, p]))
