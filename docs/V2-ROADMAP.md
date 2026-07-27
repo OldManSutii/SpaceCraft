@@ -967,6 +967,52 @@ CSP, identical to Base Planner's already-shipped export.)
 
 ---
 
+## Post-v2.0 refinements #8: Maneuverability display was missing a ×100 conversion
+
+Resolves the mismatch flagged in refinements #6/#7: a real build showed
+`0.33` in the planner vs. `32.8` in-game. The user correctly suspected this
+was "purely a display issue" rather than a wrong calculation, and provided
+the real CDB export (`data.cdb.json`, from their Google Drive) to check.
+
+- **The formula's constants were exactly right — confirmed directly against
+  the real game files, not just the external reference tool.** The `constant`
+  sheet's `ShipManeuvrabilityScale: 280` and `ShipManeuvrabilityWeightPower:
+  1.5` are byte-for-byte the same numbers already in `shipFormulas.ts`'s
+  `maneuverability()`. So the underlying physics formula was never wrong.
+- **The actual bug: the "golden" 25.04 this formula was tested against was
+  never checked against a real screenshot** — re-reading refinements #1's own
+  verification note, it says the two golden test builds came from "the
+  external reference tool," not the game itself. That's a materially weaker
+  claim than "matches in-game exactly," which is how it got summarized in
+  refinements #6. The user's real, in-game-read value from this round —
+  `32.8` for a build whose raw inputs (`steeringStrength` 184, `weight`
+  2908.8) computed to `0.3284` unscaled — is the first *actual* in-game
+  confirmation this stat has had, and `0.3284 × 100 = 32.84` matches it
+  almost exactly.
+- `maneuverability()` now multiplies by 100 directly in the formula (same
+  convention `integrityPercent()` already uses — bake the percent-style
+  scale into the formula layer, not the UI), with a doc comment recording
+  this provenance so a future contributor doesn't "fix" it back. No display
+  code changed — `ShipTotalsPanel.tsx`'s `t.maneuverability.toFixed(2)` was
+  already correct, it was just being handed an unscaled number.
+- Not done here: wiring up the confirmed `ShipStat_WarnManeuvrability: 0.6`
+  threshold into a warning color (matching `isIntegrityWarning`'s pattern).
+  It wasn't part of what was asked, but it's now clearly actionable — compare
+  against the *scaled* value (60), not the raw ratio — left as a note in
+  `shipFormulas.ts` for whenever it's wanted.
+
+**Verified**: `npm run typecheck` and `npm run test` pass (246/246, up from
+245 — the two existing golden-build assertions (`shipFormulas.test.ts`,
+`shipLogic.test.ts`) updated from `25.04` to `2504.4` (×100 of the
+unchanged raw formula), plus a new test asserting the real player-reported
+build (`steeringStrength` 184, `weight` 2908.8 → `32.84`) directly. Live-verified
+under `xvfb-run` + a fresh-profile Playwright Electron driver: imported the
+user's real exported build file via the new Ship Planner import feature and
+confirmed the rendered Maneuverability stat reads `32.84`, matching their
+in-game `32.8` reading.
+
+---
+
 ## Task Breakdown & Sequencing
 
 Two decisions confirmed since the initial roadmap, both affecting task order:

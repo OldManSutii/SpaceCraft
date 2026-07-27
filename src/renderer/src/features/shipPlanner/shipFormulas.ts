@@ -38,11 +38,12 @@ const C = {
   // refinements" for how each is applied. `minIntegrity` is a confirmed hard floor
   // (`ShipStatMinIntegrity`); `warnSystemSupport`/`warnIntegrity` are confirmed
   // early-warning ratios (`ShipStat_WarnSystemSupport`/`ShipStat_WarnIntegrity`) — a
-  // third, `ShipStat_WarnManeuvrability: 0.6`, exists in the same sheet but isn't
-  // applied here: maneuverability is an unbounded raw number in this planner's own
-  // formula (see maneuverability() below), not a 0-1 ratio, and no consuming formula
-  // for that constant was recoverable from the data alone — applying 0.6 to it
-  // directly would be a guess, not a verified fact, so it's deliberately left uncolored.
+  // third, `ShipStat_WarnManeuvrability: 0.6`, exists in the same sheet. Still not
+  // applied here (no consuming formula for it was recoverable from the data alone,
+  // same caveat as before), but see `maneuverability()` below for the ×100 display
+  // scale confirmed since it was written — if this is ever wired up, compare against
+  // the *scaled* value (60, i.e. `0.6 * 100`), matching `isIntegrityWarning`'s own
+  // convention of comparing against `warnIntegrity * 100`, not the raw ratio.
   //
   // System Support has no confirmed hard-block threshold: the game's own ship-editor
   // validation text catalog (CDB `skill` sheet, id `StationEditShip`) splits every
@@ -117,9 +118,23 @@ export function maxBoostSpeed(baseMaxSpeed: number, attenuatedBoostThrustTotal: 
   return baseMaxSpeed + C.defaultSpaceBoostSpeed * Math.pow(j, C.spaceBoostSpeedPower)
 }
 
+/**
+ * `maneuverabilityScale`/`maneuverabilityWeightPower` are exact matches for
+ * the game's own `ShipManeuvrabilityScale`/`ShipManeuvrabilityWeightPower`
+ * constants (confirmed directly against a real `data.cdb.json` export, not
+ * just the external reference tool this file's other formulas were
+ * originally sourced from) — the underlying physics formula was never wrong.
+ * The ×100 here was: the golden regression build below (steeringStrengthSum
+ * 8, weight 20) was only ever cross-checked against that external tool's own
+ * output, never a real in-game screenshot, so its un-scaled 25.04 went
+ * unquestioned. A real player-reported build (steeringStrengthSum 184,
+ * weight 2908.8) showed 32.8 in the actual game UI, while this formula
+ * without the ×100 computed 0.3284 -- a genuine display-percentage
+ * conversion this planner was missing, not a wrong constant.
+ */
 export function maneuverability(steeringStrengthSum: number, shipWeight: number): number {
   if (shipWeight <= 0) return 0
-  return (C.maneuverabilityScale * steeringStrengthSum) / Math.pow(shipWeight, C.maneuverabilityWeightPower)
+  return (100 * C.maneuverabilityScale * steeringStrengthSum) / Math.pow(shipWeight, C.maneuverabilityWeightPower)
 }
 
 export function isUnderpowered(shipWeight: number, engineForce: number): boolean {

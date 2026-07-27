@@ -147,7 +147,7 @@ describe('computeShipTotals', () => {
     expect(totals.shipPoints).toBe(45)
     expect(totals.maxSpeed).toBeCloseTo(7.18, 1)
     expect(totals.maxBoostSpeed).toBeCloseTo(32.18, 1)
-    expect(totals.maneuverability).toBeCloseTo(25.04, 1)
+    expect(totals.maneuverability).toBeCloseTo(2504.4, 1) // ×100 display scale, see shipFormulas.ts's maneuverability()
     expect(totals.isUnderpowered).toBe(false)
   })
 

@@ -66,12 +66,25 @@ describe('Golden build 2: Steel 4x3x1 + "Cart Pusher" Thruster + Fusion Generato
     expect(maxBoostSpeed(speed, boostThrust, weight)).toBeCloseTo(32.18, 1)
   })
 
-  it('Maneuverability = 25.04', () => {
-    expect(maneuverability(8, weight)).toBeCloseTo(25.04, 1)
+  it('Maneuverability = 2504.40 (×100 display scale, see maneuverability()\'s doc comment)', () => {
+    expect(maneuverability(8, weight)).toBeCloseTo(2504.4, 1)
   })
 
   it('is not underpowered (Engine Force 300 >= Ship Weight 20)', () => {
     expect(isUnderpowered(weight, 300)).toBe(false)
+  })
+})
+
+describe('Maneuverability ×100 display scale: confirmed against a real in-game reading', () => {
+  it('matches a real player-reported build (steeringStrength 184, weight 2908.8) showing 32.8 in-game', () => {
+    // Unlike golden build 2 above (only ever cross-checked against the external
+    // reference tool's own output, not a real screenshot), this data point comes
+    // directly from a player reading the actual in-game Maneuverability stat --
+    // see docs/V2-ROADMAP.md's refinements entry for full provenance. Confirmed
+    // the underlying formula/constants are untouched (exact match against a real
+    // data.cdb.json export's ShipManeuvrabilityScale/ShipManeuvrabilityWeightPower)
+    // -- only the missing ×100 display conversion was the actual bug.
+    expect(maneuverability(184, 2908.8)).toBeCloseTo(32.84, 1)
   })
 })
 
