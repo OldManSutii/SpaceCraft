@@ -7,7 +7,6 @@ import RawMaterialsLegend from '../features/craftingCalculator/components/RawMat
 import PlanSummaryPanel from '../features/craftingCalculator/components/PlanSummaryPanel'
 import PlanSelectorBar from '../features/craftingCalculator/components/PlanSelectorBar'
 import HideUnownedToggle from '../components/HideUnownedToggle'
-import BlueprintManager from '../components/BlueprintManager'
 import { syncMachineCountsFromActiveBases } from '../store/machineSync'
 import { alertDialog } from '../lib/nativeDialogs'
 import '../features/craftingCalculator/craftingCalculator.css'
@@ -28,7 +27,6 @@ export default function CraftingCalculatorView(): React.JSX.Element {
 
   const [searchQuery, setSearchQuery] = useState('')
   const [revealedCards, setRevealedCards] = useState<Set<string>>(new Set())
-  const [blueprintManagerOpen, setBlueprintManagerOpen] = useState(false)
 
   useEffect(() => {
     if (!pendingHandoff || !hydrated) return
@@ -140,16 +138,12 @@ export default function CraftingCalculatorView(): React.JSX.Element {
 
       <div className="blueprint-toolbar-row">
         <HideUnownedToggle />
-        <button type="button" className="btn" onClick={() => setBlueprintManagerOpen(true)}>
-          Manage Blueprints
-        </button>
       </div>
 
       <TierGrid searchQuery={searchQuery} revealedCards={revealedCards} onCollapse={handleCollapse} onJump={handleJump} />
 
       <CraftedLegend revealedCards={revealedCards} onToggle={(name) => (revealedCards.has(name) ? handleCollapse(name) : handleJump(name))} />
       <RawMaterialsLegend />
-      {blueprintManagerOpen && <BlueprintManager onClose={() => setBlueprintManagerOpen(false)} />}
     </div>
   )
 }

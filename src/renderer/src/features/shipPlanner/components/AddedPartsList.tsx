@@ -235,21 +235,27 @@ export default function AddedPartsList({ parts }: { parts: ShipParts }): React.J
             </span>
             <span className="plan-cell active">
               {activeCapable && (
-                <label className="toggle-label" title="Still counts toward System Support and every other 'just installed' stat, but its power draw and bonuses only apply while active.">
-                  <input
-                    type="checkbox"
-                    checked={activeOverrides[key] ?? true}
-                    onChange={(e) => setPartActive(key, e.target.checked)}
-                  />
-                  <span>Active</span>
-                </label>
+                <button
+                  type="button"
+                  className={`toggle-btn${(activeOverrides[key] ?? true) ? ' active' : ''}`}
+                  aria-pressed={activeOverrides[key] ?? true}
+                  title="Still counts toward System Support and every other 'just installed' stat, but its power draw and bonuses only apply while active."
+                  onClick={() => setPartActive(key, !(activeOverrides[key] ?? true))}
+                >
+                  Active
+                </button>
               )}
             </span>
             <span className="plan-cell lock">
-              <label className="toggle-label" title="Locked parts keep their exact quantity when running Auto-Fill (Goal Planner) -- everything else is free for it to add, remove, or adjust.">
-                <input type="checkbox" checked={lockedParts[key] ?? false} onChange={(e) => setPartLocked(key, e.target.checked)} />
-                <span>Lock</span>
-              </label>
+              <button
+                type="button"
+                className={`toggle-btn${lockedParts[key] ? ' active' : ''}`}
+                aria-pressed={!!lockedParts[key]}
+                title="Locked parts keep their exact quantity when running Auto-Fill (Goal Planner) -- everything else is free for it to add, remove, or adjust."
+                onClick={() => setPartLocked(key, !lockedParts[key])}
+              >
+                Lock
+              </button>
             </span>
             <span className="plan-cell patches">
               {patchable && (

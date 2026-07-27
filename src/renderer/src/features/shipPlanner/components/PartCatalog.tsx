@@ -3,6 +3,7 @@ import { HULL_FRAMES, SHIP_PARTS } from '../data'
 import { useShipPlannerStore } from '../store'
 import { itemExists } from '../../../data/itemInfo'
 import { useSettingsStore } from '../../../store/settings'
+import { useBlueprintOwnershipStore, isItemOwned } from '../../craftingCalculator/blueprintStore'
 import { statLabel } from '../statLabels'
 import type { HullFrameDef, ShipPartDef, StatValue } from '../types'
 
@@ -16,22 +17,26 @@ export default function PartCatalog(): React.JSX.Element {
   const activeBuild = useShipPlannerStore((s) => s.activeBuild())
   const setPartQty = useShipPlannerStore((s) => s.setPartQty)
   const showUnobtainable = useSettingsStore((s) => s.showUnobtainable)
+  // Re-read on every ownership change (Blueprint Manager, now reachable from any
+  // tool via the app's top bar) -- isItemOwned() itself reads the store's current
+  // state directly, so this is only here to make the memos below re-run then.
+  const ownedRecipeKeys = useBlueprintOwnershipStore((s) => s.ownedRecipeKeys)
 
   const hullGroups = useMemo(() => {
     const groups: Record<string, HullFrameDef[]> = {}
-    HULL_FRAMES.filter((f) => (!f.hidden || showUnobtainable) && itemExists(f.itemName)).forEach((f) => {
+    HULL_FRAMES.filter((f) => (!f.hidden || showUnobtainable) && itemExists(f.itemName) && isItemOwned(f.itemName)).forEach((f) => {
       ;(groups[f.material] = groups[f.material] || []).push(f)
     })
     return groups
-  }, [showUnobtainable])
+  }, [showUnobtainable, ownedRecipeKeys])
 
   const partGroups = useMemo(() => {
     const groups: Record<string, ShipPartDef[]> = {}
-    SHIP_PARTS.filter((p) => (!p.hidden || showUnobtainable) && itemExists(p.itemName)).forEach((p) => {
+    SHIP_PARTS.filter((p) => (!p.hidden || showUnobtainable) && itemExists(p.itemName) && isItemOwned(p.itemName)).forEach((p) => {
       ;(groups[p.category] = groups[p.category] || []).push(p)
     })
     return groups
-  }, [showUnobtainable])
+  }, [showUnobtainable, ownedRecipeKeys])
 
   function qtyInput(key: string, itemName: string): React.JSX.Element {
     return (

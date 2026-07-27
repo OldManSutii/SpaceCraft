@@ -1467,6 +1467,92 @@ via the Import button, ran Auto-Fill with their exact goal/constraint, and
 read the real post-Apply stats directly off the built app — 77.4% System
 Efficiency, 65.15 Boost Speed, zero validity issues.
 
+## Post-v2.0 refinements #17: Lock export bug, toggle restyle, Blueprint Manager relocated, ownership-filtered catalog, ratio constraints
+
+Five follow-up items from using #16's Auto-Fill work for real.
+
+- **Bug: `lockedParts` never made it into an exported build.** The user
+  confirmed a build with locked parts came back unlocked after export then
+  re-import. `store.ts`'s import side already handled `lockedParts`
+  correctly (added alongside the lock feature itself) — only
+  `BuildSelectorBar.tsx`'s `handleExport()` was missing it from the
+  exported JSON, a one-sided omission. Fixed; confirmed against the real
+  app by exporting a build with a locked part and reading the exported
+  JSON directly.
+- **Lock/Active buttons restyled.** Were checkbox + text label; now
+  text-only buttons matching Base Planner's "Active base" toggle (task #56)
+  exactly — teal border/text when on, amber on hover otherwise. Factored
+  the shared recipe (already duplicated once, between `.layout-active-toggle`
+  and `.hide-unowned-toggle`) into one canonical global `.toggle-btn` class
+  in `theme.css` rather than adding a third copy.
+- **Blueprint Manager moved to the app's top bar.** It already operates on
+  the single, app-wide recipe/ownership store — no reason it lived inside
+  Crafting Calculator specifically once Ship Planner also reads from it.
+  Moved the open button + modal state from `CraftingCalculatorView.tsx` to
+  `App.tsx`, next to Overlay/Settings, reusing the same `.app-tabbar-labeled-btn`
+  class the Overlay button already established for "cog height, but with a
+  text label" (renamed from `.app-tabbar-overlay-btn`, now used by both).
+- **Ship Planner's part catalog now hides parts with a deselected
+  blueprint**, not just game-wide-unobtainable ones — a deliberate
+  departure from Crafting Calculator/Base Planner's "flag, don't gate"
+  convention, at the user's explicit request specifically for Ship
+  Planner: a part you haven't personally unlocked can't really go in a
+  real build. `PartCatalog.tsx` now also filters on `isItemOwned()`,
+  reactive to the same ownership store as Auto-Fill's own filter.
+- **New ratio constraints for Auto-Fill**: "Power Production >= 80% of
+  (Engine + Boost Usage)" and "Heat Dissipation >= 80% of Heat Generation,"
+  generalized as a `RatioConstraint` (sum of stats over sum of other stats,
+  as a percentage) rather than two hardcoded named stats, so either side
+  can combine whichever usage/generation categories the user actually
+  cares about — a denominator of exactly "Engine + Boost combined" isn't
+  expressible as a single existing stat otherwise. `AutoFillModal.tsx` gets
+  a new "Ratio Constraints" section with two one-click presets (matching
+  the two examples given) plus a "+ Custom ratio" option, each row backed
+  by multi-select stat pickers on both sides. Added the previously-missing
+  granular power/heat stats (`powerUsageEngines`, `powerUsageBoost`,
+  `heatGeneration`, `heatDissipation`, etc.) to `shipGoalStats.ts` so
+  they're actually selectable — they existed on `ShipTotals` already but
+  hadn't been exposed to the goal picker. A ratio constraint whose
+  denominator sums to ~0 (nothing of that type placed at all) is treated
+  as trivially satisfied, not a divide-by-zero error.
+  - **Investigated but not implemented: environment/temperature heat
+    modifiers.** The user asked whether the CDB models heat generation
+    differently across planet temperature classes (Normal/Hot/Very Hot).
+    It does, and it's a real, fairly involved thermal mechanic — planets
+    have named temperature bands (`PlanetTemperate` -10..10°C, `PlanetHot1`
+    "Hot" 30..40°C, `PlanetHot2` "Very Hot" 55..75°C, `PlanetHot3`
+    "Inferno" 105..130°C, plus three cold tiers down to -130°C), and the
+    CDB's own attribute docs describe `HeatGeneration`/`HeatDissipation`
+    modules as *conditionally* auto-activating ("only if temperature >
+    base temperature" / "< base temperature") rather than being constant
+    draws — plus a `HeatInterfaceShip` heat-transfer-rate mechanic and a
+    dozen-plus related constants (`OverheatTemperature`, `ColdTemperature`,
+    `CriticalHeatTemperature`, etc.). This is a genuine equilibrium
+    simulation (ship temperature settles wherever generation/dissipation
+    balances against environment-driven heat transfer), not a simple
+    multiplier this planner could bolt on as one more constraint field —
+    and this planner has no "which planet am I near" concept anywhere
+    today to hang it off of. Flagged back to the user rather than guessing
+    at a simplified approximation.
+
+**Verified**: `npm run typecheck` and `npm run test` pass (298/298, up
+from 295 — 3 new `shipOptimizer.test.ts` cases: a ratio constraint forcing
+Power Production to keep pace with Engine+Boost usage while maximizing
+Thrust, a ratio constraint forcing Heat Dissipation to keep pace with a
+fixed, locked Heat Generation source, and a zero-denominator ratio
+constraint counting as trivially satisfied). Live-verified under
+`xvfb-run` + fresh-profile Playwright Electron drivers: confirmed the
+Blueprints button sits in the top bar at the same 32px height as Overlay
+and the old Crafting Calculator button is gone; deselected Fusion
+Generator's blueprint via the relocated Blueprint Manager and confirmed it
+disappeared from Ship Planner's Power Generator catalog; confirmed the
+Lock button renders as `toggle-btn` and gains the `active` class when
+toggled on; exported a build with a locked part and read the exported
+JSON directly, confirming `lockedParts` is now present; added both ratio
+constraint presets in the real Auto-Fill modal, confirmed their
+numerator/denominator selections match the intended stats, and ran a
+search that satisfied both.
+
 ---
 
 ## Task Breakdown & Sequencing

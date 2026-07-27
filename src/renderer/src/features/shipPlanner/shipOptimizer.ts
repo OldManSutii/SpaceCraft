@@ -54,10 +54,29 @@ export interface GoalConstraint {
   value: number
 }
 
+/**
+ * A constraint on a ratio of two sums of stats, e.g. "Power Production >=
+ * 80% of (Engine Usage + Boost Usage)" — `numeratorKeys: ['powerGenerationTotal']`,
+ * `denominatorKeys: ['raw.powerConsumption', 'raw.boostPowerConsumption']`,
+ * `op: '>='`, `percentValue: 80`. Either side can list more than one stat
+ * (all summed) so a denominator like "Engine + Boost usage combined" is
+ * expressible without a dedicated named stat for every possible
+ * combination. If the denominator sums to ~0 (e.g. no Engines placed at
+ * all), the ratio is undefined and this constraint is treated as trivially
+ * satisfied — there's nothing to be a percentage *of*.
+ */
+export interface RatioConstraint {
+  numeratorKeys: string[]
+  denominatorKeys: string[]
+  op: '>=' | '<='
+  percentValue: number
+}
+
 export interface AutoFillGoal {
   objectiveKey: string
   direction: 'maximize' | 'minimize'
   constraints: GoalConstraint[]
+  ratioConstraints?: RatioConstraint[]
 }
 
 export interface AutoFillResult {
@@ -142,12 +161,25 @@ interface EvalResult {
   satisfied: boolean
 }
 
+/** Sums a list of stat keys, reading each through `reader` (either the search-proxy or the real, displayed reader — see evaluate()). */
+function sumStats(totals: ShipTotals, keys: string[], reader: (t: ShipTotals, key: string) => number): number {
+  return keys.reduce((sum, key) => sum + reader(totals, key), 0)
+}
+
+/** A ratio constraint's percent value (numerator/denominator * 100), or null if the denominator is ~0 (nothing to be a percentage of — see RatioConstraint's own doc comment). */
+function ratioPercent(totals: ShipTotals, c: RatioConstraint, reader: (t: ShipTotals, key: string) => number): number | null {
+  const denominator = sumStats(totals, c.denominatorKeys, reader)
+  if (Math.abs(denominator) <= 1e-9) return null
+  return (sumStats(totals, c.numeratorKeys, reader) / denominator) * 100
+}
+
 function evaluate(
   parts: ShipParts,
   patches: Record<string, PatchAllocation[]>,
   modeOverrides: Record<string, string>,
   activeOverrides: Record<string, boolean>,
-  constraints: GoalConstraint[]
+  constraints: GoalConstraint[],
+  ratioConstraints: RatioConstraint[]
 ): EvalResult {
   const totals = computeShipTotals(parts, patches, modeOverrides, activeOverrides)
   // Gap uses the search-proxy reading (unclamped for a saturating stat like System
@@ -164,6 +196,16 @@ function evaluate(
     constraintGap += gap / Math.max(Math.abs(c.value), 1)
     const realValue = getGoalStatValue(totals, c.statKey)
     const met = c.op === '>=' ? realValue >= c.value : realValue <= c.value
+    if (!met) allTrulySatisfied = false
+  }
+  for (const c of ratioConstraints) {
+    const proxyRatio = ratioPercent(totals, c, getGoalStatSearchValue)
+    if (proxyRatio !== null) {
+      const gap = c.op === '>=' ? Math.max(0, c.percentValue - proxyRatio) : Math.max(0, proxyRatio - c.percentValue)
+      constraintGap += gap / Math.max(Math.abs(c.percentValue), 1)
+    }
+    const realRatio = ratioPercent(totals, c, getGoalStatValue)
+    const met = realRatio === null || (c.op === '>=' ? realRatio >= c.percentValue : realRatio <= c.percentValue)
     if (!met) allTrulySatisfied = false
   }
   const hardIssueCount = totals.validityIssues.length
@@ -186,12 +228,13 @@ function bestMove(
   modeOverrides: Record<string, string>,
   activeOverrides: Record<string, boolean>,
   constraints: GoalConstraint[],
+  ratioConstraints: RatioConstraint[],
   score: (ev: EvalResult) => number
 ): Move | null {
   let best: Move | null = null
   let bestScore = EPSILON
   for (const candidateParts of candidateMoves(baseParts, candidates, bySlot)) {
-    const evalResult = evaluate(candidateParts, patches, modeOverrides, activeOverrides, constraints)
+    const evalResult = evaluate(candidateParts, patches, modeOverrides, activeOverrides, constraints, ratioConstraints)
     const s = score(evalResult)
     if (s > bestScore) {
       bestScore = s
@@ -213,13 +256,14 @@ export function runAutoFill(
   const activeOverrides = build.activeOverrides ?? {}
   const candidates = buildCandidatePool(ownedRecipesOnly).filter((c) => !lockedParts[c.key])
   const bySlot = groupBySlot(candidates)
+  const ratioConstraints = goal.ratioConstraints ?? []
   const objectiveSign = goal.direction === 'maximize' ? 1 : -1
   const objectiveValue = (ev: EvalResult): number => getGoalStatSearchValue(ev.totals, goal.objectiveKey)
   const sweep = (baseParts: ShipParts, score: (ev: EvalResult) => number): Move | null =>
-    bestMove(baseParts, candidates, bySlot, patches, modeOverrides, activeOverrides, goal.constraints, score)
+    bestMove(baseParts, candidates, bySlot, patches, modeOverrides, activeOverrides, goal.constraints, ratioConstraints, score)
 
   let current: ShipParts = { ...build.parts }
-  let currentEval = evaluate(current, patches, modeOverrides, activeOverrides, goal.constraints)
+  let currentEval = evaluate(current, patches, modeOverrides, activeOverrides, goal.constraints, ratioConstraints)
   let iterations = 0
 
   for (; iterations < maxIterations; iterations++) {

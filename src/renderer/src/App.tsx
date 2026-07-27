@@ -6,6 +6,7 @@ import CorpRequestsView from './views/CorpRequestsView'
 import ShipPlannerView from './views/ShipPlannerView'
 import DialogHost from './components/DialogHost'
 import SettingsDialog from './components/SettingsDialog'
+import BlueprintManager from './components/BlueprintManager'
 import './App.css'
 
 const TABS: { id: TabId; label: string }[] = [
@@ -19,6 +20,7 @@ export default function App(): React.JSX.Element {
   const activeTab = useAppShell((s) => s.activeTab)
   const setActiveTab = useAppShell((s) => s.setActiveTab)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [blueprintManagerOpen, setBlueprintManagerOpen] = useState(false)
   const [overlayVisible, setOverlayVisibleState] = useState(false)
 
   useEffect(() => {
@@ -50,12 +52,21 @@ export default function App(): React.JSX.Element {
         <div className="app-tabbar-icon-group">
           <button
             type="button"
-            className={`app-tabbar-settings-btn app-tabbar-overlay-btn${overlayVisible ? ' app-tabbar-settings-btn--active' : ''}`}
+            className={`app-tabbar-settings-btn app-tabbar-labeled-btn${overlayVisible ? ' app-tabbar-settings-btn--active' : ''}`}
             title={overlayVisible ? 'Hide overlay' : 'Show overlay'}
             aria-label="Toggle overlay"
             onClick={() => void toggleOverlay()}
           >
             <span aria-hidden="true">▢</span> Overlay
+          </button>
+          <button
+            type="button"
+            className="app-tabbar-settings-btn app-tabbar-labeled-btn"
+            title="Manage which recipes/blueprints you actually own in-game"
+            aria-label="Manage blueprints"
+            onClick={() => setBlueprintManagerOpen(true)}
+          >
+            <span aria-hidden="true">📘</span> Blueprints
           </button>
           <button
             type="button"
@@ -85,6 +96,7 @@ export default function App(): React.JSX.Element {
       </main>
       <DialogHost />
       {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
+      {blueprintManagerOpen && <BlueprintManager onClose={() => setBlueprintManagerOpen(false)} />}
     </div>
   )
 }

@@ -1,8 +1,21 @@
 import { useMemo, useState } from 'react'
 import { useShipPlannerStore } from '../store'
-import { runAutoFill, type AutoFillGoal, type AutoFillResult, type GoalConstraint } from '../shipOptimizer'
+import { runAutoFill, type AutoFillGoal, type AutoFillResult, type GoalConstraint, type RatioConstraint } from '../shipOptimizer'
 import { GOAL_STATS, goalStatLabel, getGoalStatValue } from '../shipGoalStats'
 import { displayNameFor } from './AddedPartsList'
+
+const POWER_RATIO_PRESET: RatioConstraint = {
+  numeratorKeys: ['powerGenerationTotal'],
+  denominatorKeys: ['powerUsageEngines', 'powerUsageBoost'],
+  op: '>=',
+  percentValue: 80
+}
+const HEAT_RATIO_PRESET: RatioConstraint = {
+  numeratorKeys: ['heatDissipation'],
+  denominatorKeys: ['heatGeneration'],
+  op: '>=',
+  percentValue: 80
+}
 
 /**
  * Goal-directed Auto-Fill: pick one stat to maximize/minimize plus any
@@ -23,11 +36,15 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
   const [objectiveKey, setObjectiveKey] = useState(GOAL_STATS[0].key)
   const [direction, setDirection] = useState<'maximize' | 'minimize'>('maximize')
   const [constraints, setConstraints] = useState<GoalConstraint[]>([])
+  const [ratioConstraints, setRatioConstraints] = useState<RatioConstraint[]>([])
   const [ownedRecipesOnly, setOwnedRecipesOnly] = useState(true)
   const [phase, setPhase] = useState<'form' | 'running' | 'preview'>('form')
   const [result, setResult] = useState<AutoFillResult | null>(null)
 
-  const goal: AutoFillGoal = useMemo(() => ({ objectiveKey, direction, constraints }), [objectiveKey, direction, constraints])
+  const goal: AutoFillGoal = useMemo(
+    () => ({ objectiveKey, direction, constraints, ratioConstraints }),
+    [objectiveKey, direction, constraints, ratioConstraints]
+  )
 
   function addConstraint(): void {
     setConstraints((prev) => [...prev, { statKey: GOAL_STATS[0].key, op: '>=', value: 0 }])
@@ -37,6 +54,19 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
   }
   function removeConstraint(index: number): void {
     setConstraints((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  function addRatioConstraint(preset: RatioConstraint): void {
+    setRatioConstraints((prev) => [...prev, preset])
+  }
+  function updateRatioConstraint(index: number, patch: Partial<RatioConstraint>): void {
+    setRatioConstraints((prev) => prev.map((c, i) => (i === index ? { ...c, ...patch } : c)))
+  }
+  function removeRatioConstraint(index: number): void {
+    setRatioConstraints((prev) => prev.filter((_, i) => i !== index))
+  }
+  function selectedOptions(e: React.ChangeEvent<HTMLSelectElement>): string[] {
+    return Array.from(e.target.selectedOptions).map((o) => o.value)
   }
 
   function run(): void {
@@ -134,6 +164,64 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
             ))}
             <button type="button" className="btn" onClick={addConstraint}>
               + Add constraint
+            </button>
+
+            <div className="plan-section-label">Ratio Constraints</div>
+            <div className="autofill-note">
+              A ratio compares a sum of stats against a sum of other stats, as a percentage — e.g. Power Production at least 80% of
+              (Engine + Boost Usage combined). Ctrl/Cmd-click to select more than one stat on either side.
+            </div>
+            {ratioConstraints.map((c, i) => (
+              <div className="autofill-ratio-row" key={i}>
+                <div className="autofill-ratio-side">
+                  <span className="autofill-ratio-side-label">Numerator</span>
+                  <select multiple value={c.numeratorKeys} onChange={(e) => updateRatioConstraint(i, { numeratorKeys: selectedOptions(e) })}>
+                    {GOAL_STATS.map((s) => (
+                      <option key={s.key} value={s.key}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="autofill-ratio-op">
+                  <select value={c.op} onChange={(e) => updateRatioConstraint(i, { op: e.target.value as '>=' | '<=' })}>
+                    <option value=">=">&ge;</option>
+                    <option value="<=">&le;</option>
+                  </select>
+                  <input
+                    type="number"
+                    value={c.percentValue}
+                    onChange={(e) => updateRatioConstraint(i, { percentValue: Number.isNaN(e.target.valueAsNumber) ? 0 : e.target.valueAsNumber })}
+                  />
+                  <span>%</span>
+                </div>
+                <div className="autofill-ratio-side">
+                  <span className="autofill-ratio-side-label">of (sum)</span>
+                  <select multiple value={c.denominatorKeys} onChange={(e) => updateRatioConstraint(i, { denominatorKeys: selectedOptions(e) })}>
+                    {GOAL_STATS.map((s) => (
+                      <option key={s.key} value={s.key}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button type="button" className="btn plan-remove-btn" onClick={() => removeRatioConstraint(i)}>
+                  Remove
+                </button>
+              </div>
+            ))}
+            <button type="button" className="btn" onClick={() => addRatioConstraint(POWER_RATIO_PRESET)}>
+              + Power Production vs Usage
+            </button>
+            <button type="button" className="btn" onClick={() => addRatioConstraint(HEAT_RATIO_PRESET)}>
+              + Heat Dissipation vs Generation
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => addRatioConstraint({ numeratorKeys: [GOAL_STATS[0].key], denominatorKeys: [GOAL_STATS[0].key], op: '>=', percentValue: 100 })}
+            >
+              + Custom ratio
             </button>
           </>
         )}

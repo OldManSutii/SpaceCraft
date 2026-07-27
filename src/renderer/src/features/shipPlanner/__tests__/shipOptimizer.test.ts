@@ -47,13 +47,35 @@ const SHIP_PARTS: ShipPartDef[] = [
     key: 'engine__weak',
     itemName: 'Weak Engine',
     category: 'Engine',
-    stats: { force: { value: 50, unit: 't' }, thrust: { value: 10, unit: 'np/s' }, systemRequirements: { value: 30, unit: 'SP' } }
+    stats: {
+      force: { value: 50, unit: 't' },
+      thrust: { value: 10, unit: 'np/s' },
+      systemRequirements: { value: 30, unit: 'SP' },
+      powerConsumption: { value: 5, unit: 'MA' }
+    }
   },
   {
     key: 'engine__strong',
     itemName: 'Strong Engine',
     category: 'Engine',
-    stats: { force: { value: 100, unit: 't' }, thrust: { value: 30, unit: 'np/s' }, systemRequirements: { value: 60, unit: 'SP' } }
+    stats: {
+      force: { value: 100, unit: 't' },
+      thrust: { value: 30, unit: 'np/s' },
+      systemRequirements: { value: 60, unit: 'SP' },
+      powerConsumption: { value: 15, unit: 'MA' }
+    }
+  },
+  {
+    key: 'heat-module__heater',
+    itemName: 'Heater Module',
+    category: 'Heat Module',
+    stats: { heatGeneration: { value: 20, unit: 'MW' }, systemRequirements: { value: 5, unit: 'SP' } }
+  },
+  {
+    key: 'heat-module__cooler',
+    itemName: 'Cooler Module',
+    category: 'Heat Module',
+    stats: { heatDissipation: { value: 10, unit: 'MW' }, systemRequirements: { value: 5, unit: 'SP' } }
   },
   {
     key: 'module__ballast',
@@ -213,6 +235,58 @@ describe('runAutoFill', () => {
     } finally {
       useBlueprintOwnershipStore.getState().setOwned(recipeKey('Basic Generator', 0), true)
     }
+  })
+
+  it('a ratio constraint keeps Power Production at least a set percentage of combined Engine+Boost Usage', () => {
+    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'battery__basic': 1 } }
+    const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
+    const result = runAutoFill(build, locked, {
+      objectiveKey: 'raw.thrust',
+      direction: 'maximize',
+      constraints: [],
+      ratioConstraints: [
+        { numeratorKeys: ['powerGenerationTotal'], denominatorKeys: ['powerUsageEngines', 'powerUsageBoost'], op: '>=', percentValue: 80 }
+      ]
+    })
+    expect(result.satisfied).toBe(true)
+    const usage = result.totals.powerUsageEngines + result.totals.powerUsageBoost
+    const production = result.totals.powerGenerationSolar + result.totals.powerGenerationGenerators
+    expect(usage).toBeGreaterThan(0) // objective actually pushed it to add engines
+    expect(production / usage).toBeGreaterThanOrEqual(0.8 - 1e-9)
+    expect(result.parts['generator__basic']).toBeGreaterThan(0)
+  })
+
+  it('a ratio constraint forces Heat Dissipation to keep pace with a fixed Heat Generation source', () => {
+    const build = {
+      parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'heat-module__heater': 5 }
+    }
+    const locked = { 'hull-a': true, 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true, 'heat-module__heater': true }
+    const result = runAutoFill(build, locked, {
+      objectiveKey: 'totalPieceCount',
+      direction: 'minimize',
+      constraints: [],
+      ratioConstraints: [{ numeratorKeys: ['heatDissipation'], denominatorKeys: ['heatGeneration'], op: '>=', percentValue: 80 }]
+    })
+    expect(result.satisfied).toBe(true)
+    expect(result.totals.heatGeneration).toBe(100) // 5 locked heaters * 20, unchanged
+    expect(result.totals.heatDissipation).toBeGreaterThanOrEqual(80 - 1e-9)
+    expect(result.parts['heat-module__cooler']).toBeGreaterThan(0)
+  })
+
+  it('treats a ratio constraint as trivially satisfied when its denominator is zero', () => {
+    const result = runAutoFill(
+      { parts: {} },
+      {},
+      {
+        objectiveKey: 'totalPieceCount',
+        direction: 'minimize',
+        constraints: [],
+        ratioConstraints: [{ numeratorKeys: ['heatDissipation'], denominatorKeys: ['heatGeneration'], op: '>=', percentValue: 80 }]
+      }
+    )
+    expect(result.satisfied).toBe(true)
+    expect(result.totals.heatGeneration).toBe(0)
+    expect(result.parts['heat-module__cooler'] ?? 0).toBe(0) // nothing to dissipate, so none added
   })
 
   it('reports hitting the iteration limit without satisfying an out-of-reach constraint', () => {
