@@ -132,8 +132,22 @@ function applyPatches(statsBag: Record<string, number>, patchKeys: string[]): vo
  * same part, and every other part contributing the same stat, are irrelevant
  * beyond "is there a higher one". A fifth flagged attribute, `ProjectileSpeed`
  * (`AggregateByPriority`, bit 11: "value comes only from Ammo first, then
- * Skill, then Tools (sum)"), is a materially different, category-priority
- * rule this planner doesn't model yet — left alone, tracked separately.
+ * Skill, then Tools (sum)"), is investigated and intentionally left as a
+ * plain sum: every `ProjectileSpeed` value in the CDB (Single/8-Tube Missile
+ * Launcher, Small Gun Turret, Gun Turret) is defined at the weapon-item
+ * ("Tools") tier only — no `ShipAmmunition` item and no skill's own base
+ * `attributes` ever define one, so the Ammo/Skill tiers this rule prioritizes
+ * never actually have a value to contribute in the real game data, and this
+ * planner doesn't model ammo loadout choice or a player skill tree in the
+ * first place. The priority cascade therefore always falls through to its
+ * `(sum)` fallback across Tools, which is exactly what the plain linear-sum
+ * path below already computes — implementing the full cascade would change
+ * no output for any part this planner knows about. It's also `Hidden`
+ * (flags bit 0) and absent from every `statCategory` grouping in the CDB, so
+ * the real game never surfaces a rolled-up total for it either; this planner
+ * has no Combat totals section, so the summed `raw.projectileSpeed` is inert
+ * (per-part catalog rows still show each weapon's own value individually,
+ * same as any other stat key).
  */
 const MAX_AGGREGATED_STATS = new Set(['miningTier', 'lightAngle', 'scanningTier', 'maxRange'])
 

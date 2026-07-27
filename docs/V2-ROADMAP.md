@@ -1227,6 +1227,52 @@ stayed exactly `4,250 / 0` throughout — confirming the module still counts
 toward System Support while switched off; toggling Shield back on restored
 `Usage (Shield Regen)` to `190`.
 
+## Post-v2.0 refinements #13: Projectile Speed's AggregateByPriority rule investigated, no change needed
+
+Backlog item: "Projectile Speed uses `AggregateByPriority` (Ammo > Skill >
+Tools), not sum." Investigated against the CDB rather than assumed, since
+this flag (`AggregateByPriority`, bit 11) is a materially different,
+category-priority rule from the already-implemented `AggregateByMax`
+(Mining Tier etc. — refinements #9), and deserved the same rigor.
+
+- **`ProjectileSpeed`'s CDB flags are 2049** (`Hidden` bit 0 + `AggregateByPriority`
+  bit 11), documented as "Combat only. When set, the value used comes only
+  from Ammo first, then Skill, then Tools (sum)."
+- **Every `ProjectileSpeed` value in the entire CDB is defined at the
+  weapon-item ("Tools") tier only**: Single-Tube Missile Launcher (mining
+  0.15/attack 0.5), 8-Tube Missile Launcher (mining 0.5/attack 0.5), Small
+  Gun Turret and Gun Turret (0.5 each, `GunFire` skill) — all as
+  `item.props.skills[].attributes` entries. Checked every `ShipAmmunition`
+  item (8 total: Seeker Missile, Blasting Missile, Anti-matter Torpedo,
+  Pathway Kernel, Hypergate Beacon, Personal Capsule, Nitro Capsule, Small
+  Cartridge) — none define `ProjectileSpeed`. Checked the `MiningMissile`,
+  `MissileAttack`, and `GunFire` skills' own base `attributes` — none define
+  it either.
+- **Conclusion: the Ammo and Skill tiers never have a value to contribute in
+  the real game data**, so the priority cascade always falls through to its
+  own `(sum)` fallback across Tools — exactly what this planner's existing
+  plain linear sum already computes. This planner also has no ammo-loadout
+  selector or player-skill-tree feature to represent an Ammo/Skill-tier value
+  even if one existed, so implementing the full cascade would be speculative
+  generality with zero effect on any current output.
+- **Also confirmed inert either way**: `ProjectileSpeed` is `Hidden` and
+  absent from every `statCategory` grouping in the CDB, so the real game
+  never shows a rolled-up total for it — this planner has no Combat totals
+  section either, so `raw.projectileSpeed` is computed but never displayed
+  as a ship-wide stat (per-part catalog rows still show each weapon's own
+  value individually, same as any other stat key, unaffected by this).
+- Documented the finding directly in `shipLogic.ts`'s `MAX_AGGREGATED_STATS`
+  doc comment (previously said "left alone, tracked separately" — now
+  records the completed investigation and its reasoning) so a future reader
+  doesn't mistake the plain sum for an unfixed bug.
+
+**Verified**: `npm run typecheck` and `npm run test` pass (280/280, up from
+279 — 1 new `shipLogic.test.ts` case with two synthetic weapon parts
+confirming `raw.projectileSpeed` sums linearly, 0.5×2 + 0.5×1 = 1.5, locking
+in the current (CDB-correct) behavior against regression). No UI or data
+changes — this round was investigation-and-documentation only, since the
+current code was already correct.
+
 ---
 
 ## Task Breakdown & Sequencing

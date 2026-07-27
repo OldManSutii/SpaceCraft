@@ -110,6 +110,18 @@ const SHIP_PARTS: ShipPartDef[] = [
     stats: { powerUsage: { value: 15, unit: 'MA' }, regenPowerConsumption: { value: 35, unit: 'MA' } }
   },
   {
+    key: 'weapon__missile-launcher',
+    itemName: 'Missile Launcher',
+    category: 'Weapon',
+    stats: { projectileSpeed: { value: 0.5, unit: 'np/s' }, systemRequirements: { value: 400, unit: 'SP' } }
+  },
+  {
+    key: 'weapon__gun-turret',
+    itemName: 'Gun Turret',
+    category: 'Weapon',
+    stats: { projectileSpeed: { value: 0.5, unit: 'np/s' } }
+  },
+  {
     key: 'mining-laser__dual-mode-laser',
     itemName: 'Dual Mode Laser',
     category: 'Mining Laser',
@@ -400,6 +412,19 @@ describe('AggregateByMax stats (Mining Tier, Light Angle, Scanning Tier, Radar M
     const totals = computeShipTotals({ 'mining-laser__basic-laser': 3, 'mining-laser__strong-laser': 1 })
     expect(totals.raw.miningTier).toBe(5) // max, not summed
     expect(totals.raw.systemRequirements).toBe(230) // 50*3 + 80*1 = 230, summed as normal
+  })
+})
+
+describe('Projectile Speed (AggregateByPriority) sums across Tools since Ammo/Skill never contribute', () => {
+  it('sums linearly across multiple weapon parts, matching the CDB rule\'s Tools-sum fallback', () => {
+    // CDB: ProjectileSpeed's AggregateByPriority rule is "Ammo first, then Skill, then Tools
+    // (sum)". Every ProjectileSpeed value in the real CDB (Single/8-Tube Missile Launcher, Small
+    // Gun Turret, Gun Turret) is defined at the weapon-item ("Tools") tier only -- no
+    // ShipAmmunition item and no skill's own base attributes ever define one -- so the
+    // higher-priority tiers never have a value to contribute, and the cascade always falls
+    // through to its Tools-sum fallback, same as a plain linear sum.
+    const totals = computeShipTotals({ 'weapon__missile-launcher': 2, 'weapon__gun-turret': 1 })
+    expect(totals.raw.projectileSpeed).toBe(1.5) // 0.5*2 + 0.5*1, not maxed or overridden
   })
 })
 
