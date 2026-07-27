@@ -1901,14 +1901,21 @@ called out as nice-to-have; the actual priority was making a bigger time
 budget buy a better build.
 
 - **Measured before building anything, and the obvious approach turned out
-  to be worthless.** The assumption going in (recorded in the previous
-  backlog entry) was "raise `maxIterations`." Benchmarked against the real
-  reported build at caps of 150 / 500 / 1000 / 2000: **identical result
-  every time** — same parts, same 49.10 Boost Speed, same ~1s runtime,
+  to be worthless *for the realistic case*.** The assumption going in
+  (recorded in the previous backlog entry) was "raise `maxIterations`."
+  Benchmarked against the real reported build — Boost Speed **with** its
+  two constraints — at caps of 150 / 500 / 1000 / 2000: **identical result
+  every time**, same parts, same 49.10 Boost Speed, same ~1s runtime,
   converging after ~31 iterations regardless. Greedy hill-climbing halts
   the moment no single move improves anything, so extra iteration budget is
-  simply never consumed. Raising the cap alone would have been a no-op
-  shipped as a feature.
+  never consumed. Raising the cap alone would have been a no-op shipped as
+  a feature.
+  - **Correction/nuance found later (see the objective-sweep note below):**
+    that result is specific to a *constrained* goal. Constraints are what
+    make the objective bounded and therefore convergent. Without them the
+    cap binds at every value tested and the objective grows without limit —
+    so "raising the cap does nothing" is true of constrained searches, not
+    of the search in general.
 - **What actually works: multi-restart ("basin hopping").** New
   `runAutoFillSearch()`/`runAutoFillSearchSteps()` repeatedly re-run the
   existing single greedy descent from randomly *perturbed* versions of the
@@ -1961,6 +1968,58 @@ and best-so-far improve in real time (43.53 → 43.67) — proving the UI
 genuinely paints during a long search rather than freezing — then clicked
 Stop mid-run and got a fully-satisfying loadout back (44.25 Boost Speed, 84
 loadouts tried in 9.6s, 8 part changes).
+
+### Does #21's behaviour generalise beyond Boost Speed? Objective sweep
+
+All of #21's benchmarking used one objective (Boost Speed — maximize, on a
+continuous unclamped stat). Swept 12 objectives covering the structurally
+different kinds (maximize/minimize, continuous/discrete, clamped/unclamped,
+nullable) from the same real build with locked parts and **no** constraints,
+single descent vs. an 8s multi-restart search:
+
+| Objective | Single | Multi-restart | Outcome |
+|---|---|---|---|
+| Boost Speed | 76.17 | 91.45 | better |
+| Top Speed | 22.04 | 37.32 | better |
+| Ship Points | 4,314 | 27,012 | better |
+| Maneuverability | 85,847 | 172,854 | better |
+| Power Storage | 5.96M | 23.9M | better |
+| Total Build Value (min) | 34,683 | 20,283 | better |
+| Effective Hull | 2,700 | 2,702 | marginal |
+| System Efficiency | 100.00 | 100.00 | same (at the clamp ceiling — optimal) |
+| Integrity | 192.11 | 192.11 | same |
+| Time to Overheat | ∞ | ∞ | same (degenerate — see below) |
+| Total Parts (min) | 7 | 7 | same (trivial minimum) |
+| Weight (min) | 128 | 128 | same (trivial minimum) |
+
+- **The "never worse than a single descent" guarantee held in all 12 cases**
+  — that property generalises by construction, and is the one thing that
+  holds unconditionally.
+- **Unconstrained maximize objectives are unbounded, which is why the cap
+  binds there.** Re-benchmarked three of the cap-hitting objectives at
+  150/400/1000 iterations: every run hit the limit, and the value kept
+  climbing — Boost Speed 76 → 89 → 111, Maneuverability 86k → 231k → 579k,
+  Power Storage 5.96M → 15.96M → 39.96M. Power Storage grows *exactly*
+  linearly at 40,000 per iteration: one more battery, every step, forever.
+  There is no optimum to converge on, so the search consumes whatever
+  budget it's given and returns an increasingly absurd ship. This is not a
+  cap-tuning problem — raising the default would just buy slower, sillier
+  unconstrained results (a 1000-iteration run already takes ~50s). The real
+  fix is user-side: constrain the goal, or use #20's `objectiveMax`
+  satisficing bound. Worth considering a UI hint when a maximize goal is
+  run with no constraints at all.
+- **`timeToOverheatSeconds` is degenerate as a *maximize* objective.** Any
+  build that never overheats maps to `+Infinity` (see shipGoalStats.ts), so
+  every such build ties and the search stops immediately (converged in 2
+  iterations). It behaves correctly and is genuinely useful as a
+  *constraint* ("≥ 30s"); maximizing it is close to meaningless. Not a bug
+  — a consequence of the null→Infinity convention — but a sharp edge.
+- **Restart throughput varies enormously**: 2–3 restarts vs. up to 399
+  within the same 8s budget, because descent cost is objective-dependent.
+  The objectives that benefit most from restarts (speed-type goals) are
+  also the slowest per descent, so Standard (~15s) buys them far fewer
+  attempts than it buys a cheap objective — an argument for Thorough on
+  those specifically.
 
 ## Backlog (queued, not yet started)
 
