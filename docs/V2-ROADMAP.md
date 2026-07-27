@@ -1892,46 +1892,77 @@ test — importing the user's build and running their exact goal now adds
 `result.satisfied: true`, instead of the originally-reported zero-Engine,
 unflyable result.
 
+## Post-v2.0 refinements #21: multi-restart Auto-Fill search, with progress and cancel
+
+User direction: an Auto-Fill run doesn't need to be instant — spending
+minutes trying "hundreds, thousands, or more combinations" is fine and
+expected — but it must never *look* hung for hours. Progress/cancel was
+called out as nice-to-have; the actual priority was making a bigger time
+budget buy a better build.
+
+- **Measured before building anything, and the obvious approach turned out
+  to be worthless.** The assumption going in (recorded in the previous
+  backlog entry) was "raise `maxIterations`." Benchmarked against the real
+  reported build at caps of 150 / 500 / 1000 / 2000: **identical result
+  every time** — same parts, same 49.10 Boost Speed, same ~1s runtime,
+  converging after ~31 iterations regardless. Greedy hill-climbing halts
+  the moment no single move improves anything, so extra iteration budget is
+  simply never consumed. Raising the cap alone would have been a no-op
+  shipped as a feature.
+- **What actually works: multi-restart ("basin hopping").** New
+  `runAutoFillSearch()`/`runAutoFillSearchSteps()` repeatedly re-run the
+  existing single greedy descent from randomly *perturbed* versions of the
+  best-known loadout, keeping the best result across all restarts. The
+  unperturbed descent is always the first candidate, so this can only match
+  or beat the old behavior, never do worse. Perturbation is deliberately
+  crude (bump a few random unlocked part quantities, biased toward adding
+  since removals are already easy for a descent to find) — the following
+  descent does the real optimizing, the perturbation only has to land in a
+  different basin.
+- **Confirmed to matter, with a measured local-optimum escape.** On the
+  reported build the gain is modest but real: 49.10 → **49.17**, via a
+  structurally different loadout (7 engines rather than 6), found within
+  ~10s and stable after. The stronger evidence is the trap case: starting
+  from a deliberately over-seeded hull, a single descent is stuck at
+  **46.19**, while multi-restart from that same start reaches **49.17** — a
+  6.5% improvement, escaping a local optimum plain greedy can never leave.
+  Also cross-checked search quality against a ~50k-combination brute force
+  over single-material engine/hull/generator grids: best found there was
+  **48.37**, *worse* than the greedy result, confirming the mixed-material
+  solutions the search finds are genuinely good and this isn't papering
+  over a weak search.
+- **Time budget, not iteration count, is the user-facing knob** — since
+  iteration count provably doesn't govern anything, and wall-clock is what
+  the user actually reasons about. New "Search effort" selector: Quick
+  (~2s), Standard (~15s, default), Thorough (~60s), Exhaustive (~5 min).
+  The budget bounds "stop starting new descents", so a single in-flight
+  descent can overshoot slightly — bounded overshoot, not a hard interrupt.
+- **Progress and cancel, driven by a generator.** `runAutoFillSearchSteps()`
+  is a generator yielding an `AutoFillProgress` after each descent;
+  `runAutoFillSearch()` drains it synchronously (tests), while
+  `AutoFillModal.tsx` drives it one step at a time with an `await` between,
+  so the renderer can paint and register clicks. One implementation, two
+  drive modes, no duplicated search logic. The modal shows a progress bar
+  (elapsed vs. budget), a live loadouts-tried counter, and the best
+  objective found so far, plus a "Stop & keep best so far" button —
+  cancelling returns the best result found, reusing the existing
+  "closest loadout found" result framing rather than discarding the run.
+
+**Verified**: `npm run typecheck` and `npm run test` pass (331/331, up from
+325 — 6 new `runAutoFillSearch` cases: never worse than a single descent,
+deterministic for a given seed, stops at `maxRestarts`, honours
+`shouldCancel` mid-run while still returning a satisfying result, reports
+monotonically non-worsening progress after every descent, and respects a
+time budget instead of running to `maxRestarts`). Live-verified under
+`xvfb-run` + a fresh-profile Playwright Electron driver against the user's
+own imported build: sampled the running search four times and watched the
+progress bar advance (5.1% → 14.8%), the counter climb (16 → 73 loadouts),
+and best-so-far improve in real time (43.53 → 43.67) — proving the UI
+genuinely paints during a long search rather than freezing — then clicked
+Stop mid-run and got a fully-satisfying loadout back (44.25 Boost Speed, 84
+loadouts tried in 9.6s, 8 part changes).
+
 ## Backlog (queued, not yet started)
-
-Two items from user direction after #20, deliberately recorded here rather
-than started immediately — both were framed explicitly as backlog/future
-direction, not "do this now."
-
-**Auto-Fill: progress + cancel for longer searches.** Explicit guidance:
-a non-instant run is fine — the user is happy to wait through 50-100+
-steps — *as long as* the UI shows real progress and offers a way to
-cancel mid-run. Today `runAutoFill()` (`shipOptimizer.ts`) is one
-uninterruptible synchronous call; `AutoFillModal.tsx`'s `run()` already
-defers it one tick via `setTimeout(..., 0)` purely so the "Searching…"
-label paints before the (single-threaded, blocking) loop starts — there's
-no progress reporting and no way to stop it once it begins. Implementation
-notes for whoever picks this up:
-- The search loop (`runAutoFill`'s `for (; iterations < maxIterations; ...)`)
-  needs to yield periodically (every N iterations via `setTimeout`/
-  `requestAnimationFrame`, or move the whole search into a Web Worker) so
-  the renderer stays responsive enough to paint a progress update and
-  respond to a Cancel click — a tight synchronous loop currently blocks
-  the single renderer thread for the entire run.
-- Needs a progress signal surfaced back to `AutoFillModal.tsx` — iteration
-  count out of `maxIterations` is the obvious cheap metric, though note
-  the *outer* iteration count no longer maps 1:1 to actual work done since
-  #20's `repairToConvergence()` fix: a single outer iteration's combo step
-  can now internally run up to another full `maxIterations`-sized repair
-  chain. Worth deciding whether "progress" should track outer iterations,
-  total inner+outer moves evaluated, or just elapsed time/a spinner plus a
-  raw move counter — outer-iteration progress alone could look misleadingly
-  stalled during one expensive combo step.
-- Needs a cancel mechanism (an `AbortController`-style flag checked between
-  chunks) that stops the loop and returns the best-so-far state — reuse the
-  existing "closest loadout found" framing `AutoFillResult`/
-  `AutoFillModal.tsx` already have for the `hitIterationLimit` case, since
-  a user-cancelled run is the same shape of result (incomplete but usable).
-- Worth reassessing the default `maxIterations` (150) once longer runs are
-  acceptable UX — it was chosen back when the search had to stay near-
-  instant; a much larger default (with the new cancel button as the actual
-  safety valve) could let the search reach a better optimum on hard cases,
-  the same way #20's repair-to-convergence fix already did.
 
 **Global "export/import everything" from the main title bar.** The user
 wants one action that exports *all* persisted app data at once — every

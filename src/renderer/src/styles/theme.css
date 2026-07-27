@@ -351,6 +351,7 @@ select {
   color: var(--amber);
 }
 .autofill-objective-row,
+.autofill-effort-row,
 .autofill-constraint-row {
   display: flex;
   align-items: center;
@@ -358,6 +359,7 @@ select {
   margin-bottom: 8px;
 }
 .autofill-objective-row select,
+.autofill-effort-row select,
 .autofill-constraint-row select,
 .autofill-constraint-row input[type='number'] {
   background: var(--panel-alt);
@@ -370,6 +372,24 @@ select {
 }
 .autofill-objective-row select:first-child {
   flex: 0 0 120px;
+}
+.autofill-effort-label {
+  flex: 0 0 120px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.autofill-progress-bar {
+  height: 6px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.autofill-progress-fill {
+  height: 100%;
+  background: var(--teal);
+  transition: width 0.2s linear;
 }
 .autofill-objective-bounds-row {
   display: flex;

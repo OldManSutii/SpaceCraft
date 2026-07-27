@@ -1,8 +1,31 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useShipPlannerStore } from '../store'
-import { runAutoFill, type AutoFillGoal, type AutoFillResult, type GoalConstraint, type RatioConstraint } from '../shipOptimizer'
+import {
+  runAutoFillSearchSteps,
+  type AutoFillGoal,
+  type AutoFillProgress,
+  type AutoFillSearchResult,
+  type GoalConstraint,
+  type RatioConstraint
+} from '../shipOptimizer'
 import { GOAL_STATS, goalStatLabel, getGoalStatValue } from '../shipGoalStats'
 import { displayNameFor } from './AddedPartsList'
+
+/**
+ * How long the search is allowed to keep restarting for. Raising the
+ * per-descent iteration cap does nothing (a descent converges and stops on
+ * its own — see shipOptimizer.ts's runAutoFillSearch doc comment), so the
+ * only knob that actually buys a better result is how many perturbed
+ * restarts get tried, which is bounded by wall-clock time rather than an
+ * abstract iteration count the player has no intuition for.
+ */
+const EFFORT_PRESETS = [
+  { id: 'quick', label: 'Quick (~2s)', timeBudgetMs: 2000 },
+  { id: 'standard', label: 'Standard (~15s)', timeBudgetMs: 15000 },
+  { id: 'thorough', label: 'Thorough (~60s)', timeBudgetMs: 60000 },
+  { id: 'exhaustive', label: 'Exhaustive (~5 min)', timeBudgetMs: 300000 }
+] as const
+type EffortId = (typeof EFFORT_PRESETS)[number]['id']
 
 const POWER_RATIO_PRESET: RatioConstraint = {
   numeratorKeys: ['powerGenerationTotal'],
@@ -40,8 +63,11 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
   const [constraints, setConstraints] = useState<GoalConstraint[]>([])
   const [ratioConstraints, setRatioConstraints] = useState<RatioConstraint[]>([])
   const [ownedRecipesOnly, setOwnedRecipesOnly] = useState(true)
+  const [effort, setEffort] = useState<EffortId>('standard')
   const [phase, setPhase] = useState<'form' | 'running' | 'preview'>('form')
-  const [result, setResult] = useState<AutoFillResult | null>(null)
+  const [result, setResult] = useState<AutoFillSearchResult | null>(null)
+  const [progress, setProgress] = useState<AutoFillProgress | null>(null)
+  const cancelRef = useRef(false)
 
   const goal: AutoFillGoal = useMemo(
     () => ({ objectiveKey, direction, objectiveMin, objectiveMax, constraints, ratioConstraints }),
@@ -77,16 +103,34 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
     return Array.from(e.target.selectedOptions).map((o) => o.value)
   }
 
-  function run(): void {
+  /**
+   * Drives the search generator one descent at a time, yielding to the event
+   * loop between each so React can paint live progress and a Cancel click can
+   * actually be registered — a single descent is a tight synchronous loop
+   * (~1s on a real build), so without this the whole multi-restart search
+   * would block the renderer from first click to final result.
+   */
+  async function run(): Promise<void> {
+    cancelRef.current = false
+    setProgress(null)
     setPhase('running')
-    // Deferred so the "Running..." state actually paints before the search
-    // (a synchronous greedy loop of a few hundred computeShipTotals calls)
-    // blocks the single renderer thread.
-    setTimeout(() => {
-      const r = runAutoFill(build, lockedParts, goal, 150, ownedRecipesOnly)
-      setResult(r)
-      setPhase('preview')
-    }, 0)
+    const timeBudgetMs = EFFORT_PRESETS.find((p) => p.id === effort)!.timeBudgetMs
+    const iterator = runAutoFillSearchSteps(build, lockedParts, goal, {
+      ownedRecipesOnly,
+      timeBudgetMs,
+      maxRestarts: 100000, // effectively unbounded -- the time budget is the real limit
+      shouldCancel: () => cancelRef.current
+    })
+    for (;;) {
+      const step = iterator.next()
+      if (step.done) {
+        setResult(step.value)
+        setPhase('preview')
+        return
+      }
+      setProgress(step.value)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
   }
 
   function apply(): void {
@@ -129,6 +173,22 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
               <input type="checkbox" checked={ownedRecipesOnly} onChange={(e) => setOwnedRecipesOnly(e.target.checked)} />
               <span>Only use parts I own the recipe for</span>
             </label>
+
+            <div className="autofill-effort-row">
+              <span className="autofill-effort-label">Search effort</span>
+              <select value={effort} onChange={(e) => setEffort(e.target.value as EffortId)}>
+                {EFFORT_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="autofill-note">
+              Longer searches retry from many randomly perturbed starting points and keep the best result — this is what
+              escapes a merely-locally-optimal build. You can cancel a run at any point and still keep the best loadout
+              found so far.
+            </div>
 
             <div className="plan-section-label">Objective</div>
             <div className="autofill-objective-row">
@@ -257,19 +317,39 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
           </>
         )}
 
-        {phase === 'running' && <div className="autofill-note">Searching…</div>}
+        {phase === 'running' && (
+          <div className="autofill-progress">
+            <div className="autofill-progress-bar">
+              <div
+                className="autofill-progress-fill"
+                style={{ width: `${Math.min(100, ((progress?.elapsedMs ?? 0) / EFFORT_PRESETS.find((p) => p.id === effort)!.timeBudgetMs) * 100).toFixed(1)}%` }}
+              />
+            </div>
+            <div className="autofill-note">
+              Searching… {progress?.restart ?? 0} loadout{(progress?.restart ?? 0) === 1 ? '' : 's'} tried · {((progress?.elapsedMs ?? 0) / 1000).toFixed(1)}s elapsed
+              {progress?.bestObjective != null && (
+                <>
+                  {' '}
+                  · best {goalStatLabel(objectiveKey)}: {progress.bestObjective.toFixed(2)}
+                  {progress.bestSatisfied ? '' : ' (not yet satisfying every constraint)'}
+                </>
+              )}
+            </div>
+          </div>
+        )}
 
         {phase === 'preview' && result && (
           <>
             <div className={`autofill-note${result.satisfied ? '' : ' autofill-note--warning'}`}>
               {result.satisfied
-                ? `Found a loadout satisfying every constraint${result.hitIterationLimit ? ' (stopped at the iteration limit — may not be fully optimal)' : ''}.`
-                : `Could not fully satisfy every constraint within the search limit — showing the closest loadout found. ${
+                ? `Found a loadout satisfying every constraint${result.cancelled ? ' (search cancelled — this is the best found before stopping)' : ''}.`
+                : `Could not fully satisfy every constraint${result.cancelled ? ' before the search was cancelled' : ' within the search limit'} — showing the closest loadout found. ${
                     result.totals.validityIssues.length > 0 ? 'Remaining build issues: ' + result.totals.validityIssues.map((i) => i.message).join(' ') : ''
                   }`}
             </div>
             <div className="autofill-note">
-              {goalStatLabel(objectiveKey)}: {getGoalStatValue(result.totals, objectiveKey).toFixed(2)}
+              {goalStatLabel(objectiveKey)}: {getGoalStatValue(result.totals, objectiveKey).toFixed(2)} · {result.restarts} loadout
+              {result.restarts === 1 ? '' : 's'} tried in {(result.elapsedMs / 1000).toFixed(1)}s
             </div>
             {diffRows.length === 0 ? (
               <div className="autofill-note">No changes — the current build already looked best under this goal.</div>
@@ -294,10 +374,15 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
               <button type="button" className="prompt-dialog-btn" onClick={onClose}>
                 Cancel
               </button>
-              <button type="button" className="prompt-dialog-btn prompt-dialog-btn--primary" onClick={run}>
+              <button type="button" className="prompt-dialog-btn prompt-dialog-btn--primary" onClick={() => void run()}>
                 Run
               </button>
             </>
+          )}
+          {phase === 'running' && (
+            <button type="button" className="prompt-dialog-btn" onClick={() => (cancelRef.current = true)}>
+              Stop &amp; keep best so far
+            </button>
           )}
           {phase === 'preview' && (
             <>

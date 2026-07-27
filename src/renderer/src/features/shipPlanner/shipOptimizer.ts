@@ -423,3 +423,183 @@ export function runAutoFill(
     hitIterationLimit: iterations >= maxIterations
   }
 }
+
+/**
+ * Multi-restart ("basin hopping") wrapper around runAutoFill's single greedy
+ * descent — the productive way to spend a larger time budget on this problem.
+ *
+ * Measured first, rather than assumed: simply raising `maxIterations` does
+ * **nothing**. A descent from the reported real build converges after ~31
+ * iterations and stops, giving byte-identical results at a cap of 150, 500,
+ * 1000 or 2000 (~1s each) — greedy hill-climbing halts the moment no single
+ * move improves anything, so extra budget is never consumed. Restarting from
+ * a randomly perturbed version of the best-known loadout is what actually
+ * explores more of the space: each restart is a fresh descent into a
+ * possibly-different basin, and local optima demonstrably exist here (a
+ * deliberately over-seeded hull start converged to 46.19 Boost Speed where
+ * the standard start reaches 49.10).
+ *
+ * Best-of-all-restarts is kept, and the *starting* solution is always among
+ * the candidates, so this can only ever match or beat a single descent —
+ * never do worse.
+ */
+export interface AutoFillSearchOptions {
+  maxIterations?: number
+  ownedRecipesOnly?: boolean
+  /** Wall-clock ceiling across every restart. The search always completes the descent it's in, so a single slow descent can overshoot slightly — this bounds "how long until it stops starting new work", not a hard interrupt. */
+  timeBudgetMs?: number
+  /** Hard ceiling on restarts, whichever limit is hit first. */
+  maxRestarts?: number
+  /** Seeds the perturbation RNG — fixed by default so a given build+goal always searches identically (reproducible results, and testable). */
+  seed?: number
+  /** Called after each descent with progress so a UI can show real movement rather than an indefinite spinner. */
+  onProgress?: (progress: AutoFillProgress) => void
+  /** Polled between descents; returning true stops the search and returns the best result found so far. */
+  shouldCancel?: () => boolean
+}
+
+export interface AutoFillProgress {
+  restart: number
+  maxRestarts: number
+  elapsedMs: number
+  /** The best *real* (displayed) objective value found so far, or null before any satisfying loadout exists. */
+  bestObjective: number | null
+  bestSatisfied: boolean
+}
+
+export interface AutoFillSearchResult extends AutoFillResult {
+  /** How many descents ran (1 = the initial descent only). */
+  restarts: number
+  elapsedMs: number
+  /** True if the search stopped because `shouldCancel` returned true — the result is still the best found so far, same as any other early stop. */
+  cancelled: boolean
+  /** True if the search stopped because `timeBudgetMs` ran out rather than exhausting `maxRestarts`. */
+  hitTimeBudget: boolean
+}
+
+/** Small deterministic PRNG (mulberry32) — avoids a dependency and keeps a given seed's search reproducible across runs/machines, unlike Math.random(). */
+function makeRng(seed: number): () => number {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/**
+ * Randomly nudges a loadout to kick the next descent into a different basin:
+ * a handful of unlocked candidate keys get their quantity bumped up or down.
+ * Deliberately crude — the following descent does the actual optimizing, this
+ * only has to land somewhere far enough away to be a genuinely different
+ * starting point.
+ */
+function perturb(parts: ShipParts, candidates: Candidate[], rng: () => number): ShipParts {
+  if (candidates.length === 0) return parts
+  const next = { ...parts }
+  const changes = 1 + Math.floor(rng() * 4)
+  for (let i = 0; i < changes; i++) {
+    const candidate = candidates[Math.floor(rng() * candidates.length)]
+    const current = next[candidate.key] ?? 0
+    // Bias toward adding: removals are already cheap for a descent to find on
+    // its own, whereas "try substantially more of this part" is exactly the
+    // move a single-unit-step descent struggles to reach.
+    const delta = rng() < 0.65 ? 1 + Math.floor(rng() * 4) : -(1 + Math.floor(rng() * 2))
+    const updated = Math.max(0, current + delta)
+    if (updated === 0) delete next[candidate.key]
+    else next[candidate.key] = updated
+  }
+  return next
+}
+
+/** Ranks two candidate results: satisfied always beats unsatisfied; then better objective; then (for two unsatisfied results) closer to feasible. */
+function isBetter(candidate: AutoFillResult, incumbent: AutoFillResult, goal: AutoFillGoal): boolean {
+  if (candidate.satisfied !== incumbent.satisfied) return candidate.satisfied
+  const sign = goal.direction === 'maximize' ? 1 : -1
+  const a = getGoalStatValue(candidate.totals, goal.objectiveKey)
+  const b = getGoalStatValue(incumbent.totals, goal.objectiveKey)
+  if (Math.abs(a - b) > EPSILON) return sign * (a - b) > 0
+  if (!candidate.satisfied) return candidate.totals.validityIssues.length < incumbent.totals.validityIssues.length
+  return false
+}
+
+export function runAutoFillSearch(
+  build: {
+    parts: ShipParts
+    patches?: Record<string, PatchAllocation[]>
+    modeOverrides?: Record<string, string>
+    activeOverrides?: Record<string, boolean>
+    environment?: ShipEnvironmentId
+  },
+  lockedParts: Record<string, boolean>,
+  goal: AutoFillGoal,
+  options: AutoFillSearchOptions = {}
+): AutoFillSearchResult {
+  const iterator = runAutoFillSearchSteps(build, lockedParts, goal, options)
+  let step = iterator.next()
+  while (!step.done) step = iterator.next()
+  return step.value
+}
+
+/**
+ * Generator form of runAutoFillSearch — yields an `AutoFillProgress` after
+ * every descent and returns the final result, letting the caller decide what
+ * happens between descents. `runAutoFillSearch` above just drains it
+ * synchronously; the UI drives it one step at a time with an `await` in
+ * between so the renderer can actually paint progress and notice a Cancel
+ * click (each descent is a tight synchronous loop that would otherwise block
+ * the single renderer thread for the entire search). One implementation, two
+ * drive modes — no duplicated search logic.
+ */
+export function* runAutoFillSearchSteps(
+  build: {
+    parts: ShipParts
+    patches?: Record<string, PatchAllocation[]>
+    modeOverrides?: Record<string, string>
+    activeOverrides?: Record<string, boolean>
+    environment?: ShipEnvironmentId
+  },
+  lockedParts: Record<string, boolean>,
+  goal: AutoFillGoal,
+  options: AutoFillSearchOptions = {}
+): Generator<AutoFillProgress, AutoFillSearchResult, void> {
+  const { maxIterations = 150, ownedRecipesOnly = false, timeBudgetMs = 20000, maxRestarts = 200, seed = 0x5eed, onProgress, shouldCancel } = options
+  const startedAt = Date.now()
+  const rng = makeRng(seed)
+  const candidates = buildCandidatePool(ownedRecipesOnly).filter((c) => !lockedParts[c.key])
+
+  let best = runAutoFill(build, lockedParts, goal, maxIterations, ownedRecipesOnly)
+  let restarts = 1
+  let cancelled = false
+  let hitTimeBudget = false
+
+  const progress = (): AutoFillProgress => ({
+    restart: restarts,
+    maxRestarts,
+    elapsedMs: Date.now() - startedAt,
+    bestObjective: getGoalStatValue(best.totals, goal.objectiveKey),
+    bestSatisfied: best.satisfied
+  })
+
+  onProgress?.(progress())
+  yield progress()
+
+  while (restarts < maxRestarts) {
+    if (shouldCancel?.()) {
+      cancelled = true
+      break
+    }
+    if (Date.now() - startedAt >= timeBudgetMs) {
+      hitTimeBudget = true
+      break
+    }
+    const candidate = runAutoFill({ ...build, parts: perturb(best.parts, candidates, rng) }, lockedParts, goal, maxIterations, ownedRecipesOnly)
+    restarts++
+    if (isBetter(candidate, best, goal)) best = candidate
+    onProgress?.(progress())
+    yield progress()
+  }
+
+  return { ...best, restarts, elapsedMs: Date.now() - startedAt, cancelled, hitTimeBudget }
+}

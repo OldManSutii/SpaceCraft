@@ -106,7 +106,7 @@ const RAW_INFO: RawInfoMap = {}
 vi.mock('../data', () => ({ HULL_FRAMES, HULL_FRAMES_BY_KEY, SHIP_PARTS, SHIP_PARTS_BY_KEY, PATCHES, PATCHES_BY_KEY }))
 vi.mock('../../craftingCalculator/data', () => ({ ITEMS, RAW_INFO }))
 
-const { runAutoFill } = await import('../shipOptimizer')
+const { runAutoFill, runAutoFillSearch } = await import('../shipOptimizer')
 const { useBlueprintOwnershipStore } = await import('../../craftingCalculator/blueprintStore')
 const { recipeKey } = await import('../../craftingCalculator/dataAccess')
 
@@ -482,5 +482,67 @@ describe('runAutoFill', () => {
     )
     expect(result.hitIterationLimit).toBe(true)
     expect(result.satisfied).toBe(false)
+  })
+})
+
+describe('runAutoFillSearch (multi-restart)', () => {
+  const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'battery__basic': 1 } }
+  const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
+  const goal = { objectiveKey: 'raw.thrust', direction: 'maximize' as const, constraints: [] }
+
+  it('never returns a worse result than a single descent -- the unperturbed descent is always among the candidates', () => {
+    const single = runAutoFill(build, locked, goal, 150)
+    const searched = runAutoFillSearch(build, locked, goal, { timeBudgetMs: 1500, maxRestarts: 50 })
+    expect(searched.totals.raw.thrust ?? 0).toBeGreaterThanOrEqual(single.totals.raw.thrust ?? 0)
+    expect(searched.restarts).toBeGreaterThan(1)
+  })
+
+  it('is deterministic for a given seed, and a different seed is still a valid search', () => {
+    const a = runAutoFillSearch(build, locked, goal, { timeBudgetMs: 1200, maxRestarts: 12, seed: 1 })
+    const b = runAutoFillSearch(build, locked, goal, { timeBudgetMs: 1200, maxRestarts: 12, seed: 1 })
+    expect(b.parts).toEqual(a.parts)
+    const c = runAutoFillSearch(build, locked, goal, { timeBudgetMs: 1200, maxRestarts: 12, seed: 999 })
+    expect(c.satisfied).toBe(true)
+  })
+
+  it('stops at maxRestarts and reports how many ran', () => {
+    const r = runAutoFillSearch(build, locked, goal, { timeBudgetMs: 60000, maxRestarts: 4 })
+    expect(r.restarts).toBe(4)
+    expect(r.hitTimeBudget).toBe(false)
+    expect(r.cancelled).toBe(false)
+  })
+
+  it('honours shouldCancel between restarts, returning the best found so far', () => {
+    let calls = 0
+    const r = runAutoFillSearch(build, locked, goal, {
+      timeBudgetMs: 60000,
+      maxRestarts: 1000,
+      shouldCancel: () => ++calls >= 3
+    })
+    expect(r.cancelled).toBe(true)
+    expect(r.restarts).toBeLessThan(1000)
+    expect(r.satisfied).toBe(true) // still a usable result, not a discarded run
+  })
+
+  it('reports progress after every descent, with a monotonically non-worsening best objective', () => {
+    const seen: number[] = []
+    runAutoFillSearch(build, locked, goal, {
+      timeBudgetMs: 60000,
+      maxRestarts: 6,
+      onProgress: (p) => seen.push(p.bestObjective ?? 0)
+    })
+    expect(seen.length).toBe(6)
+    for (let i = 1; i < seen.length; i++) expect(seen[i]).toBeGreaterThanOrEqual(seen[i - 1])
+  })
+
+  it('respects a time budget rather than running to maxRestarts', () => {
+    const t0 = Date.now()
+    const r = runAutoFillSearch(build, locked, goal, { timeBudgetMs: 300, maxRestarts: 100000 })
+    // The budget bounds "stop starting new descents", so a single in-flight
+    // descent can overshoot -- generous upper bound, the point is it stopped
+    // far short of 100000 restarts rather than finishing them all.
+    expect(Date.now() - t0).toBeLessThan(15000)
+    expect(r.hitTimeBudget).toBe(true)
+    expect(r.restarts).toBeLessThan(100000)
   })
 })
