@@ -163,8 +163,16 @@ export default function AddedPartsList({ parts }: { parts: ShipParts }): React.J
     () =>
       Object.entries(parts)
         .filter(([, qty]) => qty > 0)
-        .map(([key, qty]) => ({ key, qty, name: displayNameFor(key), patchable: compatiblePatchesForKey(key).length > 0 }))
-        .sort((a, b) => a.name.localeCompare(b.name)),
+        .map(([key, qty]) => ({
+          key,
+          qty,
+          name: displayNameFor(key),
+          patchable: compatiblePatchesForKey(key).length > 0,
+          group: HULL_FRAMES_BY_KEY[key] ? 'Hull' : 'Other'
+        }))
+        // Hull first, then Other -- matches PartCatalog's own top-to-bottom convention --
+        // alphabetical by name within each group.
+        .sort((a, b) => (a.group === b.group ? a.name.localeCompare(b.name) : a.group === 'Hull' ? -1 : 1)),
     [parts]
   )
 
@@ -178,8 +186,9 @@ export default function AddedPartsList({ parts }: { parts: ShipParts }): React.J
         <span className="plan-cell patches" />
         <span className="plan-cell action" />
       </div>
-      {entries.map(({ key, qty, name, patchable }) => (
+      {entries.map(({ key, qty, name, patchable, group }, i) => (
         <Fragment key={key}>
+          {(i === 0 || entries[i - 1].group !== group) && <div className="added-parts-group-label">{group}</div>}
           <div className="plan-row">
             <span className="plan-cell name">{name}</span>
             <span className="plan-cell qty">

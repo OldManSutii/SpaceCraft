@@ -9,16 +9,23 @@ import { bestOwnedRecipeIndex } from '../features/craftingCalculator/blueprintSt
  */
 
 export function itemValue(itemName: string): number {
-  return ITEMS[itemName]?.value ?? 0
+  return ITEMS[itemName]?.value ?? RAW_INFO[itemName]?.value ?? 0
 }
 
 /** items.json's own weight (crafting/logistics SU) — distinct from any in-game "ship weight" stat a feature might track separately. */
 export function itemCraftWeight(itemName: string): number {
-  return ITEMS[itemName]?.weight ?? 0
+  return ITEMS[itemName]?.weight ?? RAW_INFO[itemName]?.weight ?? 0
 }
 
+/**
+ * Whether this item has real cost/weight data behind it — craftable (ITEMS)
+ * or a known non-craftable item with confirmed data (RAW_INFO, not a
+ * `pending` stub). A pending stub means the name is recognized but its
+ * value/weight aren't actually known yet, so it doesn't count as "exists"
+ * for callers gating on cost data (e.g. PartCatalog hiding parts with none).
+ */
 export function itemExists(itemName: string): boolean {
-  return !!ITEMS[itemName]
+  return !!ITEMS[itemName] || (!!RAW_INFO[itemName] && !RAW_INFO[itemName].pending)
 }
 
 /** Every craftable item name plus every raw-material name — the full universe of things Crafting Calculator knows about, for features (e.g. overlay inventory OCR) that need to recognize item names in arbitrary text. */

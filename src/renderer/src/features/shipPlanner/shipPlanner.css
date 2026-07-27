@@ -198,6 +198,19 @@
 .ship-planner-view .plan-mats-table.added-parts-table .plan-row {
   grid-template-columns: 2fr 90px 100px 90px;
 }
+/* Hull/Other group divider inside Added Parts -- a plain block between
+   .plan-row siblings (not itself a .plan-row), same convention as .patch-panel
+   below, so it doesn't disturb the table's 4-column grid. */
+.ship-planner-view .added-parts-group-label {
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: var(--panel-alt);
+  border-top: 1px solid var(--border);
+}
 .ship-planner-view .plan-header-row {
   background: var(--panel-alt);
   font-family: var(--font-mono);

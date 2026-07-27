@@ -37,14 +37,15 @@ describe('compatiblePatchesForKey', () => {
     expect(compatiblePatchesForKey('nonexistent-key')).toEqual([])
   })
 
-  it('excludes Weapon patches, which currently have no crafting-cost data', () => {
+  it('includes Weapon patches — non-craftable, but with real RAW_INFO cost data, so not excluded by the "no cost data" gate', () => {
     const patches = compatiblePatchesForKey('weapon__small-gun-turret')
-    expect(patches.some((p) => p.family === 'Weapon')).toBe(false)
+    expect(patches.some((p) => p.family === 'Weapon')).toBe(true)
   })
 
-  it('sorts each family in tier order', () => {
-    const patches = compatiblePatchesForKey('power-generator__isotopic-generator').filter((p) => p.family === 'Generator')
-    expect(patches.map((p) => p.tier)).toEqual([...patches.map((p) => p.tier)].sort((a, b) => a - b))
+  it('sorts each family by name then tier — a family with several distinct patch names (Laser) keeps each name\'s own tiers together rather than interleaving by tier alone', () => {
+    const patches = compatiblePatchesForKey('mining-laser__simple-mining-laser').filter((p) => p.family === 'Laser')
+    const names = patches.map((p) => p.itemName.replace(/ I{1,3}$/, ''))
+    expect(names).toEqual([...new Set(names)].flatMap((n) => names.filter((x) => x === n)))
   })
 
   it('includes the Laser family for a real Mining Laser', () => {

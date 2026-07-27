@@ -37,6 +37,22 @@ export const PATCHES = patchesJson as PatchDef[]
 
 export const PATCHES_BY_KEY: Record<string, PatchDef> = Object.fromEntries(PATCHES.map((p) => [p.key, p]))
 
+/** Strips a patch's trailing roman-numeral tier suffix ("Laser Patch: Mining Tier II" -> "Laser Patch: Mining Tier") so same-named patches at different tiers sort together. */
+function patchBaseName(itemName: string): string {
+  return itemName.replace(/ I{1,3}$/, '')
+}
+
+/**
+ * Sorted by name then tier -- a family with a single patch name across all its
+ * tiers (e.g. "System"/"PowerEfficiency", each covering just one Efficiency
+ * patch) already reads this way by tier alone, but a family covering several
+ * distinct patch names (e.g. "Laser": Mining Tier/Power, Last Yield, Increased
+ * Output, Rare Find) previously sorted by tier only, interleaving every name
+ * within each tier level instead of keeping each patch's own tiers together.
+ */
 export function patchesForFamily(family: string): PatchDef[] {
-  return PATCHES.filter((p) => p.family === family).sort((a, b) => a.tier - b.tier)
+  return PATCHES.filter((p) => p.family === family).sort((a, b) => {
+    const nameCompare = patchBaseName(a.itemName).localeCompare(patchBaseName(b.itemName))
+    return nameCompare !== 0 ? nameCompare : a.tier - b.tier
+  })
 }

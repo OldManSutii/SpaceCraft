@@ -9,10 +9,12 @@ export function patchSlotsForKey(key: string): number {
 
 /**
  * Every patch this part key can accept, deduped across its patchFamilies and
- * sorted by tier — excluding any patch with no crafting-cost data yet, the
- * same "hide, don't flag" policy PartCatalog.tsx already applies to parts
- * (see docs/V2-ROADMAP.md — the 9 Weapon patches currently have no recipe
- * in items.json).
+ * sorted by name then tier (see patchesForFamily) — excluding any patch with
+ * no cost data at all (craftable via ITEMS or a known non-craftable item via
+ * RAW_INFO), the same "hide, don't flag" policy PartCatalog.tsx already
+ * applies to parts. Every current patch has real (if non-craftable) cost
+ * data, so this doesn't currently exclude anything — it's a guard against a
+ * future catalog gap, not evidence one exists today.
  */
 export function compatiblePatchesForKey(key: string): PatchDef[] {
   const part = SHIP_PARTS_BY_KEY[key]

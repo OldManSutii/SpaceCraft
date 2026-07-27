@@ -832,6 +832,100 @@ shows only its `ACQUIRE N×` status with no input alongside it.
 
 ---
 
+## Post-v2.0 refinements #6: decoration items, Added Parts grouping, patch sort order (Ship Planner)
+
+Four reports from the same conversation; three fixed here, one still needs
+more information from the user before it can be safely diagnosed.
+
+- **No way to add decoration items (or 14 other real, non-craftable ship
+  parts).** `PartCatalog.tsx`'s Hull/Other-Ship-Parts filters gate on
+  `itemExists()`, which only ever checked `ITEMS` (craftable items) —
+  `RAW_INFO` (Crafting Calculator's non-craftable-item map, used for real
+  materials with known value/weight but no recipe) was never consulted, even
+  though `itemValue()`/`itemCraftWeight()`/`itemExists()` are the exact
+  boundary functions meant to answer "does this item have real cost data".
+  This silently hid all 3 "Ship Decorative" items (Big/Round/plain Intake
+  Vent, Round Hatch — all real, `pending: false` `RAW_INFO` entries with
+  value 0/weight 0, by design) plus 12 more real ship parts across other
+  categories (Crude Battery, Crude Resource Detector, both Advanced FTL
+  Engine variants, Gun Turret, 8-Tube Missile Launcher, ...) — 15 total,
+  confirmed via a full cross-check of every `shipParts.json`/`hullFrames.json`
+  `itemName` against `items.json` and `rawInfo.json`. `dataAccess.ts`'s own
+  `materialInfo()` already established the right convention (ITEMS first,
+  then RAW_INFO, `pending` stubs aside) for exactly this situation —
+  `itemInfo.ts`'s `itemValue`/`itemCraftWeight`/`itemExists` now follow the
+  same fallback. The only items still correctly hidden are the 3 with truly
+  no data anywhere (Crude Mining Laser, Giant Laser, Overclocked Giant
+  Laser). Same root cause also silently zeroed the affected items' Build
+  Cost contribution wherever `itemValue()`/`itemCraftWeight()` were read
+  directly (not just the catalog filter) — fixed as one change. New
+  `data/__tests__/itemInfo.test.ts` locks in the ITEMS→RAW_INFO→0 fallback
+  and the pending-stub exclusion. One pre-existing test's premise flipped as
+  a direct, expected consequence: `patchLogic.test.ts`'s "excludes Weapon
+  patches" case assumed they had no cost data at all — they do (RAW_INFO,
+  non-craftable "Consumables · Patch" entries) — updated to assert inclusion
+  instead of assuming the old gap.
+
+- **Added Parts grouped by Hull vs. Other.** `AddedPartsList.tsx`'s flat,
+  alphabetical-only part list now inserts a group-label divider (`Hull` /
+  `Other`, same top-to-bottom order as `PartCatalog.tsx`) whenever the
+  group changes, keyed off the same `HULL_FRAMES_BY_KEY[key]` check
+  `displayNameFor()` already uses — alphabetical-by-name sort is unchanged
+  within each group.
+
+- **Patch sort order was inconsistent — some tier-only, some name-then-tier
+  by accident.** `patchesForFamily()` (`data/index.ts`) sorted strictly by
+  `tier`, despite its own doc comment claiming otherwise. A family with a
+  single patch name across all its tiers (`System`, `PowerEfficiency` — each
+  covers just one Efficiency patch) happened to already read as "grouped by
+  name" purely because there was only one name to begin with — the user's
+  own example (Simple Mining Laser's System/Power Efficiency patches "all
+  tiers together"). A family with several distinct names (`Laser`: Mining
+  Tier, Mining Power, Last Yield, Increased Output, Rare Find; `Weapon`:
+  Precision, Sure Shot, Wild Shot) sorted by tier alone instead interleaved
+  every name within each tier level. New `patchBaseName()` strips a patch's
+  trailing roman-numeral tier suffix (confirmed universal — all 62 patches
+  match `/ I{1,3}$/`) and `patchesForFamily()` now sorts by that base name,
+  then tier — every family reads as grouped-by-name now, whether it has one
+  distinct name or several.
+
+- **Maneuverability display mismatch — not fixed, needs more information.**
+  Reported: a build shows `0.33` in the planner vs. `32.8` in-game (all other
+  stats reportedly match). `maneuverability()`'s constants
+  (`maneuverabilityScale: 280`, `maneuverabilityWeightPower: 1.5`) are
+  already golden-tested against a real, independently-confirmed screenshot
+  value (`maneuverability(8, 20)` = `25.04`, matching in-game exactly, no
+  `×100` needed) — so a blanket display-scale fix would contradict an
+  already-verified fact rather than confirm a new one. Every ship part
+  carrying `steeringStrength` (6 Engines, 4 Wings) holds a small, plausible
+  raw value (2–30, same order of magnitude as the golden test's `8`), and no
+  `patches.json` effect targets `steeringStrength` at all — ruling out both
+  a base-data typo and a patch-effect bug as the general cause. Given
+  weight-derived stats (Integrity%, Speed) are reportedly unaffected, a
+  general weight-computation bug is also unlikely (Integrity% is
+  quadratically sensitive to weight and would visibly break too). The
+  remaining candidates all require the specific build to check: which
+  hull/engine/wing combination and quantities were used, and whether a real
+  CastleDB `data.cdb.json` export (referenced in Item 1's provenance but not
+  committed to this repo) has a Maneuverability-specific formula or
+  attenuation rule this planner doesn't yet model for multiple
+  steering-contributing parts. Left unchanged pending that information
+  rather than guessing at a fix that might silently break the already-golden
+  case.
+
+**Verified**: `npm run typecheck` and `npm run test` pass (241/241, up from
+234 — 7 new `itemInfo.test.ts` cases, plus `patchLogic.test.ts`'s
+Weapon-patch and family-sort cases updated to match corrected behavior).
+Live-verified under `xvfb-run` + a fresh-profile Playwright Electron driver:
+"Ship Decorative" now lists all 3 items and a Round Hatch can be placed and
+removed; placing a Steel hull piece, an engine, and a Round Hatch together
+shows Added Parts grouped `HULL` (Steel) then `OTHER` (engine, Round Hatch,
+alphabetical); Simple Mining Laser's patch panel now shows Weapon and Laser
+family groups with each patch name's I/II/III tiers contiguous instead of
+interleaved.
+
+---
+
 ## Task Breakdown & Sequencing
 
 Two decisions confirmed since the initial roadmap, both affecting task order:
