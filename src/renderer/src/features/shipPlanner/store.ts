@@ -77,6 +77,8 @@ interface ShipPlannerStore extends ShipPlannerState {
   switchBuild: (id: string) => void
   renameBuild: (name: string) => void
   deleteBuild: () => void
+  /** Overwrites the active build's name/parts/patches from an imported file — see BuildSelectorBar.tsx. Keeps the active build's own id; runs the same migration an old-shape persisted build would get. */
+  importBuildData: (data: Partial<Pick<ShipBuild, 'name' | 'parts' | 'patches'>>) => void
 }
 
 export const useShipPlannerStore = create<ShipPlannerStore>()(
@@ -163,6 +165,23 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
             remaining[nextId] = fresh
           }
           return { activeBuildId: nextId, builds: remaining }
+        }),
+
+      importBuildData: (data) =>
+        set((st) => {
+          const build = st.builds[st.activeBuildId]
+          if (!build) return st
+          // Routed through migrateBuild so an imported file from an older app
+          // version (e.g. flat-array patches) normalizes the same way a
+          // persisted-then-loaded build would, rather than needing its own
+          // parallel validation path.
+          const migrated = migrateBuild({
+            id: build.id,
+            name: data.name ?? build.name,
+            parts: data.parts ?? {},
+            patches: data.patches ?? {}
+          })
+          return { builds: { ...st.builds, [st.activeBuildId]: migrated } }
         })
     }),
     {

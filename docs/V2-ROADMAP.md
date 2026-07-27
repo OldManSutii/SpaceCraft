@@ -926,6 +926,47 @@ interleaved.
 
 ---
 
+## Post-v2.0 refinements #7: Ship Planner build import/export
+
+Requested directly in service of the still-open maneuverability mismatch
+above — a way to hand over a real build's exact data instead of describing
+it by hand. Mirrors Base Planner's existing `GridControls.tsx` export/import
+convention (Blob + anchor `download` click; hidden `<input type=file>` +
+`FileReader` + `JSON.parse`) so both planners behave the same way.
+
+- **Export** (`BuildSelectorBar.tsx`): downloads
+  `spacecraft-ship-<sanitized-name>.json` containing `{ name, parts, patches,
+  computedTotals }` — `computedTotals` is `computeShipTotals(parts, patches)`
+  run at export time, a read-only snapshot (every derived stat: Maneuverability,
+  Engine Force, Integrity%, etc.) included purely for reference/troubleshooting
+  and ignored on import, which only ever re-derives from `name`/`parts`/`patches`.
+- **Import**: new `importBuildData()` store action overwrites the *active*
+  build's `name`/`parts`/`patches` in place (keeping its own `id`, same as
+  Base Planner's "import replaces the active item's data" convention) —
+  routed through the existing `migrateBuild()` so an imported file from an
+  older app version (flat-array patches shape) normalizes exactly like a
+  persisted-then-loaded build would, and an imported allocation whose total
+  exceeds its own part's qty gets clamped via the existing `clampAllocations()`
+  rather than trusted blindly.
+
+**Verified**: `npm run typecheck` and `npm run test` pass (245/245, up from
+241 — 4 new `store.test.ts` cases: overwrite-with-own-id, name-omitted keeps
+current name, old-shape patches migration, over-committed-allocation clamp).
+Live-verified under `xvfb-run` + a fresh-profile Playwright Electron driver:
+placing a Steel hull piece and 2× "Cart Pusher" Thruster, Export produces
+exactly `{ name: "My Ship", parts: { 'steel-4x3x1': 1, 'engine__cart-pusher-thruster':
+2 }, patches: {}, computedTotals: { maneuverability: 50.09, engineForce: 600,
+totalPieceCount: 3, ... } }` (`maneuverability(16, 20)` = `280×16/20^1.5` =
+`50.09`, confirming the formula is unaffected by this change); clearing the
+build empties Added Parts, and importing that same file restores both parts
+exactly. (The app's own `Content-Security-Policy` blocks `fetch()`ing a
+`blob:` URL, so the verification script read the Blob directly via
+`Blob.prototype.text()` instead — a test-harness detail, not a product
+change; the real Export button's native OS download is unaffected by that
+CSP, identical to Base Planner's already-shipped export.)
+
+---
+
 ## Task Breakdown & Sequencing
 
 Two decisions confirmed since the initial roadmap, both affecting task order:

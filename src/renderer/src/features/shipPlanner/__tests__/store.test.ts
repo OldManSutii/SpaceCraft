@@ -91,3 +91,54 @@ describe('useShipPlannerStore patch allocations', () => {
     useShipPlannerStore.getState().setPartQty(key, 0) // cleanup
   })
 })
+
+describe('useShipPlannerStore importBuildData', () => {
+  it('overwrites name/parts/patches on the active build, keeping its own id', () => {
+    const before = useShipPlannerStore.getState().activeBuild()
+    useShipPlannerStore.getState().importBuildData({
+      name: 'Imported Ship',
+      parts: { 'hull__steel-4x3x1': 1 },
+      patches: { 'hull__steel-4x3x1': [{ qty: 1, patchKeys: ['patch-a'] }] }
+    })
+    const after = useShipPlannerStore.getState().activeBuild()
+    expect(after.id).toBe(before.id)
+    expect(after.name).toBe('Imported Ship')
+    expect(after.parts).toEqual({ 'hull__steel-4x3x1': 1 })
+    expect(after.patches).toEqual({ 'hull__steel-4x3x1': [{ qty: 1, patchKeys: ['patch-a'] }] })
+
+    useShipPlannerStore.getState().clearBuild() // cleanup
+    useShipPlannerStore.getState().renameBuild(before.name)
+  })
+
+  it('keeps the current name when the imported data omits one', () => {
+    const before = useShipPlannerStore.getState().activeBuild()
+    useShipPlannerStore.getState().importBuildData({ parts: { 'test-part-key': 2 } })
+    expect(useShipPlannerStore.getState().activeBuild().name).toBe(before.name)
+
+    useShipPlannerStore.getState().setPartQty('test-part-key', 0) // cleanup
+  })
+
+  it('normalizes an old-shape (flat string[]) patches entry the same way a persisted build would migrate', () => {
+    useShipPlannerStore.getState().importBuildData({
+      parts: { 'test-part-key': 4 },
+      patches: { 'test-part-key': ['patch-a', 'patch-b'] } as never
+    })
+    expect(useShipPlannerStore.getState().activeBuild().patches).toEqual({
+      'test-part-key': [{ qty: 4, patchKeys: ['patch-a', 'patch-b'] }]
+    })
+
+    useShipPlannerStore.getState().setPartQty('test-part-key', 0) // cleanup
+  })
+
+  it('clamps an imported allocation total that exceeds its own part qty', () => {
+    useShipPlannerStore.getState().importBuildData({
+      parts: { 'test-part-key': 2 },
+      patches: { 'test-part-key': [{ qty: 5, patchKeys: ['patch-a'] }] }
+    })
+    expect(useShipPlannerStore.getState().activeBuild().patches?.['test-part-key']).toEqual([
+      { qty: 2, patchKeys: ['patch-a'] }
+    ])
+
+    useShipPlannerStore.getState().setPartQty('test-part-key', 0) // cleanup
+  })
+})
