@@ -53,6 +53,36 @@ const SHIP_PARTS: ShipPartDef[] = [
     itemName: 'Small Cartridge',
     category: 'Ammunition',
     stats: {}
+  },
+  {
+    key: 'mining-laser__basic-laser',
+    itemName: 'Basic Laser',
+    category: 'Mining Laser',
+    stats: { miningTier: { value: 2, unit: '' }, systemRequirements: { value: 50, unit: 'SP' } }
+  },
+  {
+    key: 'mining-laser__strong-laser',
+    itemName: 'Strong Laser',
+    category: 'Mining Laser',
+    stats: { miningTier: { value: 5, unit: '' }, systemRequirements: { value: 80, unit: 'SP' } }
+  },
+  {
+    key: 'radar__weak-detector',
+    itemName: 'Weak Detector',
+    category: 'Radar',
+    stats: { maxRange: { value: 40, unit: 'np' }, scanningTier: { value: 1, unit: '' } }
+  },
+  {
+    key: 'radar__strong-detector',
+    itemName: 'Strong Detector',
+    category: 'Radar',
+    stats: { maxRange: { value: 100, unit: 'np' }, scanningTier: { value: 3, unit: '' } }
+  },
+  {
+    key: 'light__headlight',
+    itemName: 'Headlight',
+    category: 'Light',
+    stats: { lightAngle: { value: 90, unit: '' } }
   }
 ]
 const SHIP_PARTS_BY_KEY = Object.fromEntries(SHIP_PARTS.map((p) => [p.key, p]))
@@ -84,6 +114,13 @@ const PATCHES: PatchDef[] = [
       { statKey: 'miningOutputIncrease', value: 25, percent: false, unit: '%' }, // e.g. a Mining Laser loot-bonus with no base value at all
       { statKey: 'shieldMaxCharge', value: 999, percent: true, unit: '%' } // a percent effect targeting a stat this part doesn't have -> must stay a no-op, not "introduce from zero"
     ]
+  },
+  {
+    key: 'laser__laser-patch-mining-tier-ii',
+    itemName: 'Laser Patch: Mining Tier II',
+    family: 'Laser',
+    tier: 2,
+    effects: [{ statKey: 'miningTier', value: 4, percent: false, unit: '' }]
   }
 ]
 const PATCHES_BY_KEY = Object.fromEntries(PATCHES.map((p) => [p.key, p]))
@@ -291,6 +328,43 @@ describe('patch effects', () => {
       // clamped to exactly 2 patched, 0 unpatched, not 2*270 plus a phantom unpatched group
       expect(totals.raw.systemRequirements).toBe(540)
     })
+  })
+})
+
+describe('AggregateByMax stats (Mining Tier, Light Angle, Scanning Tier, Radar Max Range)', () => {
+  it('Mining Tier takes the single highest laser, not the sum, across different part keys', () => {
+    const totals = computeShipTotals({ 'mining-laser__basic-laser': 3, 'mining-laser__strong-laser': 1 })
+    // Old (wrong) sum would be 2*3 + 5*1 = 11 -- the real mechanic is only one laser's Tier
+    // ever applies at a time, so the ship's Mining Tier is just the highest one carried, 5.
+    expect(totals.raw.miningTier).toBe(5)
+  })
+
+  it('a patched allocation can push a single instance above every other contributor', () => {
+    // 2 unpatched Basic Lasers (Tier 2) plus 1 Strong Laser (Tier 5) plus 1 Basic Laser
+    // patched to Tier 2+4=6 -- the patched instance is now the overall max, not the
+    // Strong Laser's unpatched 5, and not summed with anything else.
+    const totals = computeShipTotals(
+      { 'mining-laser__basic-laser': 3, 'mining-laser__strong-laser': 1 },
+      { 'mining-laser__basic-laser': [{ qty: 1, patchKeys: ['laser__laser-patch-mining-tier-ii'] }] }
+    )
+    expect(totals.raw.miningTier).toBe(6)
+  })
+
+  it('Radar Max Range and Scanning Tier each take the max independently across different radar parts', () => {
+    const totals = computeShipTotals({ 'radar__weak-detector': 5, 'radar__strong-detector': 1 })
+    expect(totals.raw.maxRange).toBe(100) // not 40*5 + 100*1 = 300
+    expect(totals.raw.scanningTier).toBe(3) // not 1*5 + 3*1 = 8
+  })
+
+  it('Light Angle takes the max across multiple identical lights, not qty × value', () => {
+    const totals = computeShipTotals({ light__headlight: 4 })
+    expect(totals.raw.lightAngle).toBe(90) // not 90*4 = 360
+  })
+
+  it('a different stat on the same parts keeps summing normally alongside the max-aggregated one', () => {
+    const totals = computeShipTotals({ 'mining-laser__basic-laser': 3, 'mining-laser__strong-laser': 1 })
+    expect(totals.raw.miningTier).toBe(5) // max, not summed
+    expect(totals.raw.systemRequirements).toBe(230) // 50*3 + 80*1 = 230, summed as normal
   })
 })
 

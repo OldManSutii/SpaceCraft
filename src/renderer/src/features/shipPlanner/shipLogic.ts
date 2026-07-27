@@ -114,11 +114,30 @@ function applyPatches(statsBag: Record<string, number>, patchKeys: string[]): vo
 }
 
 /**
- * Sums one already-resolved (and possibly patched) stat bag into `raw`,
- * scaled by `qty` — shared between an allocation's patched contribution and
- * the unpatched remainder's base contribution, so both go through the exact
- * same accumulation logic. Returns this group's own power-generation split
- * (by category) so the caller can add it into the running totals; done as a
+ * Stats the game's own `attribute` sheet flags `AggregateByMax` (CDB
+ * `props.flags` bit 10) instead of the default sum — confirmed directly
+ * against `data.cdb.json`, not inferred: `MiningTier` (id `MiningTier`,
+ * flags 1026), `Light Angle` (id `SpotLightAngle`, flags 1025), `Scanning
+ * Tier` (id `MaxScanningTier`, flags 1026), and Radar's own `Max Range`
+ * (id `RadarRange`, flags 1024, our `maxRange` key — the only category that
+ * uses it). Only the single highest contributing part's own value counts,
+ * matching the real mechanic (e.g. only one mining laser's Tier applies at
+ * a time, not every laser's stacked together) — `qty`/multiple copies of the
+ * same part, and every other part contributing the same stat, are irrelevant
+ * beyond "is there a higher one". A fifth flagged attribute, `ProjectileSpeed`
+ * (`AggregateByPriority`, bit 11: "value comes only from Ammo first, then
+ * Skill, then Tools (sum)"), is a materially different, category-priority
+ * rule this planner doesn't model yet — left alone, tracked separately.
+ */
+const MAX_AGGREGATED_STATS = new Set(['miningTier', 'lightAngle', 'scanningTier', 'maxRange'])
+
+/**
+ * Sums (or, for `MAX_AGGREGATED_STATS`, takes the highest single contributor
+ * of) one already-resolved (and possibly patched) stat bag into `raw`, scaled
+ * by `qty` — shared between an allocation's patched contribution and the
+ * unpatched remainder's base contribution, so both go through the exact same
+ * accumulation logic. Returns this group's own power-generation split (by
+ * category) so the caller can add it into the running totals; done as a
  * return value rather than a mutable accumulator parameter to keep this
  * function free of side effects beyond `raw`/`thrustValues`/`boostThrustValues`.
  */
@@ -131,7 +150,11 @@ function accumulateStatsGroup(
   boostThrustValues: number[]
 ): { powerGenerationSolar: number; powerGenerationGenerators: number } {
   for (const [statKey, value] of Object.entries(statsBag)) {
-    raw[statKey] = (raw[statKey] ?? 0) + value * qty
+    if (MAX_AGGREGATED_STATS.has(statKey)) {
+      raw[statKey] = raw[statKey] === undefined ? value : Math.max(raw[statKey], value)
+    } else {
+      raw[statKey] = (raw[statKey] ?? 0) + value * qty
+    }
     if (statKey === 'thrust') for (let i = 0; i < qty; i++) thrustValues.push(value)
     if (statKey === 'boostThrust') for (let i = 0; i < qty; i++) boostThrustValues.push(value)
   }
@@ -146,7 +169,7 @@ function accumulateStatsGroup(
 }
 
 export interface ShipTotals {
-  /** Every numeric stat, linearly summed across every selected part — the game's own "blanket rule" with no exceptions. Normalized keys, see docs/V2-ROADMAP.md. */
+  /** Every numeric stat, linearly summed across every selected part — the game's own default rule — except the handful in `MAX_AGGREGATED_STATS` (see its doc comment), which take the single highest contributor instead. Normalized keys, see docs/V2-ROADMAP.md. */
   raw: Record<string, number>
 
   totalPieceCount: number

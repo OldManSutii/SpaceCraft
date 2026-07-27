@@ -1013,6 +1013,53 @@ in-game `32.8` reading.
 
 ---
 
+## Post-v2.0 refinements #9: Mining Tier (and 3 more stats) don't stack — confirmed via `AggregateByMax`
+
+Backlog item from refinements #8: "Mining Tier does not stack from every
+laser, only the highest mining tier from a single active laser applies."
+
+- **Found the real mechanism in the CDB, not just Mining Tier's own
+  description.** `data.cdb.json`'s `attribute@props` sub-sheet documents its
+  `flags` column as a named bitfield, and one of its bits is literally
+  `AggregateByMax`. Checking every attribute in the sheet for that bit set
+  (rather than special-casing just `MiningTier`) turned up **four** stats
+  flagged this way: `MiningTier` (flags 1026), `SpotLightAngle`/"Light
+  Angle" (flags 1025), `MaxScanningTier`/"Scanning Tier" (flags 1026), and
+  `RadarRange`/"Max Range" (flags 1024 — confirmed via `shipParts.json` to
+  be the *only* attribute any category uses for our `maxRange` key, all on
+  Radar). All four get the exact same fix: the single highest contributing
+  part's own value counts, not the sum. A fifth flagged attribute,
+  `ProjectileSpeed` (`AggregateByPriority`, "value comes only from Ammo
+  first, then Skill, then Tools (sum)"), is a materially different
+  category-priority rule this planner doesn't model — left alone, filed as
+  its own backlog item rather than guessed at.
+- New `MAX_AGGREGATED_STATS` set in `shipLogic.ts`, checked inside
+  `accumulateStatsGroup()`'s existing per-statKey loop: for a flagged key,
+  `raw[statKey]` becomes `Math.max(raw[statKey], value)` (or just `value` if
+  nothing's contributed yet) instead of the default `+= value * qty` — every
+  other stat's accumulation is untouched. Works correctly across the existing
+  per-allocation-group
+  machinery for free: a patched allocation's own (already-patched) per-unit
+  value competes for the max exactly like an unpatched instance's base
+  value would, so a single patched laser can still become the ship's new
+  highest Mining Tier even with lower-tier lasers also equipped.
+
+**Verified**: `npm run typecheck` and `npm run test` pass (251/251, up from
+246 — 5 new `shipLogic.test.ts` cases: Mining Tier takes the max across
+different laser types, a patched single instance can become the new max,
+Radar Max Range/Scanning Tier each independently take the max, Light Angle
+takes the max across identical parts instead of scaling by qty, and a
+same-part-different-stat case confirming ordinary stats keep summing
+normally alongside a max-aggregated one). Live-verified under `xvfb-run` +
+a fresh-profile Playwright Electron driver: re-imported the same real build
+from refinements #8 (1× Hi-Pi Laser, base Tier 3, patched with "Mining Tier
+II" to Tier 5, plus 8× Cooling Laser at Tier 2 each) — Mining Tier now reads
+`5` (the single highest laser), not the old, incorrectly-summed `21`
+(`1×5 + 8×2`); Maneuverability still reads `32.84`, confirming this change
+didn't disturb the unrelated fix from the previous round.
+
+---
+
 ## Task Breakdown & Sequencing
 
 Two decisions confirmed since the initial roadmap, both affecting task order:
