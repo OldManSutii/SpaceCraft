@@ -71,9 +71,13 @@
   border-color: var(--amber);
 }
 .app-tabbar-overlay-btn {
+  /* Same fixed 32px height as the settings cog (.app-tabbar-settings-btn) --
+     width stays auto since this button carries a text label the cog
+     doesn't, but every other dimension (height, border, radius, padding
+     rhythm) and all hover/active styling come from the shared base class. */
   width: auto;
-  height: auto;
-  padding: 6px 10px;
+  height: 32px;
+  padding: 0 10px;
   display: flex;
   align-items: center;
   gap: 6px;

@@ -1358,6 +1358,37 @@ the 150-iteration cap by stacking a hull frame up to qty 150 while the
 locked Cockpit stayed at exactly qty 1 throughout, confirming locked parts
 are never touched by the search end-to-end in the real app.
 
+## Post-v2.0 refinements #15: Overlay button sizing matched to the settings cog
+
+Backlog item: the Overlay toggle button in the main toolbar renders at a
+different size than the settings cog next to it. Confirmed with the user
+before touching it: an earlier round (refinements item, task #53 in the
+tracker) deliberately added the "Overlay" text label so the button wasn't
+just an unlabeled icon — matching the cog exactly would mean reverting that
+back to icon-only, so rather than silently undoing an earlier explicit
+decision, asked which way to resolve the conflict. Chosen: **keep the text
+label**, but make every other dimension and all styling match the cog
+exactly (only the width differs, since it carries more content).
+
+- `App.css`'s `.app-tabbar-overlay-btn` (layered on the shared
+  `.app-tabbar-settings-btn` base class both buttons already use) had
+  `height: auto` with `padding: 6px 10px` — at its 11px font size this
+  rendered a few pixels shorter than the settings cog's fixed 32px square,
+  the actual "sizing" mismatch. Changed to `height: 32px` with `padding: 0
+  10px` (vertical centering now comes from the existing `display: flex;
+  align-items: center` instead of padding), matching the cog's height
+  exactly. `border`/`border-radius`/`background`/`color`/hover/active
+  styling were already shared via the base class and needed no change —
+  confirmed via computed-style comparison, not assumed.
+
+**Verified**: `npm run typecheck` and `npm run test` pass (291/291,
+unchanged — a pure CSS fix, no new logic to cover). Live-verified under
+`xvfb-run` + a fresh-profile Playwright Electron driver: read both
+buttons' real bounding boxes (`height: 32` for both, confirmed equal) and
+computed styles (`borderRadius: 6px`, `borderWidth: 1px`, identical
+`borderColor`/`background`/`color` on both) directly from the built app,
+not just the CSS source.
+
 ---
 
 ## Task Breakdown & Sequencing
