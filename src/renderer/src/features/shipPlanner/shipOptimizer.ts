@@ -50,13 +50,13 @@
  *     fixed from an actual reported build (see docs/V2-ROADMAP.md) where
  *     the search got permanently stuck at zero Engines as a result.
  */
-import { HULL_FRAMES, SHIP_PARTS } from './data'
+import { HULL_FRAMES, SHIP_PARTS, SHIP_PARTS_BY_KEY } from './data'
 import { itemExists } from '../../data/itemInfo'
 import { isItemOwned } from '../craftingCalculator/blueprintStore'
 import { computeShipTotals, type ShipTotals } from './shipLogic'
 import { getGoalStatValue, getGoalStatSearchValue } from './shipGoalStats'
 import { DEFAULT_SHIP_ENVIRONMENT, type ShipEnvironmentId } from './shipFormulas'
-import type { PatchAllocation, ShipParts } from './types'
+import type { PatchAllocation, ShipPartDef, ShipParts } from './types'
 
 export interface GoalConstraint {
   statKey: string
@@ -124,8 +124,73 @@ interface Candidate {
   singletonSlot?: string
 }
 
-/** `ownedRecipesOnly` excludes any candidate whose item has no currently-owned recipe (see blueprintStore.ts) — a player-controlled narrowing on top of `hidden` (game-wide "nobody can ever get this"), for "I personally haven't unlocked this yet even though it's obtainable in general." */
-function buildCandidatePool(ownedRecipesOnly: boolean): Candidate[] {
+/**
+ * Per-descent iteration ceiling. Raised from 150 once the multi-restart
+ * search made wall-clock time (plus the modal's Stop button) the real
+ * control — this now exists only as a runaway guard, not as a tuning knob.
+ *
+ * It still has to exist: a genuinely unbounded objective (maximize Power
+ * Storage with no constraints — batteries are weightless, so nothing ever
+ * stops the search adding another) would otherwise run forever. But it is
+ * no longer the *primary* bound — `deadline` below is, and that's what makes
+ * raising this safe. Raising the cap alone was measurably harmful: with the
+ * repair sub-loop also scaled to it (the O(n²) since fixed by
+ * MAX_REPAIR_STEPS) and no deadline inside the descent, a 12s search budget
+ * on real data took ~100s of wall clock and completed exactly **one**
+ * restart, destroying the local-optimum escape restarts exist to provide.
+ */
+const DEFAULT_MAX_ITERATIONS = 2000
+
+/**
+ * Ceiling on the repair chain run *inside* one outer iteration by the combo
+ * lookahead. Deliberately its own constant rather than reusing
+ * `maxIterations`: repair is a sub-loop nested in the descent loop, so
+ * sharing the cap makes total work O(maxIterations²). That was invisible at
+ * the old cap of 150 (22.5k evaluations worst case) and crippling at 2000
+ * (4M — 178× more). Repair converges in a handful of steps in practice; this
+ * is a runaway guard on a chain that is expected to be short, not a depth
+ * budget, so it stays fixed while the descent cap grows.
+ */
+const MAX_REPAIR_STEPS = 150
+
+/** The game's own `installOnceTag` value for the FTL Engine slot — the one slot the "Optimal FTL Engine" option reasons about (see optimalFtlWeightCap). */
+const FTL_ENGINE_SLOT = 'FTL Engine'
+
+/**
+ * The `Optimal up to` weight an FTL Engine publishes, or null if it doesn't
+ * publish one at all.
+ *
+ * Only 3 of the game's 6 FTL Engines carry this stat — Light (500),
+ * Mid-weight (1500), Heavy (5000). Eco, Advanced Solo and Advanced Support
+ * genuinely have no value, confirmed directly against `data.cdb.json` (not
+ * an extraction gap). Its CDB attribute id is literally
+ * `FakeFTLOptimalMaxWeight`: the "Fake" prefix marks it as an authored,
+ * display-only guideline rather than a computed mechanic. The *real*
+ * mechanic is continuous — jump fuel cost scales roughly as
+ * `(weight / FTLEngineWeightCapacity) ^ FTOilWeightCostPower` (0.9), so
+ * exceeding "optimal" is a smooth cost increase, never a hard block. That's
+ * exactly why this is offered as an opt-out planning preference rather than
+ * a hard validity rule.
+ */
+function ftlOptimalWeight(part: ShipPartDef): number | null {
+  return part.stats.optimalUpTo?.value ?? null
+}
+
+/**
+ * `ownedRecipesOnly` excludes any candidate whose item has no currently-owned
+ * recipe (see blueprintStore.ts) — a player-controlled narrowing on top of
+ * `hidden` (game-wide "nobody can ever get this"), for "I personally haven't
+ * unlocked this yet even though it's obtainable in general."
+ *
+ * `optimalFtlEngine` additionally drops any FTL Engine that publishes no
+ * `Optimal up to` weight (see ftlOptimalWeight). Without this the option
+ * couldn't do its job: Advanced FTL Engine - Support has nearly double the
+ * Heavy's raw weight capacity (4800 vs 2400) but publishes no optimal
+ * weight, so leaving it selectable would let the search equip it and grow
+ * weight without any cap at all — precisely the runaway this option exists
+ * to prevent.
+ */
+function buildCandidatePool(ownedRecipesOnly: boolean, optimalFtlEngine: boolean): Candidate[] {
   const candidates: Candidate[] = []
   for (const frame of HULL_FRAMES) {
     if (frame.hidden || !itemExists(frame.itemName)) continue
@@ -135,9 +200,33 @@ function buildCandidatePool(ownedRecipesOnly: boolean): Candidate[] {
   for (const part of SHIP_PARTS) {
     if (part.hidden || !itemExists(part.itemName)) continue
     if (ownedRecipesOnly && !isItemOwned(part.itemName)) continue
+    if (optimalFtlEngine && part.installOnceTag === FTL_ENGINE_SLOT && ftlOptimalWeight(part) === null) continue
     candidates.push({ key: part.key, singletonSlot: part.category === 'Cockpit' ? 'Cockpit' : part.installOnceTag })
   }
   return candidates
+}
+
+/**
+ * The weight ceiling implied by whichever FTL Engine a loadout has equipped,
+ * or null when it has none (nothing to be optimal *for* — same "no
+ * constraint to apply" spirit as a ratio constraint with a ~0 denominator).
+ * An engine equipped but publishing no optimal weight also yields null; with
+ * the option on those are already filtered out of the candidate pool, but a
+ * *locked* one can still be present, and locked choices are never overridden.
+ */
+function optimalFtlWeightCap(parts: ShipParts): number | null {
+  let cap: number | null = null
+  for (const [key, qty] of Object.entries(parts)) {
+    if (qty <= 0) continue
+    const part = SHIP_PARTS_BY_KEY[key]
+    if (!part || part.installOnceTag !== FTL_ENGINE_SLOT) continue
+    const optimal = ftlOptimalWeight(part)
+    if (optimal === null) continue
+    // Highest wins if somehow several are present (the game allows only one
+    // via installOnceTag, and shipValidity.ts already flags a violation).
+    cap = cap === null ? optimal : Math.max(cap, optimal)
+  }
+  return cap
 }
 
 function groupBySlot(candidates: Candidate[]): Map<string, Candidate[]> {
@@ -210,7 +299,8 @@ function evaluate(
   activeOverrides: Record<string, boolean>,
   environment: ShipEnvironmentId,
   constraints: GoalConstraint[],
-  ratioConstraints: RatioConstraint[]
+  ratioConstraints: RatioConstraint[],
+  optimalFtlEngine: boolean
 ): EvalResult {
   const totals = computeShipTotals(parts, patches, modeOverrides, activeOverrides, environment)
   // Gap uses the search-proxy reading (unclamped for a saturating stat like System
@@ -239,6 +329,24 @@ function evaluate(
     const met = realRatio === null || (c.op === '>=' ? realRatio >= c.percentValue : realRatio <= c.percentValue)
     if (!met) allTrulySatisfied = false
   }
+  // "Optimal FTL Engine": total ship weight should stay within whatever the
+  // equipped FTL Engine is calibrated for. Handled here rather than as a
+  // pre-built GoalConstraint because the ceiling isn't a fixed number -- it
+  // moves as the search swaps engines, so it has to be re-read from the
+  // candidate loadout on every evaluation. Weight has no search-proxy
+  // distinction (it's a plain sum, never clamped), so the same value serves
+  // as both the gradient signal and the satisfied test.
+  if (optimalFtlEngine) {
+    const cap = optimalFtlWeightCap(parts)
+    if (cap !== null) {
+      const weight = totals.raw.weight ?? 0
+      const over = Math.max(0, weight - cap)
+      if (over > 0) {
+        constraintGap += over / cap
+        allTrulySatisfied = false
+      }
+    }
+  }
   const hardIssueCount = totals.validityIssues.length
   return { totals, violationScore: hardIssueCount * 1000 + constraintGap, satisfied: hardIssueCount === 0 && allTrulySatisfied }
 }
@@ -261,12 +369,13 @@ function bestMove(
   environment: ShipEnvironmentId,
   constraints: GoalConstraint[],
   ratioConstraints: RatioConstraint[],
+  optimalFtlEngine: boolean,
   score: (ev: EvalResult) => number
 ): Move | null {
   let best: Move | null = null
   let bestScore = EPSILON
   for (const candidateParts of candidateMoves(baseParts, candidates, bySlot)) {
-    const evalResult = evaluate(candidateParts, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints)
+    const evalResult = evaluate(candidateParts, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine)
     const s = score(evalResult)
     if (s > bestScore) {
       bestScore = s
@@ -308,6 +417,7 @@ function repairToConvergence(
   environment: ShipEnvironmentId,
   constraints: GoalConstraint[],
   ratioConstraints: RatioConstraint[],
+  optimalFtlEngine: boolean,
   maxSteps: number,
   protectedKeys: string[]
 ): Move {
@@ -316,7 +426,7 @@ function repairToConvergence(
   let current = startParts
   let currentEval = startEval
   for (let i = 0; i < maxSteps && currentEval.violationScore > EPSILON; i++) {
-    const step = bestMove(current, repairCandidates, repairBySlot, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, (ev) => currentEval.violationScore - ev.violationScore)
+    const step = bestMove(current, repairCandidates, repairBySlot, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, (ev) => currentEval.violationScore - ev.violationScore)
     if (!step) break
     current = step.parts
     currentEval = step.evalResult
@@ -334,14 +444,27 @@ export function runAutoFill(
   },
   lockedParts: Record<string, boolean>,
   goal: AutoFillGoal,
-  maxIterations = 150,
-  ownedRecipesOnly = false
+  maxIterations = DEFAULT_MAX_ITERATIONS,
+  ownedRecipesOnly = false,
+  optimalFtlEngine = false,
+  /**
+   * Optional wall-clock cutoff (epoch ms) for this single descent. Without
+   * it a descent on an unbounded objective simply runs to `maxIterations`
+   * however long that takes, which made the multi-restart search's
+   * `timeBudgetMs` badly dishonest — measured at ~100s of real work for a
+   * 12s budget, all of it inside restart #1. Checked once per outer
+   * iteration (each is already an O(candidates) sweep, so a Date.now() per
+   * iteration is free) and the partial descent is returned as-is: a greedy
+   * descent's current position is always a real, evaluated loadout, never a
+   * half-applied move.
+   */
+  deadline?: number
 ): AutoFillResult {
   const patches = build.patches ?? {}
   const modeOverrides = build.modeOverrides ?? {}
   const activeOverrides = build.activeOverrides ?? {}
   const environment = build.environment ?? DEFAULT_SHIP_ENVIRONMENT
-  const candidates = buildCandidatePool(ownedRecipesOnly).filter((c) => !lockedParts[c.key])
+  const candidates = buildCandidatePool(ownedRecipesOnly, optimalFtlEngine).filter((c) => !lockedParts[c.key])
   const bySlot = groupBySlot(candidates)
   const ratioConstraints = goal.ratioConstraints ?? []
   const objectiveSign = goal.direction === 'maximize' ? 1 : -1
@@ -368,13 +491,14 @@ export function runAutoFill(
   }
 
   const sweep = (baseParts: ShipParts, score: (ev: EvalResult) => number): Move | null =>
-    bestMove(baseParts, candidates, bySlot, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, score)
+    bestMove(baseParts, candidates, bySlot, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, score)
 
   let current: ShipParts = { ...build.parts }
-  let currentEval = evaluate(current, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints)
+  let currentEval = evaluate(current, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine)
   let iterations = 0
 
   for (; iterations < maxIterations; iterations++) {
+    if (deadline !== undefined && Date.now() >= deadline) break
     let chosen: Move | null = null
 
     if (currentEval.violationScore > EPSILON) {
@@ -399,7 +523,7 @@ export function runAutoFill(
       let combo: Move | null = null
       if (rawBest && rawBest.evalResult.violationScore > EPSILON) {
         const increasedKeys = Object.keys(rawBest.parts).filter((k) => (rawBest.parts[k] ?? 0) > (current[k] ?? 0))
-        const repaired = repairToConvergence(rawBest.parts, rawBest.evalResult, candidates, bySlot, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, maxIterations, increasedKeys)
+        const repaired = repairToConvergence(rawBest.parts, rawBest.evalResult, candidates, bySlot, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, MAX_REPAIR_STEPS, increasedKeys)
         if (repaired.evalResult.violationScore <= EPSILON) {
           const comboGain = objectiveSign * (objectiveValue(repaired.evalResult) - objectiveValue(currentEval))
           if (comboGain > EPSILON) combo = repaired
@@ -446,7 +570,9 @@ export function runAutoFill(
 export interface AutoFillSearchOptions {
   maxIterations?: number
   ownedRecipesOnly?: boolean
-  /** Wall-clock ceiling across every restart. The search always completes the descent it's in, so a single slow descent can overshoot slightly — this bounds "how long until it stops starting new work", not a hard interrupt. */
+  /** See buildCandidatePool/optimalFtlWeightCap — keeps total ship weight within the equipped FTL Engine's published "Optimal up to" weight, and restricts the FTL Engine slot to engines that publish one. */
+  optimalFtlEngine?: boolean
+  /** Wall-clock ceiling across every restart. Descents are themselves deadline-bounded (see runAutoFill's `deadline`), so overshoot is now one outer iteration's sweep rather than a whole unbounded descent — close to a hard ceiling, but still not an interrupt. */
   timeBudgetMs?: number
   /** Hard ceiling on restarts, whichever limit is hit first. */
   maxRestarts?: number
@@ -564,12 +690,32 @@ export function* runAutoFillSearchSteps(
   goal: AutoFillGoal,
   options: AutoFillSearchOptions = {}
 ): Generator<AutoFillProgress, AutoFillSearchResult, void> {
-  const { maxIterations = 150, ownedRecipesOnly = false, timeBudgetMs = 20000, maxRestarts = 200, seed = 0x5eed, onProgress, shouldCancel } = options
+  const {
+    maxIterations = DEFAULT_MAX_ITERATIONS,
+    ownedRecipesOnly = false,
+    optimalFtlEngine = false,
+    timeBudgetMs = 20000,
+    maxRestarts = 200,
+    seed = 0x5eed,
+    onProgress,
+    shouldCancel
+  } = options
   const startedAt = Date.now()
   const rng = makeRng(seed)
-  const candidates = buildCandidatePool(ownedRecipesOnly).filter((c) => !lockedParts[c.key])
+  const candidates = buildCandidatePool(ownedRecipesOnly, optimalFtlEngine).filter((c) => !lockedParts[c.key])
 
-  let best = runAutoFill(build, lockedParts, goal, maxIterations, ownedRecipesOnly)
+  // Every descent is bounded by the *overall* budget, not by a per-descent
+  // share of it. Rationing the budget was tried and measurably lost: capping
+  // each descent at a quarter of the budget bought 4 restarts instead of 1
+  // but dropped max Boost Speed on real data from 259.9 to 173.2, because
+  // that descent is still improving when the ration runs out. Restarts only
+  // pay off once a descent has actually converged — and a converged descent
+  // returns immediately, so it never hits this deadline in the first place.
+  // Descents that *do* hit it are exactly the ones where more depth beats
+  // more breadth.
+  const descentDeadline = (): number => startedAt + timeBudgetMs
+
+  let best = runAutoFill(build, lockedParts, goal, maxIterations, ownedRecipesOnly, optimalFtlEngine, descentDeadline())
   let restarts = 1
   let cancelled = false
   let hitTimeBudget = false
@@ -594,7 +740,7 @@ export function* runAutoFillSearchSteps(
       hitTimeBudget = true
       break
     }
-    const candidate = runAutoFill({ ...build, parts: perturb(best.parts, candidates, rng) }, lockedParts, goal, maxIterations, ownedRecipesOnly)
+    const candidate = runAutoFill({ ...build, parts: perturb(best.parts, candidates, rng) }, lockedParts, goal, maxIterations, ownedRecipesOnly, optimalFtlEngine, descentDeadline())
     restarts++
     if (isBetter(candidate, best, goal)) best = candidate
     onProgress?.(progress())

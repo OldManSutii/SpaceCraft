@@ -2021,7 +2021,171 @@ single descent vs. an 8s multi-restart search:
   attempts than it buys a cheap objective — an argument for Thorough on
   those specifically.
 
+## Post-v2.0 refinements #22: "Optimal FTL Engine" weight bound, and raising the iteration cap
+
+Follow-up to #21's finding that unconstrained maximize goals are unbounded.
+User-supplied domain knowledge closed the gap: exceeding the equipped FTL
+Engine's rated weight doesn't block FTL travel, it just costs more
+mag-plasma, so a player normally wants the engine to actually support the
+ship — which puts a natural soft ceiling on total weight.
+
+- **Investigated the data before implementing, and it changed the design.**
+  The stat is `Optimal up to` on the FTL Engine. Two things turned up that
+  the original request didn't account for, both confirmed directly against
+  `data.cdb.json` (not our extract):
+  1. **Only 3 of the 6 FTL Engines publish it** — Light (500), Mid-weight
+     (1500), Heavy (5000). Eco, Advanced Solo and Advanced Support have no
+     value at all. That matters because **Advanced Support has nearly double
+     the Heavy's raw `FTLEngineWeightCapacity` (4800 vs 2400)** — it's
+     arguably the better heavy-ship engine, yet publishes no optimal weight.
+     Leaving it selectable would let the search equip it and grow weight with
+     no cap, defeating the option entirely.
+  2. **The stat's CDB id is literally `FakeFTLOptimalMaxWeight`.** The "Fake"
+     prefix marks it as an authored display guideline, not a computed
+     mechanic. The real mechanic is continuous: jump fuel cost scales as
+     roughly `(weight / FTLEngineWeightCapacity) ^ FTOilWeightCostPower`
+     (0.9, from the constants sheet), so exceeding "optimal" is a smooth cost
+     increase rather than a cliff — exactly as the user described. That's why
+     this ships as a default-on *planning preference*, not a hard validity
+     rule.
+  - Resolution (user decision, after being shown the above): when the option
+    is on, the FTL Engine slot is restricted to engines that publish an
+    optimal weight. Guarantees a real ceiling (max 5000t) at the cost of
+    excluding Eco/Advanced while enabled. The alternative — deriving an
+    estimated optimal for the missing three by scaling their weight capacity
+    — was rejected as inventing data the game doesn't state.
+- **Implementation**: `optimalFtlEngine` flag on `runAutoFill`/
+  `runAutoFillSearch`. `buildCandidatePool` drops FTL Engines with no
+  published optimal; `evaluate()` adds a violation proportional to how far
+  total weight exceeds `optimalFtlWeightCap(parts)`. Handled inside
+  `evaluate()` rather than as a pre-built `GoalConstraint` because the
+  ceiling isn't fixed — it moves as the search swaps engines, so it has to be
+  re-read from each candidate loadout. A **locked** FTL Engine is never
+  swapped (locked choices are absolute), so its own rating becomes the cap;
+  a locked engine with no published optimal correctly imposes no cap.
+- **Important limit, measured not assumed — this does *not* bound
+  everything.** Auditing which parts actually carry weight: **only Cockpits
+  (11) and Wings (8) do**, plus hull frames. Every Battery, Generator,
+  Engine, Shield, Radar, Mining Laser etc. has *zero* weight. So the FTL
+  weight cap bounds **hull growth**, and therefore anything weight-sensitive
+  (Boost Speed, Top Speed, Maneuverability, Integrity), but it does **not**
+  bound accumulation of weightless parts — "maximize Power Storage" with no
+  constraints is still unbounded, because batteries cost nothing in weight.
+  It becomes a true global bound only in combination with a System
+  Efficiency constraint (more parts → more SP requirement → more hull → more
+  weight → capped). See the module-slot item below: there is a second,
+  stronger bound we don't model yet that would close this properly.
+
+### Performance: the cap raise was harmful on its own, and why
+
+Raising `DEFAULT_MAX_ITERATIONS` 150 → 2000 was requested as a natural
+follow-on ("if weight is now capped, can the iteration cap go up or away?").
+Benchmarked against real data before and after, it turned out to be a
+**regression** until two other things were fixed. Recording the numbers
+because the failure mode is entirely invisible from reading the code:
+
+| | before fixes | after fixes |
+|---|---|---|
+| 5 searches, 12s budget each (60s budgeted) | **509s** wall clock | **61s** |
+| restarts completed per search | **1** | 4+ |
+
+Two root causes, both fixed:
+
+1. **The repair sub-loop shared the descent's cap.** `repairToConvergence`
+   is called from *inside* the descent loop and was passed `maxIterations`
+   as its own `maxSteps`, making total work O(maxIterations²) — 22.5k
+   evaluations at 150, 4M at 2000 (178×). Now a separate
+   `MAX_REPAIR_STEPS = 150`: repair converges in a handful of steps in
+   practice, so it's a runaway guard on a chain expected to be short, not a
+   depth budget, and it stays fixed while the descent cap grows.
+2. **Nothing bounded a descent by wall clock.** `timeBudgetMs` only gated
+   *starting* a new restart, so one unbounded descent ran to 2000 iterations
+   however long that took — which is how a 12s budget became ~100s, all of
+   it inside restart #1. `runAutoFill` now takes an optional `deadline` and
+   checks it once per outer iteration (each is already an O(candidates)
+   sweep, so the `Date.now()` is free). A greedy descent's current position
+   is always a real evaluated loadout, so returning a partial descent is
+   safe.
+
+**Rationing the budget per descent was tried and rejected.** Capping each
+descent at ¼ of the budget did buy 4 restarts instead of 1, but dropped max
+Boost Speed on real data from **259.9 to 173.2** — that descent is still
+improving when the ration runs out. Restarts only pay off *after* a descent
+converges, and a converged descent returns immediately without ever reaching
+the deadline. So descents are bounded by the overall budget only: the ones
+that actually hit it are exactly the ones where depth beats breadth.
+
+Net: the cap raise is retained, but it is no longer the primary bound —
+wall-clock is, which is what makes raising it safe. It is deliberately not
+*removed*, since a genuinely unbounded objective still needs a finite
+descent for the deadline check to be reached at a sane frequency.
+
+**One accepted cost: seeded determinism now holds only while the time budget
+isn't binding.** Once a descent is cut mid-flight by its deadline, two runs
+with the same seed legitimately diverge — measured at a 1200ms budget as 772
+vs 797 Engines on an unbounded objective. This is inherent to any
+wall-clock-bounded search rather than a defect: you can have an honest time
+budget or exact reproducibility under one, not both, and an honest budget is
+worth more here. The seed still fully determines *which* basins get
+explored; the clock determines how far each gets to go. `shipOptimizer.test.ts`'s
+determinism test therefore bounds itself by `maxRestarts` with a
+deliberately slack budget, and asserts `hitTimeBudget === false` so the
+precondition for the guarantee is checked rather than assumed.
+
+Test-suite note: the same tests now pin their own `TEST_MAX_ITERATIONS`
+instead of inheriting `DEFAULT_MAX_ITERATIONS`. They assert search
+*mechanics* (does the combo move fire, does repair avoid backtracking, are
+restarts counted) on a fixture whose objective is unbounded, so inheriting
+the default coupled test runtime to a production tuning value — the 150 →
+2000 change alone pushed this file from ~13s to 189s and produced nine
+spurious failures. Runtime is back to ~6s for the same 36 tests.
+
 ## Backlog (queued, not yet started)
+
+**Internal-module slots: the missing bound on weightless parts.** Raised by
+the user while reviewing the FTL weight cap above, and it's the real answer
+to "maximize Power Storage is unbounded". Internal modules must each occupy
+a **module slot**, and **every hull piece provides exactly 1 slot regardless
+of size — except Solid frames, which provide none.** So the true constraint
+is `count(internal modules) ≤ count(non-Solid hull pieces)`, and *that*
+closes the loop the weight cap can't: another Battery needs another hull
+piece, which has weight, which the FTL cap then bounds. Together they make
+even a weightless objective globally bounded.
+
+CDB grounding, verified before writing any of this down:
+
+- **The internal/external split is first-class data**, in the `itemType`
+  tree, not something we need to infer. `ShipModule` is literally named
+  *"Internal Module"*, `ShipTool` is *"External Module"*, and both sit under
+  `ShipElement` alongside `ShipPart` (hull/cockpit/engine/wing/deco):
+  - **Internal** (`ShipModule`): Storage Module, FTL Module, Shield, Power
+    Module, Battery, Heat Module, Control Mod — plus four items typed as
+    bare `ShipModule` (Kinetic Shield Projector, Thermal Shield, Stealth
+    Micro/Macro-Projector), which is our `Module` category.
+  - **External** (`ShipTool`): Gathering/Mining Tool, Radar, Solar Panel,
+    Heat Panel, Weapon, Booster, Light, Specialized Tools.
+  - Neither: Shuttle/Freighter type as `Shuttle` → `Automate` →
+    `AnyResource`, i.e. cargo, not a slotted module.
+  Our `shipParts.json` `category` values map 1:1 onto these, so tagging is a
+  derivation, not new data entry.
+- **The per-piece slot count is *not* in the CDB** — no `slots` attribute
+  exists on hull items (the `ModuleSlot` id in the CDB is just a UI
+  background icon). That's consistent with the count being a uniform
+  constant (1) rather than authored per row. The Solid exception *is*
+  visible in the data, though indirectly: comparing all seven materials at
+  the same 4x3x1 size, **`SystemSupport` is present on every one except
+  `ShipHull_Platinum` (Solid)**, which carries `Frame`, `ShipWeight`,
+  `Hull`, heat stats and `ShipDecoSupport` but no `SystemSupport` at all.
+  Our `hullFrames.json` already encodes that correctly as `sp: 0` for all
+  six Solid frames (`cdbVerified: true`).
+- Caveat for whoever implements: SP and slots are **two different limits**
+  that happen to coincide on Solid frames. SP is a variable-size capacity
+  parts consume in differing amounts (`systemRequirements`); slots are a
+  plain integer count. Enforcing SP does not enforce slots, so this needs
+  its own validity check in `shipValidity.ts`, its own violation term in
+  `shipOptimizer.ts`'s `evaluate()`, and a counter in the totals panel. The
+  "1 per piece" figure is user-supplied game knowledge, not CDB-derived —
+  worth confirming in-game against a Solid-heavy build before relying on it.
 
 **Global "export/import everything" from the main title bar.** The user
 wants one action that exports *all* persisted app data at once — every

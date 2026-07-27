@@ -88,9 +88,48 @@ const SHIP_PARTS: ShipPartDef[] = [
     itemName: 'Backup Generator',
     category: 'Power Generator',
     stats: { powerGeneration: { value: 5, unit: 'MA' }, systemRequirements: { value: 15, unit: 'SP' } }
+  },
+  // FTL Engines for the "Optimal FTL Engine" option: two publishing an
+  // `optimalUpTo` weight and one deliberately without, mirroring the real
+  // game data where only 3 of 6 engines carry the stat at all.
+  {
+    key: 'ftl__small',
+    itemName: 'Small FTL Engine',
+    category: 'FTL Module',
+    installOnceTag: 'FTL Engine',
+    stats: { systemRequirements: { value: 10, unit: 'SP' }, optimalUpTo: { value: 100, unit: 't' } }
+  },
+  {
+    key: 'ftl__large',
+    itemName: 'Large FTL Engine',
+    category: 'FTL Module',
+    installOnceTag: 'FTL Engine',
+    stats: { systemRequirements: { value: 20, unit: 'SP' }, optimalUpTo: { value: 400, unit: 't' } }
+  },
+  {
+    key: 'ftl__uncapped',
+    itemName: 'Uncapped FTL Engine',
+    category: 'FTL Module',
+    installOnceTag: 'FTL Engine',
+    stats: { systemRequirements: { value: 15, unit: 'SP' } }
   }
 ]
 const SHIP_PARTS_BY_KEY = Object.fromEntries(SHIP_PARTS.map((p) => [p.key, p]))
+
+/**
+ * Iteration cap for tests that assert search *mechanics* -- does the combo
+ * move fire, does repair avoid backtracking, are restarts counted correctly
+ * -- rather than result quality. Pinned rather than inherited from
+ * DEFAULT_MAX_ITERATIONS deliberately: these fixtures maximize `raw.thrust`
+ * with weightless, free Engines, so the objective is genuinely unbounded and
+ * every descent runs to whatever the cap happens to be. Inheriting the
+ * default coupled test *runtime* to a production tuning value -- when that
+ * default went 150 -> 2000, these tests jumped to ~11s per descent and timed
+ * out, while still only asserting behaviour that happens in the first
+ * handful of iterations. Tests that are genuinely about depth or result
+ * quality pass their own budget instead.
+ */
+const TEST_MAX_ITERATIONS = 150
 
 const PATCHES: PatchDef[] = []
 const PATCHES_BY_KEY = {}
@@ -198,7 +237,7 @@ describe('runAutoFill', () => {
       objectiveKey: 'raw.thrust',
       direction: 'maximize',
       constraints: [{ statKey: 'systemEfficiency', op: '>=', value: 100 }]
-    })
+    }, TEST_MAX_ITERATIONS)
     expect(result.satisfied).toBe(true)
     expect(result.totals.systemRequirements).toBeLessThanOrEqual(result.totals.systemSupport)
     // Couldn't have pushed Requirement past the original 1000 Support budget
@@ -247,7 +286,7 @@ describe('runAutoFill', () => {
       ratioConstraints: [
         { numeratorKeys: ['powerGenerationTotal'], denominatorKeys: ['powerUsageEngines', 'powerUsageBoost'], op: '>=', percentValue: 80 }
       ]
-    })
+    }, TEST_MAX_ITERATIONS)
     expect(result.satisfied).toBe(true)
     const usage = result.totals.powerUsageEngines + result.totals.powerUsageBoost
     const production = result.totals.powerGenerationSolar + result.totals.powerGenerationGenerators
@@ -275,7 +314,7 @@ describe('runAutoFill', () => {
       ratioConstraints: [
         { numeratorKeys: ['powerGenerationTotal'], denominatorKeys: ['powerUsageEngines', 'powerUsageBoost'], op: '>=', percentValue: 100 }
       ]
-    })
+    }, TEST_MAX_ITERATIONS)
     expect(result.satisfied).toBe(true)
     expect(result.totals.attenuatedThrust).toBeGreaterThan(0) // didn't stay stuck at zero engines
     expect(result.parts['generator__basic'] ?? 0).toBeGreaterThanOrEqual(2)
@@ -299,7 +338,7 @@ describe('runAutoFill', () => {
       ratioConstraints: [
         { numeratorKeys: ['powerGenerationTotal'], denominatorKeys: ['powerUsageEngines', 'powerUsageBoost'], op: '>=', percentValue: 100 }
       ]
-    })
+    }, TEST_MAX_ITERATIONS)
     const engineQty = (result.parts['engine__strong'] ?? 0) + (result.parts['engine__weak'] ?? 0)
     expect(engineQty).toBeGreaterThan(0)
   })
@@ -439,7 +478,7 @@ describe('runAutoFill', () => {
   it('objectiveMin is a required floor for a maximize goal -- satisfied once cleared', () => {
     const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'battery__basic': 1 } }
     const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
-    const result = runAutoFill(build, locked, { objectiveKey: 'raw.thrust', direction: 'maximize', objectiveMin: 25, constraints: [] })
+    const result = runAutoFill(build, locked, { objectiveKey: 'raw.thrust', direction: 'maximize', objectiveMin: 25, constraints: [] }, TEST_MAX_ITERATIONS)
     expect(result.satisfied).toBe(true)
     expect(result.totals.raw.thrust).toBeGreaterThanOrEqual(25)
   })
@@ -485,6 +524,56 @@ describe('runAutoFill', () => {
   })
 })
 
+describe('optimalFtlEngine option', () => {
+  // Maximizing hull piles on weight (50/piece) without limit, so this goal
+  // is exactly the runaway the option is meant to bound.
+  const goal = { objectiveKey: 'effectiveHull', direction: 'maximize' as const, constraints: [] }
+
+  it('caps total weight at a LOCKED engine\'s published optimal weight, and never swaps the locked engine', () => {
+    const build = { parts: { 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'ftl__small': 1 } }
+    const locked = { 'ftl__small': true }
+    const r = runAutoFill(build, locked, goal, 400, false, true)
+    expect(r.parts['ftl__small']).toBe(1) // locked choice preserved
+    expect(r.totals.raw.weight ?? 0).toBeLessThanOrEqual(100) // ftl__small's optimalUpTo
+    expect(r.satisfied).toBe(true)
+  })
+
+  it('without the option the same build blows straight past that weight', () => {
+    const build = { parts: { 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'ftl__small': 1 } }
+    const locked = { 'ftl__small': true }
+    const r = runAutoFill(build, locked, goal, 400, false, false)
+    expect(r.totals.raw.weight ?? 0).toBeGreaterThan(100)
+  })
+
+  it('never equips an engine that publishes no optimal weight while the option is on', () => {
+    const r = runAutoFill({ parts: {} }, {}, goal, 400, false, true)
+    expect(r.parts['ftl__uncapped'] ?? 0).toBe(0)
+  })
+
+  it('leaves that engine selectable when the option is off', () => {
+    // Not asserting it *is* chosen (the search has no reason to want an FTL
+    // engine for a hull goal) -- just that the pool no longer excludes it.
+    const seeded = { parts: { 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'ftl__uncapped': 1 } }
+    const r = runAutoFill(seeded, { 'ftl__uncapped': true }, goal, 200, false, false)
+    expect(r.parts['ftl__uncapped']).toBe(1)
+  })
+
+  it('a locked engine with no published optimal imposes no cap, even with the option on', () => {
+    // Locked choices are never overridden, so an uncapped engine can still be
+    // present -- and with no optimal weight there is nothing to constrain to.
+    const build = { parts: { 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'ftl__uncapped': 1 } }
+    const r = runAutoFill(build, { 'ftl__uncapped': true }, goal, 400, false, true)
+    expect(r.parts['ftl__uncapped']).toBe(1)
+    expect(r.totals.raw.weight ?? 0).toBeGreaterThan(100)
+  })
+
+  it('with no FTL engine at all there is nothing to be optimal for, so no cap applies', () => {
+    const r = runAutoFill({ parts: { 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }, {}, goal, 400, false, true)
+    const ftlQty = (r.parts['ftl__small'] ?? 0) + (r.parts['ftl__large'] ?? 0) + (r.parts['ftl__uncapped'] ?? 0)
+    if (ftlQty === 0) expect(r.totals.raw.weight ?? 0).toBeGreaterThan(100)
+  })
+})
+
 describe('runAutoFillSearch (multi-restart)', () => {
   const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'battery__basic': 1 } }
   const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
@@ -492,21 +581,32 @@ describe('runAutoFillSearch (multi-restart)', () => {
 
   it('never returns a worse result than a single descent -- the unperturbed descent is always among the candidates', () => {
     const single = runAutoFill(build, locked, goal, 150)
-    const searched = runAutoFillSearch(build, locked, goal, { timeBudgetMs: 1500, maxRestarts: 50 })
+    const searched = runAutoFillSearch(build, locked, goal, { maxIterations: TEST_MAX_ITERATIONS, timeBudgetMs: 1500, maxRestarts: 50 })
     expect(searched.totals.raw.thrust ?? 0).toBeGreaterThanOrEqual(single.totals.raw.thrust ?? 0)
     expect(searched.restarts).toBeGreaterThan(1)
   })
 
+  // Budget is deliberately far larger than these 12 restarts need, so the
+  // run is bounded by maxRestarts and never by wall clock. That distinction
+  // is the whole point: seeded determinism holds only while the *time
+  // budget* isn't the binding limit. Once descents are cut mid-flight by
+  // their deadline (see runAutoFill's `deadline`), identical seeds
+  // legitimately diverge -- observed at 1200ms here as 772 vs 797 Engines
+  // on an unbounded objective. That's inherent to any wall-clock-bounded
+  // search, not a bug to fix: you can have an honest time budget or exact
+  // reproducibility under one, not both. The seed governs which basins get
+  // explored; the clock governs how far each gets to go.
   it('is deterministic for a given seed, and a different seed is still a valid search', () => {
-    const a = runAutoFillSearch(build, locked, goal, { timeBudgetMs: 1200, maxRestarts: 12, seed: 1 })
-    const b = runAutoFillSearch(build, locked, goal, { timeBudgetMs: 1200, maxRestarts: 12, seed: 1 })
+    const a = runAutoFillSearch(build, locked, goal, { maxIterations: TEST_MAX_ITERATIONS, timeBudgetMs: 60000, maxRestarts: 3, seed: 1 })
+    const b = runAutoFillSearch(build, locked, goal, { maxIterations: TEST_MAX_ITERATIONS, timeBudgetMs: 60000, maxRestarts: 3, seed: 1 })
     expect(b.parts).toEqual(a.parts)
-    const c = runAutoFillSearch(build, locked, goal, { timeBudgetMs: 1200, maxRestarts: 12, seed: 999 })
+    expect(a.hitTimeBudget).toBe(false) // the guarantee above only holds here
+    const c = runAutoFillSearch(build, locked, goal, { maxIterations: TEST_MAX_ITERATIONS, timeBudgetMs: 60000, maxRestarts: 3, seed: 999 })
     expect(c.satisfied).toBe(true)
   })
 
   it('stops at maxRestarts and reports how many ran', () => {
-    const r = runAutoFillSearch(build, locked, goal, { timeBudgetMs: 60000, maxRestarts: 4 })
+    const r = runAutoFillSearch(build, locked, goal, { maxIterations: TEST_MAX_ITERATIONS, timeBudgetMs: 60000, maxRestarts: 4 })
     expect(r.restarts).toBe(4)
     expect(r.hitTimeBudget).toBe(false)
     expect(r.cancelled).toBe(false)
@@ -515,6 +615,7 @@ describe('runAutoFillSearch (multi-restart)', () => {
   it('honours shouldCancel between restarts, returning the best found so far', () => {
     let calls = 0
     const r = runAutoFillSearch(build, locked, goal, {
+      maxIterations: TEST_MAX_ITERATIONS,
       timeBudgetMs: 60000,
       maxRestarts: 1000,
       shouldCancel: () => ++calls >= 3
@@ -527,6 +628,7 @@ describe('runAutoFillSearch (multi-restart)', () => {
   it('reports progress after every descent, with a monotonically non-worsening best objective', () => {
     const seen: number[] = []
     runAutoFillSearch(build, locked, goal, {
+      maxIterations: TEST_MAX_ITERATIONS,
       timeBudgetMs: 60000,
       maxRestarts: 6,
       onProgress: (p) => seen.push(p.bestObjective ?? 0)
@@ -537,7 +639,7 @@ describe('runAutoFillSearch (multi-restart)', () => {
 
   it('respects a time budget rather than running to maxRestarts', () => {
     const t0 = Date.now()
-    const r = runAutoFillSearch(build, locked, goal, { timeBudgetMs: 300, maxRestarts: 100000 })
+    const r = runAutoFillSearch(build, locked, goal, { maxIterations: TEST_MAX_ITERATIONS, timeBudgetMs: 300, maxRestarts: 100000 })
     // The budget bounds "stop starting new descents", so a single in-flight
     // descent can overshoot -- generous upper bound, the point is it stopped
     // far short of 100000 restarts rather than finishing them all.

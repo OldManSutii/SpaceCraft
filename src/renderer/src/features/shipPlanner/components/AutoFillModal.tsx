@@ -63,6 +63,7 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
   const [constraints, setConstraints] = useState<GoalConstraint[]>([])
   const [ratioConstraints, setRatioConstraints] = useState<RatioConstraint[]>([])
   const [ownedRecipesOnly, setOwnedRecipesOnly] = useState(true)
+  const [optimalFtlEngine, setOptimalFtlEngine] = useState(true)
   const [effort, setEffort] = useState<EffortId>('standard')
   const [phase, setPhase] = useState<'form' | 'running' | 'preview'>('form')
   const [result, setResult] = useState<AutoFillSearchResult | null>(null)
@@ -117,6 +118,7 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
     const timeBudgetMs = EFFORT_PRESETS.find((p) => p.id === effort)!.timeBudgetMs
     const iterator = runAutoFillSearchSteps(build, lockedParts, goal, {
       ownedRecipesOnly,
+      optimalFtlEngine,
       timeBudgetMs,
       maxRestarts: 100000, // effectively unbounded -- the time budget is the real limit
       shouldCancel: () => cancelRef.current
@@ -173,6 +175,17 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
               <input type="checkbox" checked={ownedRecipesOnly} onChange={(e) => setOwnedRecipesOnly(e.target.checked)} />
               <span>Only use parts I own the recipe for</span>
             </label>
+
+            <label className="autofill-owned-toggle">
+              <input type="checkbox" checked={optimalFtlEngine} onChange={(e) => setOptimalFtlEngine(e.target.checked)} />
+              <span>Optimal FTL Engine (keep ship weight within the engine&apos;s rating)</span>
+            </label>
+            <div className="autofill-note">
+              Keeps total weight inside the equipped FTL Engine&apos;s &quot;Optimal up to&quot; rating, so jumps don&apos;t cost
+              extra mag-plasma — fitting a bigger engine (up to the Heavy&apos;s 5,000t) when the build needs one. Only
+              Light/Mid-weight/Heavy publish an optimal weight, so while this is on the Eco and Advanced engines aren&apos;t
+              used. A locked FTL Engine is never swapped — its own rating becomes the cap.
+            </div>
 
             <div className="autofill-effort-row">
               <span className="autofill-effort-label">Search effort</span>
