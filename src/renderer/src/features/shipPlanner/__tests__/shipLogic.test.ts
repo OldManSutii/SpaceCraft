@@ -97,10 +97,26 @@ const SHIP_PARTS: ShipPartDef[] = [
     stats: { boostPowerConsumption: { value: 25, unit: 'MA' } }
   },
   {
+    key: 'heat-module__cold-heater',
+    itemName: 'Cold Heater',
+    category: 'Heat Module',
+    stats: { heatGeneration: { value: 50, unit: 'MW' }, heatDissipation: { value: 10, unit: 'MW' } }
+  },
+  {
     key: 'shield__basic-shield',
     itemName: 'Basic Shield',
     category: 'Shield',
     stats: { powerUsage: { value: 15, unit: 'MA' }, regenPowerConsumption: { value: 35, unit: 'MA' } }
+  },
+  {
+    key: 'mining-laser__dual-mode-laser',
+    itemName: 'Dual Mode Laser',
+    category: 'Mining Laser',
+    stats: { systemRequirements: { value: 100, unit: 'SP' } },
+    modes: {
+      mining: { powerUsage: { value: 90, unit: 'MA' }, activeHeatGeneration: { value: 900, unit: 'MW' }, miningTier: { value: 2, unit: '' } },
+      attack: { powerUsage: { value: 250, unit: 'MA' }, activeHeatGeneration: { value: 1350, unit: 'MW' }, structuralDamage: { value: 100, unit: 'hp' } }
+    }
   }
 ]
 const SHIP_PARTS_BY_KEY = Object.fromEntries(SHIP_PARTS.map((p) => [p.key, p]))
@@ -421,6 +437,43 @@ describe('power usage breakdown by category', () => {
     // Engines 40, Boost 60+25=85, Shield Regen 35, powerUsage 100+20+15=135 -> total 295
     expect(totals.powerUsage).toBe(40 + 85 + 35 + 135)
     expect(totals.powerUsage).toBe(295)
+  })
+})
+
+describe('dual-mode items default to the non-combat mode', () => {
+  it('defaults to modes.mining when no override is given -- matches a real player-confirmed in-game reading (90 power, 900 heat), not modes.attack', () => {
+    const totals = computeShipTotals({ 'mining-laser__dual-mode-laser': 1 })
+    expect(totals.raw.powerUsage).toBe(90)
+    expect(totals.raw.activeHeatGeneration).toBe(900)
+    expect(totals.raw.miningTier).toBe(2) // only present in modes.mining -- a side benefit of this default
+    expect(totals.raw.structuralDamage).toBeUndefined() // modes.attack-only stat, absent by default
+  })
+
+  it('an explicit modeOverrides entry switches a part key to modes.attack', () => {
+    const totals = computeShipTotals({ 'mining-laser__dual-mode-laser': 1 }, {}, { 'mining-laser__dual-mode-laser': 'attack' })
+    expect(totals.raw.powerUsage).toBe(250)
+    expect(totals.raw.activeHeatGeneration).toBe(1350)
+    expect(totals.raw.structuralDamage).toBe(100)
+    expect(totals.raw.miningTier).toBeUndefined() // modes.mining-only stat, absent once switched to attack
+  })
+
+  it('scales by qty like any other stat, in whichever mode is selected', () => {
+    const totals = computeShipTotals({ 'mining-laser__dual-mode-laser': 3 }, {}, { 'mining-laser__dual-mode-laser': 'attack' })
+    expect(totals.raw.powerUsage).toBe(750) // 250 * 3
+  })
+})
+
+describe('Heat Generated includes both passive and active-tool sources', () => {
+  it('sums heatGeneration (passive heaters) and activeHeatGeneration (activated tools, e.g. a mining laser) into one total -- previously only the first was ever counted', () => {
+    const totals = computeShipTotals({ 'heat-module__cold-heater': 1, 'mining-laser__dual-mode-laser': 1 })
+    expect(totals.raw.heatGeneration).toBe(50)
+    expect(totals.raw.activeHeatGeneration).toBe(900) // modes.mining default
+    expect(totals.heatGeneration).toBe(950) // 50 + 900, was previously just 50
+  })
+
+  it('netHeat also accounts for activeHeatGeneration, not just the passive source', () => {
+    const totals = computeShipTotals({ 'heat-module__cold-heater': 1, 'mining-laser__dual-mode-laser': 1 })
+    expect(totals.netHeat).toBe(940) // (50 + 900) - 10 dissipation
   })
 })
 

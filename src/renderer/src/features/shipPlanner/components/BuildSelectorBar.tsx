@@ -42,12 +42,13 @@ export default function BuildSelectorBar(): React.JSX.Element {
   function handleExport(): void {
     // computedTotals is a read-only snapshot for reference (e.g. sharing a build
     // for troubleshooting) -- ignored on import, which only ever re-derives from
-    // name/parts/patches.
+    // name/parts/patches/modeOverrides.
     const exported = {
       name: activeBuild.name,
       parts: activeBuild.parts,
       patches: activeBuild.patches ?? {},
-      computedTotals: computeShipTotals(activeBuild.parts, activeBuild.patches ?? {})
+      modeOverrides: activeBuild.modeOverrides ?? {},
+      computedTotals: computeShipTotals(activeBuild.parts, activeBuild.patches ?? {}, activeBuild.modeOverrides ?? {})
     }
     const blob = new Blob([JSON.stringify(exported, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')

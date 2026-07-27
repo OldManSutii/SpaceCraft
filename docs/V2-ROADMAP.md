@@ -1112,6 +1112,58 @@ corrected `Usage (Total)` of `7,838.16`.
 
 ---
 
+## Post-v2.0 refinements #11: dual-mode default fixed to non-combat, plus a matching Heat Generated gap
+
+The user noticed their in-game Simple Mining Laser reads 90 power usage /
+900 heat generation, while the planner showed neither — the direct trigger
+for two fixes: a wrong hardcoded default, and (found while verifying the fix)
+the exact same "differently-named CDB stat silently never summed in" bug
+that hit Power Usage last round, this time for Heat Generated.
+
+- **Dual-mode default was hardcoded to `'attack'`; the game has no combat
+  implemented at all.** The 4 dual-mode items (Crude/Simple Mining Laser,
+  8-Tube/Single-Tube Missile Launcher — `ShipPartDef.modes`) always resolved
+  their `'attack'` stats bag for ship totals. Per the user's own play, the
+  real Simple Mining Laser shows 90 power / 900 heat in-game, matching
+  `modes.mining` exactly (`modes.attack` is 250/1350) — confirming `'mining'`
+  (the non-combat mode) is the correct default while combat is unimplemented.
+  `resolvePart()`'s hardcoded mode is now `DEFAULT_DUAL_MODE = 'mining'`.
+  Side benefit: Crude/Simple Mining Laser's `miningTier`/`miningPower` (only
+  present in `modes.mining`) were silently never counted at all under the
+  old `'attack'`-only default — fixed as a consequence, not a separate patch.
+- **New per-part-key mode override**, since combat may eventually be
+  modeled and some builds may want to preview it: `ShipBuild.modeOverrides`
+  (`Record<partKey, string>`, absent-key-means-default, same convention as
+  `patches`), a new `setPartMode()` store action, and a "Combat mode"
+  checkbox in `AddedPartsList.tsx` next to each placed dual-mode part
+  (generic across both item types — `'attack'`/`'mining'` are just the CDB's
+  own mode-key names, reused for Missile Launchers even though "mining"
+  isn't literally what their non-attack mode means for them). Cleaned up
+  the same way patches are: `setPartQty(key, 0)` and `clearBuild()` also
+  clear a part key's mode override; `importBuildData()`/export round-trip it.
+- **Heat Generated had the identical gap Power Usage did last round.**
+  `statLabels.ts` labels both `heatGeneration` (CDB `HeatGeneration`, "for
+  modules that will be active only if temperature > base temperature" —
+  passive cold-weather heaters) and `activeHeatGeneration` (CDB
+  `ActiveHeatGeneration`, "for activated tools" — mining lasers, weapons)
+  "Heat Generation", but `ShipTotalsPanel.tsx`'s "Heat Generated"/`netHeat`
+  only ever summed the first. Found while confirming the mode-default fix
+  actually matched the user's reported 900 — it didn't, until
+  `activeHeatGeneration` was folded into both totals too.
+
+**Verified**: `npm run typecheck` and `npm run test` pass (267/267, up from
+256 — 3 new `shipLogic.test.ts` cases for the mode default/override/qty-
+scaling, 2 more for the Heat Generated fix, plus 7 new `store.test.ts` cases
+for `setPartMode` and `modeOverrides` cleanup/migration/import behavior).
+Live-verified under `xvfb-run` + a fresh-profile Playwright Electron driver:
+placed a real Simple Mining Laser and confirmed `Usage (Mining Lasers)`
+reads `90` and `Heat Generated` reads `900` by default — an exact match for
+the user's real in-game reading — toggling the new "Combat mode" checkbox
+switches both to `250`/`1,350` (its `modes.attack` values), and toggling
+back restores `90`/`900`.
+
+---
+
 ## Task Breakdown & Sequencing
 
 Two decisions confirmed since the initial roadmap, both affecting task order:

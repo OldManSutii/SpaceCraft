@@ -143,6 +143,15 @@ export interface ShipBuild {
    * for builds persisted before this field existed.
    */
   patches?: Record<string, PatchAllocation[]>
+  /**
+   * Part key -> selected fire mode, for the 4 dual-mode items (Crude/Simple
+   * Mining Laser, 8-Tube/Single-Tube Missile Launcher — see ShipPartDef.modes).
+   * Absent key means the default mode (see shipLogic.ts's DEFAULT_DUAL_MODE)
+   * applies — same absent-key-means-default convention as `patches`. No
+   * per-instance identity, same as patches: one mode applies to every unit
+   * of that part key, not a per-unit split.
+   */
+  modeOverrides?: Record<string, string>
 }
 
 export interface ShipPlannerState {

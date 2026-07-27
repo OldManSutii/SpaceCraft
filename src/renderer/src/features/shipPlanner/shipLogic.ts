@@ -19,7 +19,7 @@ import type { PatchAllocation, ShipParts } from './types'
 interface ResolvedPart {
   itemName: string
   category: string
-  /** Normalized stat bag (see docs/V2-ROADMAP.md for the label->key mapping), or empty when the part genuinely carries no stats in the source data. Dual-mode weapons resolve to their "attack" mode — see the module doc comment below. */
+  /** Normalized stat bag (see docs/V2-ROADMAP.md for the label->key mapping), or empty when the part genuinely carries no stats in the source data. Dual-mode items resolve to DEFAULT_DUAL_MODE unless overridden — see resolvePart(). */
   statsBag: Record<string, number>
   hasStats: boolean
   /** See ShipPartDef.installOnceTag — undefined for hull frames and every part not subject to the game's "InstallOnce" rule. */
@@ -27,28 +27,25 @@ interface ResolvedPart {
 }
 
 /**
- * Weapons with distinct mining/combat fire modes (see ShipPartDef.modes)
- * default to their "attack" mode for ship-total purposes — a documented
- * simplification. This tool doesn't yet have a per-weapon mode selector;
- * revisit if that turns out to matter for a real build.
- *
- * Known consequence for Crude/Simple Mining Laser specifically (the two
- * dual-mode Mining Lasers): their `miningTier`/`miningPower` base stats live
- * only in `modes.mining`, which never gets merged in here, so those two
- * items never contribute to the Mining Tier/Power totals at all, and a
- * "Mining Tier"/"Mining Power" family patch applied to one of them modifies
- * nothing (falls through applyPatches()'s introduce-from-zero branch instead
- * of correctly adding to a base value that isn't visible in this bag). The
- * 3 patch-only loot-bonus stats (Last Yield/Increased Output/Rare Find) are
- * unaffected — they don't exist in either mode, so a patch introduces them
- * the same way regardless. Not fixed here: doing so would mean either a
- * real per-weapon mode selector or merging both modes' stats (which would
- * also change Missile Launchers' already-correct attack-mode-only totals,
- * since they share this same mechanism for a different reason).
+ * The 4 dual-mode items (Crude/Simple Mining Laser, 8-Tube/Single-Tube
+ * Missile Launcher — see ShipPartDef.modes) default to their `'mining'` mode
+ * key, not `'attack'` — the game has no combat implemented yet, confirmed by
+ * direct play: a real Simple Mining Laser reads 90 power usage / 900 MW heat
+ * generation in-game, matching this item's `modes.mining` bag exactly
+ * (`modes.attack` is 250/1350). A previous version of this planner defaulted
+ * to `'attack'` unconditionally, which also meant Crude/Simple Mining
+ * Laser's `miningTier`/`miningPower` (only present in `modes.mining`) were
+ * silently never counted at all — defaulting to `'mining'` fixes that gap
+ * as a side effect. `'attack'` is still selectable per placed part key via
+ * ShipBuild.modeOverrides (see AddedPartsList.tsx) for whenever combat is
+ * eventually modeled — this doesn't literally mean "mining" for a Missile
+ * Launcher (there's no in-game mining function for it), it's just the same
+ * generic "non-combat" mode-key name the source data reuses across both
+ * item types.
  */
-const DEFAULT_WEAPON_MODE = 'attack'
+export const DEFAULT_DUAL_MODE = 'mining'
 
-function resolvePart(key: string): ResolvedPart | null {
+function resolvePart(key: string, mode: string): ResolvedPart | null {
   const hull = HULL_FRAMES_BY_KEY[key]
   if (hull) {
     if (!hull.stats) return { itemName: hull.itemName, category: `Hull (${hull.material})`, statsBag: {}, hasStats: false }
@@ -71,7 +68,7 @@ function resolvePart(key: string): ResolvedPart | null {
   if (part) {
     const bag: Record<string, number> = {}
     for (const [k, sv] of Object.entries(part.stats)) bag[k] = sv.value
-    const modeStats = part.modes?.[DEFAULT_WEAPON_MODE]
+    const modeStats = part.modes?.[mode]
     if (modeStats) for (const [k, sv] of Object.entries(modeStats)) bag[k] = sv.value
     return { itemName: part.itemName, category: part.category, statsBag: bag, hasStats: Object.keys(bag).length > 0, installOnceTag: part.installOnceTag }
   }
@@ -191,6 +188,17 @@ export interface ShipTotals {
   hullRaw: number
   shipPoints: number
   heatInterfaceShip: number
+  /**
+   * `raw.heatGeneration` (CDB `HeatGeneration`, auto-activating cold-weather
+   * heaters) plus `raw.activeHeatGeneration` (CDB `ActiveHeatGeneration`,
+   * "for activated tools" — mining lasers, weapons, etc.) — two differently-
+   * named CDB attributes both labeled "Heat Generation" in this planner's
+   * own statLabels.ts, but previously only the first was ever added in here.
+   * Confirmed via direct play: a real Simple Mining Laser reads 900 heat
+   * generation in-game, matching `modes.mining.activeHeatGeneration` exactly
+   * — the same kind of gap as `powerUsage` missing Engine/Boost/Shield-regen
+   * draw (see docs/V2-ROADMAP.md).
+   */
   heatGeneration: number
   heatDissipation: number
   engineHeatDissipation: number
@@ -243,7 +251,11 @@ export interface ShipTotals {
   validityIssues: ShipValidityIssue[]
 }
 
-export function computeShipTotals(parts: ShipParts, patches: Record<string, PatchAllocation[]> = {}): ShipTotals {
+export function computeShipTotals(
+  parts: ShipParts,
+  patches: Record<string, PatchAllocation[]> = {},
+  modeOverrides: Record<string, string> = {}
+): ShipTotals {
   const raw: Record<string, number> = {}
   let totalPieceCount = 0
   let noStatsPieceCount = 0
@@ -261,7 +273,7 @@ export function computeShipTotals(parts: ShipParts, patches: Record<string, Patc
 
   for (const [key, qty] of Object.entries(parts)) {
     if (qty <= 0) continue
-    const resolved = resolvePart(key)
+    const resolved = resolvePart(key, modeOverrides[key] ?? DEFAULT_DUAL_MODE)
     if (!resolved) continue // stale key (catalog changed since this build was saved)
 
     totalPieceCount += qty
@@ -374,11 +386,11 @@ export function computeShipTotals(parts: ShipParts, patches: Record<string, Patc
     hullRaw,
     shipPoints: points,
     heatInterfaceShip: heatInterfaceShip(raw.partsHeatInterface ?? 0),
-    heatGeneration: raw.heatGeneration ?? 0,
+    heatGeneration: (raw.heatGeneration ?? 0) + (raw.activeHeatGeneration ?? 0),
     heatDissipation: raw.heatDissipation ?? 0,
     engineHeatDissipation: raw.engineHeatDissipation ?? 0,
     boostHeatGeneration: raw.boostHeatGeneration ?? 0,
-    netHeat: (raw.heatGeneration ?? 0) - (raw.heatDissipation ?? 0),
+    netHeat: (raw.heatGeneration ?? 0) + (raw.activeHeatGeneration ?? 0) - (raw.heatDissipation ?? 0),
 
     powerGenerationSolar,
     powerGenerationGenerators,

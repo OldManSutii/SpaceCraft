@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState } from 'react'
 import { HULL_FRAMES_BY_KEY, SHIP_PARTS_BY_KEY } from '../data'
 import { useShipPlannerStore } from '../store'
+import { DEFAULT_DUAL_MODE } from '../shipLogic'
 import { patchSlotsForKey, compatiblePatchesForKey } from '../patchLogic'
 import { statLabel } from '../statLabels'
 import type { PatchAllocation, PatchEffect, ShipParts } from '../types'
@@ -157,6 +158,8 @@ function PatchPanel({ partKey, name, totalQty }: { partKey: string; name: string
  */
 export default function AddedPartsList({ parts }: { parts: ShipParts }): React.JSX.Element | null {
   const setPartQty = useShipPlannerStore((s) => s.setPartQty)
+  const setPartMode = useShipPlannerStore((s) => s.setPartMode)
+  const modeOverrides = useShipPlannerStore((s) => s.activeBuild().modeOverrides ?? {})
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
 
   const entries = useMemo(
@@ -168,6 +171,10 @@ export default function AddedPartsList({ parts }: { parts: ShipParts }): React.J
           qty,
           name: displayNameFor(key),
           patchable: compatiblePatchesForKey(key).length > 0,
+          // The 4 dual-mode items (Crude/Simple Mining Laser, 8-Tube/Single-Tube Missile
+          // Launcher) -- see shipLogic.ts's DEFAULT_DUAL_MODE for why 'mining' (non-combat)
+          // is the default and 'attack' has to be opted into per placed part key.
+          dualMode: !!SHIP_PARTS_BY_KEY[key]?.modes,
           group: HULL_FRAMES_BY_KEY[key] ? 'Hull' : 'Other'
         }))
         // Hull first, then Other -- matches PartCatalog's own top-to-bottom convention --
@@ -183,10 +190,11 @@ export default function AddedPartsList({ parts }: { parts: ShipParts }): React.J
       <div className="plan-row plan-header-row">
         <span className="plan-cell name" />
         <span className="plan-cell qty">Qty</span>
+        <span className="plan-cell mode" />
         <span className="plan-cell patches" />
         <span className="plan-cell action" />
       </div>
-      {entries.map(({ key, qty, name, patchable, group }, i) => (
+      {entries.map(({ key, qty, name, patchable, dualMode, group }, i) => (
         <Fragment key={key}>
           {(i === 0 || entries[i - 1].group !== group) && <div className="added-parts-group-label">{group}</div>}
           <div className="plan-row">
@@ -203,6 +211,18 @@ export default function AddedPartsList({ parts }: { parts: ShipParts }): React.J
                   setPartQty(key, Number.isNaN(v) || v < 0 ? 0 : v)
                 }}
               />
+            </span>
+            <span className="plan-cell mode">
+              {dualMode && (
+                <label className="mode-toggle" title="Combat isn't implemented in the game yet -- non-combat mode is the accurate default. Switch this on only to see this part's stats in its combat mode.">
+                  <input
+                    type="checkbox"
+                    checked={(modeOverrides[key] ?? DEFAULT_DUAL_MODE) === 'attack'}
+                    onChange={(e) => setPartMode(key, e.target.checked ? 'attack' : DEFAULT_DUAL_MODE)}
+                  />
+                  <span>Combat mode</span>
+                </label>
+              )}
             </span>
             <span className="plan-cell patches">
               {patchable && (

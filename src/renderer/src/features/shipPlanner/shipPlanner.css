@@ -196,11 +196,19 @@
   border-top: none;
 }
 .ship-planner-view .plan-mats-table.added-parts-table .plan-row {
-  grid-template-columns: 2fr 90px 100px 90px;
+  grid-template-columns: 2fr 90px 120px 100px 90px;
+}
+.ship-planner-view .plan-cell.mode .mode-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-muted);
+  cursor: pointer;
 }
 /* Hull/Other group divider inside Added Parts -- a plain block between
    .plan-row siblings (not itself a .plan-row), same convention as .patch-panel
-   below, so it doesn't disturb the table's 4-column grid. */
+   below, so it doesn't disturb the table's 5-column grid. */
 .ship-planner-view .added-parts-group-label {
   padding: 6px 10px;
   font-family: var(--font-mono);

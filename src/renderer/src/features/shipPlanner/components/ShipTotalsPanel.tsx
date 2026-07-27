@@ -31,8 +31,8 @@ export default function ShipTotalsPanel(): React.JSX.Element {
   // stores outside React's data flow), so they have to be explicit
   // dependencies here too.
   const t = useMemo(
-    () => computeShipTotals(activeBuild.parts, activeBuild.patches ?? {}),
-    [activeBuild.parts, activeBuild.patches, showUnobtainable, ownedRecipeKeys]
+    () => computeShipTotals(activeBuild.parts, activeBuild.patches ?? {}, activeBuild.modeOverrides ?? {}),
+    [activeBuild.parts, activeBuild.patches, activeBuild.modeOverrides, showUnobtainable, ownedRecipeKeys]
   )
   const hasAddedParts = Object.values(activeBuild.parts).some((qty) => qty > 0)
   const materialRows = Object.entries(t.materialsNeeded)
@@ -47,11 +47,12 @@ export default function ShipTotalsPanel(): React.JSX.Element {
       : undefined
   const decorationStatus: StatStatus = t.decorationPointsUsed > t.decorationCapacity ? 'critical' : undefined
   // Any of the 5 Mining Laser stats being present at all means a Mining Laser is in the
-  // build. Can't gate on just miningTier/miningPower: Crude/Simple Mining Laser default to
-  // their "attack" mode for ship totals (the same documented simplification Missile
-  // Launchers use — see resolvePart() in shipLogic.ts), so those two never show up for
-  // them specifically, but the 3 patch-only loot-bonus stats are unaffected by mode
-  // selection (they don't exist in any mode, so a patch introduces them either way).
+  // build. Can't gate on just miningTier/miningPower: those two are only present in
+  // Crude/Simple Mining Laser's `modes.mining` bag (DEFAULT_DUAL_MODE — see shipLogic.ts),
+  // so a build with either of them switched to `attack` mode (ShipBuild.modeOverrides)
+  // won't show them for that instance specifically, but the 3 patch-only loot-bonus stats
+  // are unaffected by mode selection (they don't exist in any mode, so a patch introduces
+  // them either way).
   const hasMiningLasers = [
     t.raw.miningTier,
     t.raw.miningPower,

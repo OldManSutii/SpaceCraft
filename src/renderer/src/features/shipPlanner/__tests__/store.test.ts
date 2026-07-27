@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { useShipPlannerStore, clampAllocations } from '../store'
+import { DEFAULT_DUAL_MODE } from '../shipLogic'
 
 describe('clampAllocations', () => {
   it('passes allocations through unchanged when their total fits', () => {
@@ -92,6 +93,53 @@ describe('useShipPlannerStore patch allocations', () => {
   })
 })
 
+describe('useShipPlannerStore setPartMode', () => {
+  function activePartKey(): string {
+    return 'test-part-key'
+  }
+
+  it('sets an override for a non-default mode', () => {
+    const store = useShipPlannerStore.getState()
+    const key = activePartKey()
+    store.setPartQty(key, 1)
+    store.setPartMode(key, 'attack')
+    expect(useShipPlannerStore.getState().activeBuild().modeOverrides?.[key]).toBe('attack')
+
+    useShipPlannerStore.getState().setPartQty(key, 0) // cleanup
+  })
+
+  it('setting the default mode removes the override entirely, matching the absent-key-means-default convention', () => {
+    const store = useShipPlannerStore.getState()
+    const key = activePartKey()
+    store.setPartQty(key, 1)
+    store.setPartMode(key, 'attack')
+    useShipPlannerStore.getState().setPartMode(key, DEFAULT_DUAL_MODE)
+    expect(useShipPlannerStore.getState().activeBuild().modeOverrides?.[key]).toBeUndefined()
+
+    useShipPlannerStore.getState().setPartQty(key, 0) // cleanup
+  })
+
+  it('zeroing a part\'s qty removes its mode override entirely', () => {
+    const store = useShipPlannerStore.getState()
+    const key = activePartKey()
+    store.setPartQty(key, 1)
+    store.setPartMode(key, 'attack')
+    useShipPlannerStore.getState().setPartQty(key, 0)
+    expect(useShipPlannerStore.getState().activeBuild().modeOverrides?.[key]).toBeUndefined()
+  })
+
+  it('clearBuild resets modeOverrides along with parts/patches', () => {
+    const store = useShipPlannerStore.getState()
+    const key = activePartKey()
+    store.setPartQty(key, 1)
+    store.setPartMode(key, 'attack')
+    useShipPlannerStore.getState().clearBuild()
+    expect(useShipPlannerStore.getState().activeBuild().modeOverrides).toEqual({})
+
+    useShipPlannerStore.getState().setPartQty(key, 0) // cleanup, in case clearBuild's shape ever changes
+  })
+})
+
 describe('useShipPlannerStore importBuildData', () => {
   it('overwrites name/parts/patches on the active build, keeping its own id', () => {
     const before = useShipPlannerStore.getState().activeBuild()
@@ -138,6 +186,26 @@ describe('useShipPlannerStore importBuildData', () => {
     expect(useShipPlannerStore.getState().activeBuild().patches?.['test-part-key']).toEqual([
       { qty: 2, patchKeys: ['patch-a'] }
     ])
+
+    useShipPlannerStore.getState().setPartQty('test-part-key', 0) // cleanup
+  })
+
+  it('restores modeOverrides for a part key that is actually placed', () => {
+    useShipPlannerStore.getState().importBuildData({
+      parts: { 'test-part-key': 1 },
+      modeOverrides: { 'test-part-key': 'attack' }
+    })
+    expect(useShipPlannerStore.getState().activeBuild().modeOverrides).toEqual({ 'test-part-key': 'attack' })
+
+    useShipPlannerStore.getState().setPartQty('test-part-key', 0) // cleanup
+  })
+
+  it('drops a modeOverrides entry for a part key not actually placed, same hygiene as patches', () => {
+    useShipPlannerStore.getState().importBuildData({
+      parts: { 'test-part-key': 1 },
+      modeOverrides: { 'test-part-key': 'attack', 'some-other-key': 'attack' }
+    })
+    expect(useShipPlannerStore.getState().activeBuild().modeOverrides).toEqual({ 'test-part-key': 'attack' })
 
     useShipPlannerStore.getState().setPartQty('test-part-key', 0) // cleanup
   })
