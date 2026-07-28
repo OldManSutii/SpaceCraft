@@ -117,27 +117,30 @@ export default function GridControls({
         Fit
       </button>
 
-      <span className="sep" />
-
-      <button
-        type="button"
-        className="danger"
-        onClick={async () => {
-          if (await confirmDialog('Clear the entire base layout?')) clearLayout()
-        }}
-      >
-        Clear
-      </button>
-      <button type="button" onClick={handleExport}>
-        Export
-      </button>
-      <button type="button" onClick={() => fileInputRef.current?.click()}>
-        Import
-      </button>
-      <input ref={fileInputRef} type="file" accept="application/json" hidden onChange={handleImportFile} />
-      <button type="button" onClick={sendToCraftingPlan}>
-        📦 Crafting Plan
-      </button>
+      {/* Grouped and pushed right, rather than four loose siblings after a
+          separator: these are the layout-level actions, and a group keeps
+          them together when the toolbar wraps on a narrow window. */}
+      <div className="grid-controls-actions">
+        <button
+          type="button"
+          className="danger"
+          onClick={async () => {
+            if (await confirmDialog('Clear the entire base layout?')) clearLayout()
+          }}
+        >
+          Clear
+        </button>
+        <button type="button" onClick={handleExport}>
+          Export
+        </button>
+        <button type="button" onClick={() => fileInputRef.current?.click()}>
+          Import
+        </button>
+        <input ref={fileInputRef} type="file" accept="application/json" hidden onChange={handleImportFile} />
+        <button type="button" onClick={sendToCraftingPlan}>
+          📦 Crafting Plan
+        </button>
+      </div>
     </div>
   )
 }

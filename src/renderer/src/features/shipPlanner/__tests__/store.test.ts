@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { useShipPlannerStore, clampAllocations } from '../store'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { useShipPlannerStore, clampAllocations, freshState, reconcileBuildOrder } from '../store'
 import { DEFAULT_DUAL_MODE } from '../shipLogic'
 
 describe('clampAllocations', () => {
@@ -373,5 +373,87 @@ describe('useShipPlannerStore importBuildData', () => {
     expect(useShipPlannerStore.getState().activeBuild().activeOverrides).toEqual({ 'test-part-key': false })
 
     useShipPlannerStore.getState().setPartQty('test-part-key', 0) // cleanup
+  })
+})
+
+describe('build ordering, duplication and reorder', () => {
+  beforeEach(() => useShipPlannerStore.setState(freshState()))
+
+  it('starts with the one build in the order', () => {
+    const st = useShipPlannerStore.getState()
+    expect(st.buildOrder).toEqual([st.activeBuildId])
+  })
+
+  it('appends a new build to the end of the order', () => {
+    const first = useShipPlannerStore.getState().activeBuildId
+    useShipPlannerStore.getState().createBuild('Second')
+    const st = useShipPlannerStore.getState()
+    expect(st.buildOrder).toEqual([first, st.activeBuildId])
+  })
+
+  it('copies the active build, deeply, under a new name', () => {
+    useShipPlannerStore.getState().setPartQty('hull__steel-4x3x1', 3)
+    const sourceId = useShipPlannerStore.getState().activeBuildId
+    useShipPlannerStore.getState().duplicateBuild('Copy')
+
+    const st = useShipPlannerStore.getState()
+    const copy = st.builds[st.activeBuildId]
+    expect(st.activeBuildId).not.toBe(sourceId)
+    expect(copy.name).toBe('Copy')
+    expect(copy.parts).toEqual({ 'hull__steel-4x3x1': 3 })
+
+    // Deep, not shared: editing the copy must not touch the original.
+    useShipPlannerStore.getState().setPartQty('hull__steel-4x3x1', 9)
+    expect(useShipPlannerStore.getState().builds[sourceId].parts['hull__steel-4x3x1']).toBe(3)
+  })
+
+  it('inserts the duplicate straight after its source, not at the end', () => {
+    const first = useShipPlannerStore.getState().activeBuildId
+    useShipPlannerStore.getState().createBuild('Last')
+    const last = useShipPlannerStore.getState().activeBuildId
+    useShipPlannerStore.getState().switchBuild(first)
+    useShipPlannerStore.getState().duplicateBuild('Copy of first')
+
+    const st = useShipPlannerStore.getState()
+    expect(st.buildOrder).toEqual([first, st.activeBuildId, last])
+  })
+
+  it('reorders, and ignores an out-of-range or no-op move', () => {
+    const first = useShipPlannerStore.getState().activeBuildId
+    useShipPlannerStore.getState().createBuild('Second')
+    const second = useShipPlannerStore.getState().activeBuildId
+
+    useShipPlannerStore.getState().moveBuildOrder(1, 0)
+    expect(useShipPlannerStore.getState().buildOrder).toEqual([second, first])
+
+    for (const [from, to] of [[0, 0], [-1, 0], [0, 5]]) {
+      useShipPlannerStore.getState().moveBuildOrder(from, to)
+      expect(useShipPlannerStore.getState().buildOrder).toEqual([second, first])
+    }
+  })
+
+  it('drops a deleted build from the order', () => {
+    const first = useShipPlannerStore.getState().activeBuildId
+    useShipPlannerStore.getState().createBuild('Second')
+    useShipPlannerStore.getState().deleteBuild()
+    expect(useShipPlannerStore.getState().buildOrder).toEqual([first])
+  })
+})
+
+describe('reconcileBuildOrder', () => {
+  const builds = { a: {}, b: {}, c: {} } as never
+
+  it('keeps the saved order', () => {
+    expect(reconcileBuildOrder(['c', 'a', 'b'], builds)).toEqual(['c', 'a', 'b'])
+  })
+  it('appends builds the saved order never mentioned -- the pre-ordering migration', () => {
+    expect(reconcileBuildOrder(undefined, builds)).toEqual(['a', 'b', 'c'])
+    expect(reconcileBuildOrder(['c'], builds)).toEqual(['c', 'a', 'b'])
+  })
+  it('drops ids for builds that no longer exist', () => {
+    expect(reconcileBuildOrder(['a', 'gone', 'b', 'c'], builds)).toEqual(['a', 'b', 'c'])
+  })
+  it('never repeats an id, even if the saved order did', () => {
+    expect(reconcileBuildOrder(['a', 'a', 'b'], builds)).toEqual(['a', 'b', 'c'])
   })
 })

@@ -15,9 +15,25 @@ function makeBuildId(): string {
   return 'build-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)
 }
 
-function freshState(): ShipPlannerState {
+export function freshState(): ShipPlannerState {
   const build = blankBuild('My Ship')
-  return { activeBuildId: build.id, builds: { [build.id]: build } }
+  return { activeBuildId: build.id, builds: { [build.id]: build }, buildOrder: [build.id] }
+}
+
+/** Every build id exactly once, in `saved` order, with unknown ids dropped and any build missing from it appended. Keeps the picker honest whatever the persisted file says. */
+export function reconcileBuildOrder(saved: string[] | undefined, builds: Record<string, ShipBuild>): string[] {
+  const known = new Set(Object.keys(builds))
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const id of saved ?? []) {
+    // Dedupe as well as filter: a repeated id would render the same build
+    // twice in the picker, and React would warn on the duplicate key.
+    if (!known.has(id) || seen.has(id)) continue
+    seen.add(id)
+    out.push(id)
+  }
+  for (const id of Object.keys(builds)) if (!seen.has(id)) out.push(id)
+  return out
 }
 
 /**
@@ -96,6 +112,11 @@ interface ShipPlannerStore extends ShipPlannerState {
   hydrated: boolean
 
   activeBuild: () => ShipBuild
+
+  /** Copies the active build under a new name, inserted straight after it in the order, and switches to it. */
+  duplicateBuild: (name: string) => void
+  /** Reorders the build picker — `from`/`to` index into `buildOrder`. */
+  moveBuildOrder: (from: number, to: number) => void
 
   setPartQty: (partKey: string, qty: number) => void
   setPartPatchAllocations: (partKey: string, allocations: PatchAllocation[]) => void
@@ -245,9 +266,38 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
 
       createBuild: (name) => {
         const build = blankBuild(name)
-        set((st) => ({ builds: { ...st.builds, [build.id]: build } }))
+        set((st) => ({ builds: { ...st.builds, [build.id]: build }, buildOrder: [...st.buildOrder, build.id] }))
         get().switchBuild(build.id)
       },
+
+      duplicateBuild: (name) => {
+        const source = get().builds[get().activeBuildId]
+        if (!source) return
+        const copy: ShipBuild = {
+          ...structuredClone(source),
+          id: makeBuildId(),
+          name
+        }
+        set((st) => {
+          const order = st.buildOrder.slice()
+          // Straight after its source rather than appended: a duplicate is a
+          // variant of the build it came from, and the picker should read that
+          // way without the user having to reorder it.
+          const at = order.indexOf(st.activeBuildId)
+          order.splice(at < 0 ? order.length : at + 1, 0, copy.id)
+          return { builds: { ...st.builds, [copy.id]: copy }, buildOrder: order }
+        })
+        get().switchBuild(copy.id)
+      },
+
+      moveBuildOrder: (from, to) =>
+        set((st) => {
+          const order = st.buildOrder.slice()
+          if (from < 0 || from >= order.length || to < 0 || to >= order.length || from === to) return st
+          const [id] = order.splice(from, 1)
+          order.splice(to, 0, id)
+          return { buildOrder: order }
+        }),
 
       switchBuild: (id) =>
         set((st) => {
@@ -272,7 +322,7 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
             nextId = fresh.id
             remaining[nextId] = fresh
           }
-          return { activeBuildId: nextId, builds: remaining }
+          return { activeBuildId: nextId, builds: remaining, buildOrder: reconcileBuildOrder(st.buildOrder, remaining) }
         }),
 
       importBuildData: (data) =>
@@ -299,12 +349,15 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
     {
       name: 'shipPlanner',
       storage: createJSONStorage(createElectronStorage),
-      partialize: (s) => ({ activeBuildId: s.activeBuildId, builds: s.builds }),
+      partialize: (s) => ({ activeBuildId: s.activeBuildId, builds: s.builds, buildOrder: s.buildOrder }),
       merge: (persisted, current) => {
         const incoming = persisted as Partial<ShipPlannerState> | undefined
         if (incoming?.builds && incoming.activeBuildId) {
           const builds = Object.fromEntries(Object.entries(incoming.builds).map(([id, build]) => [id, migrateBuild(build)]))
-          return { ...current, activeBuildId: incoming.activeBuildId, builds, hydrated: true }
+          // buildOrder is absent in every file saved before reordering
+          // existed; reconciling rather than trusting it also covers a build
+          // added or removed by a hand-edited/older-version file.
+          return { ...current, activeBuildId: incoming.activeBuildId, builds, buildOrder: reconcileBuildOrder(incoming.buildOrder, builds), hydrated: true }
         }
         return { ...current, ...freshState(), hydrated: true }
       }

@@ -236,4 +236,14 @@ export interface ShipBuild {
 export interface ShipPlannerState {
   activeBuildId: string
   builds: Record<string, ShipBuild>
+  /**
+   * Display order of build ids. Builds are keyed by id rather than held in an
+   * array (unlike Base Planner's layouts), so there is no intrinsic order to
+   * reorder — object key order happens to be insertion order for string keys,
+   * but relying on that to express a user-chosen order would be a bug waiting
+   * to happen. Migrated from `Object.keys(builds)` for anything saved before
+   * this existed, and reconciled against `builds` on load so a stale or
+   * missing id can't hide a build from the picker.
+   */
+  buildOrder: string[]
 }

@@ -102,6 +102,14 @@
   padding: 10px 14px;
   margin-bottom: 14px;
 }
+/* Layout-level actions sit right; grid/zoom controls stay left. margin-left
+   auto does the pushing, so it also survives the toolbar wrapping. */
+.base-planner-view .grid-controls-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
 .base-planner-view .grid-controls label {
   display: flex;
   align-items: center;
