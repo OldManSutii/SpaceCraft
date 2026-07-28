@@ -87,15 +87,19 @@ export default function ShipTotalsPanel(): React.JSX.Element {
     t.raw.miningSecondaryChanceIncrease
   ].some((v) => v !== undefined)
 
+  // One flex child, not two loose siblings: .plan-panel-header is
+  // space-between, so as separate children the buttons spread apart and
+  // Auto-Fill landed in the middle of the row. Grouped, they sit together at
+  // the right with Auto-Fill outermost.
   const autoFillButton = (
-    <>
-      <button type="button" className="btn" onClick={() => setShowAutoFill(true)}>
-        🎯 Auto-Fill
-      </button>
+    <div className="plan-header-actions">
       <button type="button" className="btn" onClick={() => setShowPatchLoadout(true)}>
         🧩 Patch Loadout
       </button>
-    </>
+      <button type="button" className="btn" onClick={() => setShowAutoFill(true)}>
+        🎯 Auto-Fill
+      </button>
+    </div>
   )
   const autoFillModal = (
     <>

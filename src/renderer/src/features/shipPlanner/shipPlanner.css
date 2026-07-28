@@ -492,3 +492,11 @@
   margin-left: auto;
   white-space: nowrap;
 }
+
+/* Buttons in a .plan-panel-header, grouped so space-between pushes the whole
+   set to the right rather than spacing them out individually. */
+.ship-planner-view .plan-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
