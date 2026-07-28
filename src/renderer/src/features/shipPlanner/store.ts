@@ -2,7 +2,8 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { createElectronStorage } from '../../store/persist'
 import { DEFAULT_DUAL_MODE } from './shipLogic'
-import { dedupePatchFamilies } from './patchLogic'
+import { dedupePatchFamilies, defaultAllocationsFor } from './patchLogic'
+import { usePatchLoadoutStore } from './patchLoadoutStore'
 import type { ShipEnvironmentId } from './shipFormulas'
 import type { PatchAllocation, ShipBuild, ShipParts, ShipPlannerState } from './types'
 
@@ -135,11 +136,26 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
           if (!build) return st
           const parts = { ...build.parts }
           if (qty > 0) {
+            const previousQty = build.parts[partKey] ?? 0
             parts[partKey] = qty
+            const existing = build.patches?.[partKey]
+            // A part the player equips should arrive already carrying their
+            // preferred patches -- the same loadout Auto-Fill applies. Only
+            // ever fills in where they haven't decided themselves; see
+            // defaultAllocationsFor for exactly when it declines.
+            const defaults = defaultAllocationsFor(
+              qty,
+              previousQty,
+              usePatchLoadoutStore.getState().patchesFor(partKey),
+              existing
+            )
+            if (defaults) {
+              const patches = { ...(build.patches ?? {}), [partKey]: defaults }
+              return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts, patches } } }
+            }
             // Shrinking (not zeroing) a part's qty can leave its allocations
             // over-committed -- trim them to fit rather than let the sum of
             // allocation quantities exceed the part's own new total.
-            const existing = build.patches?.[partKey]
             if (!existing) return { builds: { ...st.builds, [st.activeBuildId]: { ...build, parts } } }
             const clamped = clampAllocations(existing, qty)
             const patches = { ...(build.patches ?? {}) }

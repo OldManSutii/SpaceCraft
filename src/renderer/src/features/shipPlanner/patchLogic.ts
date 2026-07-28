@@ -2,7 +2,7 @@ import { PATCHES_BY_KEY, SHIP_PARTS_BY_KEY, patchesForFamily } from './data'
 import { itemExists } from '../../data/itemInfo'
 import { isItemOwned, useBlueprintOwnershipStore } from '../craftingCalculator/blueprintStore'
 import { patchSource } from './patchAvailability'
-import type { PatchDef } from './types'
+import type { PatchAllocation, PatchDef } from './types'
 
 /** Hull frames never carry PatchSlots in the source data — only SHIP_PARTS_BY_KEY entries can. */
 export function patchSlotsForKey(key: string): number {
@@ -121,4 +121,53 @@ export function isPatchAvailable(patch: PatchDef): boolean {
     default:
       return isItemOwned(patch.itemName)
   }
+}
+
+/**
+ * The patch allocations a part key should carry after its quantity changes
+ * from `previousQty` to `qty`, given the player's preferred loadout.
+ *
+ * Two cases, and the boundary between them is the whole design:
+ *
+ * - **First placement** (`previousQty === 0`) — the part arrives carrying the
+ *   default loadout across its full quantity. This is the case the feature
+ *   exists for: equipping a Large Solar Panel should bring the Generator
+ *   Patch: Power III you always put on one.
+ * - **Growing an untouched default** — bumping 2 to 5 extends the existing
+ *   allocation, but *only* when the build's current allocations are still
+ *   exactly the default: one allocation, covering every unit, with the same
+ *   patches. Anything else means the player has edited this part by hand, and
+ *   an edit is never overwritten — a part they deliberately left unpatched
+ *   stays unpatched, and a custom split stays split.
+ *
+ * Returns `null` when nothing should change, so the caller keeps its existing
+ * allocations untouched rather than being handed a rebuilt copy.
+ *
+ * Unavailable patches are filtered out at apply time, not just at pick time:
+ * a loadout is a standing preference, and the player may have un-ticked a
+ * drop patch since setting it.
+ */
+export function defaultAllocationsFor(
+  qty: number,
+  previousQty: number,
+  defaults: string[],
+  existing: PatchAllocation[] | undefined
+): PatchAllocation[] | null {
+  const usable = defaults.filter((k) => {
+    const patch = PATCHES_BY_KEY[k]
+    return patch !== undefined && isPatchAvailable(patch)
+  })
+  if (usable.length === 0 || qty <= 0) return null
+
+  const current = existing ?? []
+  if (previousQty === 0 && current.length === 0) return [{ qty, patchKeys: usable }]
+
+  const isUntouchedDefault =
+    current.length === 1 &&
+    current[0].qty === previousQty &&
+    current[0].patchKeys.length === usable.length &&
+    current[0].patchKeys.every((k) => usable.includes(k))
+  if (isUntouchedDefault && qty > previousQty) return [{ qty, patchKeys: usable }]
+
+  return null
 }

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { usePatchLoadoutStore } from '../patchLoadoutStore'
+import { defaultAllocationsFor } from '../patchLogic'
+import { useBlueprintOwnershipStore } from '../../craftingCalculator/blueprintStore'
 
 // BESS Module has 3 patch slots; Battery Module has 1. Both accept the
 // System and Battery families, so they exercise the slot cap and the
@@ -51,5 +53,50 @@ describe('usePatchLoadoutStore', () => {
   it('has no defaults at all until the player sets one', () => {
     expect(usePatchLoadoutStore.getState().loadout).toEqual({})
     expect(usePatchLoadoutStore.getState().patchesFor(BESS)).toEqual([])
+  })
+})
+
+describe('defaultAllocationsFor -- applying a loadout to a manually equipped part', () => {
+  const DEFAULTS = [SYS_III]
+
+  it('fits the default patches when a part is first placed', () => {
+    expect(defaultAllocationsFor(3, 0, DEFAULTS, undefined)).toEqual([{ qty: 3, patchKeys: [SYS_III] }])
+  })
+
+  it('extends an untouched default when the quantity grows', () => {
+    const existing = [{ qty: 2, patchKeys: [SYS_III] }]
+    expect(defaultAllocationsFor(5, 2, DEFAULTS, existing)).toEqual([{ qty: 5, patchKeys: [SYS_III] }])
+  })
+
+  it('never overwrites a hand-edited loadout', () => {
+    // The player swapped to a different patch: growing the part must not
+    // silently put the default back.
+    expect(defaultAllocationsFor(5, 2, DEFAULTS, [{ qty: 2, patchKeys: [SYS_I] }])).toBeNull()
+  })
+
+  it('leaves a part the player deliberately unpatched alone', () => {
+    expect(defaultAllocationsFor(5, 2, DEFAULTS, [{ qty: 2, patchKeys: [] }])).toBeNull()
+  })
+
+  it('leaves a custom split alone', () => {
+    const split = [{ qty: 1, patchKeys: [SYS_III] }, { qty: 1, patchKeys: [SYS_I] }]
+    expect(defaultAllocationsFor(4, 2, DEFAULTS, split)).toBeNull()
+  })
+
+  it('does nothing when the quantity shrinks, leaving the existing clamp to handle it', () => {
+    expect(defaultAllocationsFor(1, 5, DEFAULTS, [{ qty: 5, patchKeys: [SYS_III] }])).toBeNull()
+  })
+
+  it('does nothing when no default is set for the part', () => {
+    expect(defaultAllocationsFor(3, 0, [], undefined)).toBeNull()
+  })
+
+  it('drops a default patch the player no longer has available', () => {
+    // A loadout is a standing preference, so it can outlive the ownership
+    // that made it selectable -- filtered at apply time, not just pick time.
+    useBlueprintOwnershipStore.getState().setDropPatchOwned(SYS_III, false)
+    expect(defaultAllocationsFor(3, 0, DEFAULTS, undefined)).toBeNull()
+    useBlueprintOwnershipStore.getState().setDropPatchOwned(SYS_III, true)
+    expect(defaultAllocationsFor(3, 0, DEFAULTS, undefined)).toEqual([{ qty: 3, patchKeys: [SYS_III] }])
   })
 })
