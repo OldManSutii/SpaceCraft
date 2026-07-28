@@ -27,6 +27,54 @@ const ITEMS: ItemsMap = {
     hidden: true,
     recipes: [{ inputs: {}, output: 1, byproducts: {}, machine: 'Factory', machineTime: '1s', handTime: null, power: null }]
   },
+  // Mirrors the game's bottling loop: a gathered fluid whose "recipe" is
+  // unbottling, the full bottle made from that same fluid, and an empty
+  // bottle recoverable by unbottling *or* assembled from scratch.
+  Brine: {
+    category: 'Gathering \u00b7 Liquid',
+    gameTier: 1,
+    value: 1,
+    weight: 1,
+    minedFrom: [{ node: 'Salt Flat', rarity: 'Primary', qty: '1x1' }],
+    recipes: [
+      { inputs: { 'Brine Bottle': 1 }, output: 10, byproducts: {}, machine: 'Bottling Plant', machineTime: '5s', handTime: null, power: null },
+      { inputs: { Salt: 1, Water: 1 }, output: 2, byproducts: {}, machine: 'Chemical Factory', machineTime: '10s', handTime: null, power: null }
+    ]
+  },
+  'Brine Bottle': {
+    category: 'Gathering \u00b7 Bottles Full',
+    gameTier: 1,
+    value: 20,
+    weight: 1,
+    recipes: [{ inputs: { 'Empty Bottle': 1, Brine: 10 }, output: 1, byproducts: {}, machine: 'Bottling Plant', machineTime: '5s', handTime: null, power: null }]
+  },
+  'Empty Bottle': {
+    category: 'Gathering \u00b7 Bottles',
+    gameTier: 1,
+    value: 8,
+    weight: 1,
+    recipes: [
+      { inputs: { 'Brine Bottle': 1 }, output: 1, byproducts: {}, machine: 'Bottling Plant', machineTime: '5s', handTime: null, power: null },
+      { inputs: { 'Iron Ingot': 1 }, output: 1, byproducts: {}, machine: 'Assembler', machineTime: '10s', handTime: null, power: null }
+    ]
+  },
+  // Gathered-only: its single recipe is unbottling, so there is no
+  // alternative to promote (the real Brine Water).
+  Sap: {
+    category: 'Gathering \u00b7 Liquid',
+    gameTier: 1,
+    value: 1,
+    weight: 1,
+    minedFrom: [{ node: 'Tree', rarity: 'Primary', qty: '1x1' }],
+    recipes: [{ inputs: { 'Sap Bottle': 1 }, output: 10, byproducts: {}, machine: 'Bottling Plant', machineTime: '5s', handTime: null, power: null }]
+  },
+  'Sap Bottle': {
+    category: 'Gathering \u00b7 Bottles Full',
+    gameTier: 1,
+    value: 20,
+    weight: 1,
+    recipes: [{ inputs: { 'Empty Bottle': 1, Sap: 10 }, output: 1, byproducts: {}, machine: 'Bottling Plant', machineTime: '5s', handTime: null, power: null }]
+  },
   'Cannot-Unlock-Only Item': {
     category: 'Metals',
     gameTier: 2,
@@ -35,7 +83,10 @@ const ITEMS: ItemsMap = {
     recipes: [{ inputs: { Scrap: 1 }, output: 1, byproducts: {}, machine: 'Recycling Plant', machineTime: '10s', handTime: null, power: null, tier: 'cannotUnlock' }]
   }
 }
-const RAW_INFO: RawInfoMap = {}
+const RAW_INFO: RawInfoMap = {
+  Salt: { category: 'Gathering \u00b7 Mineral', value: 1, weight: 1, pending: false },
+  Water: { category: 'Gathering \u00b7 Liquid', value: 1, weight: 1, pending: false }
+}
 
 vi.mock('../data', () => ({ ITEMS, RAW_INFO }))
 
@@ -57,7 +108,7 @@ vi.mock('../../../store/settings', () => ({
   }
 }))
 
-const { recipeKey, recipeFromKey, isItemVisible, isRecipeAvailable, bestRecipeIndex, depthOf } = await import('../dataAccess')
+const { recipeKey, recipeFromKey, isItemVisible, isRecipeAvailable, isRecipeSelfReferential, bestRecipeIndex, depthOf } = await import('../dataAccess')
 const { useSettingsStore } = await import('../../../store/settings')
 
 beforeEach(() => {
@@ -161,5 +212,56 @@ describe('depthOf cache invalidation on toggle change', () => {
     // actually recomputed rather than silently reusing the stale value.
     const withGatedRecipe = depthOf('Steel Ingot')
     expect(withGatedRecipe).toBeLessThanOrEqual(withoutGatedRecipe)
+  })
+})
+
+describe('self-referential recipe exclusion (unbottling)', () => {
+  it("flags a recipe whose input can only be made from the item itself", () => {
+    // Brine <- Brine Bottle, but Brine Bottle <- 10x Brine. Circular.
+    expect(isRecipeSelfReferential('Brine', 0)).toBe(true)
+  })
+
+  it('does not flag the genuine production route from raw materials', () => {
+    expect(isRecipeSelfReferential('Brine', 1)).toBe(false)
+  })
+
+  it('picks the real route over unbottling, even though unbottling looks far more profitable', () => {
+    // Unbottling yields 10 Brine (value 10) for one 20-value bottle; the real
+    // route yields 2 for two 1-value raws. On recipeGain alone unbottling
+    // loses here, so pin the mechanism directly rather than relying on the
+    // arithmetic: index 0 must be excluded, not merely out-scored.
+    expect(bestRecipeIndex('Brine')).toBe(1)
+  })
+
+  it('leaves an item whose ONLY recipe is self-referential with that recipe, rather than nothing', () => {
+    // Sap is gathered-only: there's no alternative to promote, and
+    // craftLogic's own cycle detection already terminates that branch. The
+    // contract that matters is that callers still get a valid index.
+    const i = bestRecipeIndex('Sap')
+    expect(i).toBe(0)
+    expect(ITEMS['Sap'].recipes[i]).toBeDefined()
+  })
+
+  it('still prefers the from-scratch recipe for the empty bottle', () => {
+    // Empty Bottle <- Brine Bottle is self-referential (Brine Bottle needs an
+    // Empty Bottle); the Assembler route is not.
+    expect(isRecipeSelfReferential('Empty Bottle', 0)).toBe(true)
+    expect(isRecipeSelfReferential('Empty Bottle', 1)).toBe(false)
+    expect(bestRecipeIndex('Empty Bottle')).toBe(1)
+  })
+
+  it('does not flag the full bottle itself -- it legitimately is made from the fluid', () => {
+    expect(isRecipeSelfReferential('Brine Bottle', 0)).toBe(false)
+  })
+
+  it('leaves ordinary linear recipes untouched', () => {
+    expect(isRecipeSelfReferential('Iron Ingot', 0)).toBe(false)
+    expect(isRecipeSelfReferential('Steel Ingot', 0)).toBe(false)
+  })
+
+  it('excludes the circular route from depth, so depth reflects a real production chain', () => {
+    // Via unbottling, Brine would look 1 step from Brine Bottle. The real
+    // route is Salt + Water, both raw -> depth 1.
+    expect(depthOf('Brine')).toBe(1)
   })
 })

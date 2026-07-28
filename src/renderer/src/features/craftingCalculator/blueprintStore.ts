@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { createElectronStorage } from '../../store/persist'
 import { ITEMS } from './data'
-import { recipeKey, isRecipeAvailable, recipeGain, bestRecipeIndex } from './dataAccess'
+import { recipeKey, isRecipeAvailable, isRecipeSelfReferential, recipeGain, bestRecipeIndex } from './dataAccess'
 
 /** Every recipe key that currently exists across all items, in items.json order. */
 export function allRecipeKeys(): string[] {
@@ -98,7 +98,13 @@ export function bestOwnedRecipeIndex(name: string): number {
   let bestIdx = -1
   let bestGain = -Infinity
   item.recipes.forEach((r, i) => {
-    if (!isRecipeAvailable(r) || !owned.has(recipeKey(name, i))) return
+    // Same self-reference exclusion bestRecipeIndex applies (see
+    // dataAccess.isRecipeSelfReferential) -- owning an unbottling blueprint
+    // shouldn't make it the auto-picked production route either. If every
+    // owned recipe is self-referential the ownership filter yields nothing
+    // and this falls through to bestRecipeIndex below, as it already does
+    // when nothing is owned.
+    if (!isRecipeAvailable(r) || isRecipeSelfReferential(name, i) || !owned.has(recipeKey(name, i))) return
     const g = recipeGain(item, r)
     if (g > bestGain) {
       bestGain = g

@@ -2263,6 +2263,65 @@ nothing is deleted — everything reappears with "Show unobtainable items"
 on. If any turn out to be genuinely craftable, removing the `hidden` /
 `tier` keys for that item is the whole fix.
 
+## Post-v2.0 refinements #25: unbottling recipes were being used as production routes
+
+Came out of a user question — "do we track gases and liquids as crafted or
+gathered?" The answer was reassuring, but checking it surfaced a real bug.
+
+**How fluids are modelled (the answer, for the record).** As *gathered*, and
+already in the same shape as crystals: the 7 fluids with recipes carry a
+`Gathering · Liquid` category plus `minedFrom` nodes plus a technically-
+available craft recipe, structurally identical to `Gathering · Crystal`.
+Mag-Plasma, Radon, Helium and Polluted Water are modelled as pure gathered
+raws in `rawInfo.json` (`Gathering · Plasma` / `· Gas` / `· Liquid`) with no
+craft entry at all — correct, and not the coverage gap they first looked
+like when checking `items.json` alone. Ethanol, Thermal Paste and Xenic Oil
+have no `minedFrom` because they come from farm produce, not gathering.
+
+**The bug.** The game's recipe list includes unbottling rows (`fluid <- full
+bottle`), and `recipeGain` loved them: ten units out for one bottle in.
+`bestRecipeIndex` was picking `Sulphuric Acid <- 1x Sulphuric Acid Bottle
+=> 10` over the genuine `Chemical Factory <- Water + Sulfur` route — but
+that bottle is itself made from 10x Sulphuric Acid. `craftLogic`'s cycle
+detection kept it from hanging, so the symptom was a quietly wrong
+materials list and depth rather than a crash.
+
+**Fix: a general self-reference guard**, not a special case for bottles, so
+any future cycle in the data is caught too. `selfReferentialRecipe()` asks
+whether every input can be obtained *without already having the output*, and
+recipes failing that are dropped from automatic selection in
+`bestRecipeIndex`, `bestOwnedRecipeIndex` and `depthOf`.
+
+The subtlety that makes it work: the naive reading — "does any input
+transitively mention this item" — **over-fires badly**. Water has a recipe
+from Sulphuric Acid, so that version condemns `Sulphuric Acid <- Water +
+Sulfur` as well and leaves the item with no usable recipe at all. The right
+question is whether an input is reachable by *some* route not requiring the
+output, and **gathering counts as such a route** — an item with `minedFrom`
+bottoms out as obtainable regardless of its recipes. That's what rescues
+Water, and it's why the check is `obtainableWithout()` rather than a plain
+reachability walk.
+
+Verified across the whole catalog: **15 recipes across 9 items** are now
+excluded, every one of them an unbottling row, and **0 of 312 items** ends
+up without a valid recipe. Effects:
+
+- `Sulphuric Acid` now picks `Chemical Factory <- Water + Sulfur` — the fix.
+- `Stainless Bottle` (7 unbottling rows) and `Confinement Bottle` (1) keep
+  their Assembler recipes, which they already picked — now for the right
+  reason rather than by luck of the arithmetic.
+- Depths corrected where a circular route had been passing as the shortest
+  path: Water 3 → 2, Water Bottle 3 → 4.
+- `Brine Water` is unchanged, and deliberately so: unbottling is its *only*
+  recipe, so there is no alternative to promote. Both filters in
+  `availableRecipeEntries` fall back to the wider set rather than returning
+  nothing, and `craftLogic`'s cycle detection already terminates that
+  branch. It is a gathered-only fluid, which is exactly what the data says.
+
+Unbottling remains manually selectable throughout — it *is* a real action in
+game if you already hold full bottles. It just isn't a way to produce the
+fluid from raw materials, which is the only claim this guard makes.
+
 ## Backlog (queued, not yet started)
 
 **Internal-module slots: the missing bound on weightless parts.** Raised by
