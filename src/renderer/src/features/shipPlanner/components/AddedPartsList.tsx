@@ -2,7 +2,7 @@ import { Fragment, useMemo, useState } from 'react'
 import { HULL_FRAMES_BY_KEY, PATCHES_BY_KEY, SHIP_PARTS_BY_KEY } from '../data'
 import { useShipPlannerStore } from '../store'
 import { DEFAULT_DUAL_MODE } from '../shipLogic'
-import { compatiblePatchesForKey, familyMateOf, patchSlotsForKey, withPatchAssigned } from '../patchLogic'
+import { compatiblePatchesForKey, conflictingPatchFor, patchSlotsForKey, withPatchAssigned } from '../patchLogic'
 import { describeEffect } from '../patchEffects'
 import type { PatchAllocation, ShipParts } from '../types'
 
@@ -74,7 +74,7 @@ function AllocationRow({
             // A patch whose family is already represented stays enabled: ticking
             // it swaps the tier (see withPatchAssigned). Only a genuinely new
             // family can run out of slots.
-            const replaces = familyMateOf(allocation.patchKeys, patch.key)
+            const replaces = conflictingPatchFor(allocation.patchKeys, patch.key)
             const atCap = !isAssigned && !replaces && allocation.patchKeys.length >= slots
             return (
               <label className={`patch-row${atCap ? ' patch-row--disabled' : ''}`} key={patch.key}>

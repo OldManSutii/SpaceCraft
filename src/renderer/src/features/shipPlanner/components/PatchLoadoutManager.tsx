@@ -5,7 +5,7 @@ import { useSettingsStore } from '../../../store/settings'
 import { isItemOwned, useBlueprintOwnershipStore } from '../../craftingCalculator/blueprintStore'
 import { isRecipeVisible } from '../../../components/useOwnedRecipes'
 import OwnershipBadge from '../../../components/OwnershipBadge'
-import { compatiblePatchesForKey, familyMateOf, isPatchAvailable, patchSlotsForKey } from '../patchLogic'
+import { compatiblePatchesForKey, conflictingPatchFor, isPatchAvailable, patchSlotsForKey } from '../patchLogic'
 import { usePatchLoadoutStore } from '../patchLoadoutStore'
 import { PATCHES_BY_KEY } from '../data'
 import { describeEffect } from '../patchEffects'
@@ -144,7 +144,7 @@ function PartRow({
         {options.length === 0 && <div className="sub">No patches available for this part yet.</div>}
         {options.map((patch) => {
           const isAssigned = assigned.includes(patch.key)
-          const replaces = familyMateOf(assigned, patch.key)
+          const replaces = conflictingPatchFor(assigned, patch.key)
           const atCap = !isAssigned && !replaces && assigned.length >= slots
           return (
             <label className={`patch-row${atCap ? ' patch-row--disabled' : ''}`} key={patch.key}>

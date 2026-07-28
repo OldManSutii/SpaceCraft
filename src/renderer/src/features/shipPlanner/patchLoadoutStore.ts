@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { createElectronStorage } from '../../store/persist'
-import { dedupePatchFamilies, patchSlotsForKey, withPatchAssigned } from './patchLogic'
+import { dedupePatchGroups, patchSlotsForKey, withPatchAssigned } from './patchLogic'
 
 /**
  * The player's preferred default patches per ship part — "whenever I fit a
@@ -69,7 +69,7 @@ export const usePatchLoadoutStore = create<PatchLoadoutStore>()(
         // assumes neither is possible.
         const loadout: Record<string, string[]> = {}
         for (const [partKey, keys] of Object.entries(saved)) {
-          const legal = dedupePatchFamilies(keys).slice(0, patchSlotsForKey(partKey))
+          const legal = dedupePatchGroups(keys).slice(0, patchSlotsForKey(partKey))
           if (legal.length > 0) loadout[partKey] = legal
         }
         return { ...current, loadout, hydrated: true }

@@ -156,6 +156,7 @@ const GENERATOR_PATCH: PatchDef = {
   key: 'generator__output-ii',
   itemName: 'Generator Patch: Output II',
   family: 'Generator',
+  group: 'Patch_PowerProduction',
   tier: 2,
   effects: [{ statKey: 'powerGeneration', value: 100, percent: true, unit: '%' }]
 }

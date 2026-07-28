@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { patchSlotsForKey, compatiblePatchesForKey, dedupePatchFamilies, familyMateOf, withPatchAssigned } from '../patchLogic'
+import { patchSlotsForKey, compatiblePatchesForKey, dedupePatchGroups, conflictingPatchFor, withPatchAssigned } from '../patchLogic'
+import { PATCHES } from '../data'
 
 // Exercises the real data files directly (shipParts.json/patches.json), unlike
 // shipLogic.test.ts's synthetic fixtures — this module's whole job is to read
@@ -81,7 +82,48 @@ const SYS_III = 'system__module-patch-system-iii'
 const BAT_I = 'battery__battery-patch-overload-i'
 const BAT_II = 'battery__battery-patch-overload-ii'
 
-describe('withPatchAssigned -- one patch per family, however many slots', () => {
+// Real keys from two families that hold several *distinct* patches each --
+// the case the family/group conflation got wrong.
+const CHARTED_III = 'ftlengine__ftl-patch-charted-skies-iii'
+const EDGE_II = 'ftlengine__ftl-patch-edge-explorer-ii'
+const OUTPUT_III = 'laser__laser-patch-increased-output-iii'
+const MINING_TIER_II = 'laser__laser-patch-mining-tier-ii'
+const LAST_YIELD_I = 'laser__laser-patch-last-yield-i'
+
+describe('patch exclusivity is per named patch, not per compatibility family', () => {
+  it('lets different FTL patches coexist -- the reported bug', () => {
+    // Charted Skies III used to make every other FTL patch show "replaces",
+    // and selecting one wiped it, because FTLEngine is one family holding 4
+    // distinct patches.
+    expect(conflictingPatchFor([CHARTED_III], EDGE_II)).toBeUndefined()
+    expect(withPatchAssigned([CHARTED_III], EDGE_II, 3)).toEqual([CHARTED_III, EDGE_II])
+  })
+
+  it('lets Increased Output III and Mining Tier II share a Hi-Pi Laser -- the reported example', () => {
+    expect(conflictingPatchFor([OUTPUT_III], MINING_TIER_II)).toBeUndefined()
+    expect(withPatchAssigned([OUTPUT_III], MINING_TIER_II, 3)).toEqual([OUTPUT_III, MINING_TIER_II])
+  })
+
+  it('still excludes another tier of the same named patch', () => {
+    const charted_i = PATCHES.find((p) => p.itemName === 'FTL Patch: Charted Skies I')
+    expect(charted_i).toBeDefined()
+    expect(conflictingPatchFor([CHARTED_III], charted_i!.key)).toBe(CHARTED_III)
+    expect(withPatchAssigned([CHARTED_III], charted_i!.key, 3)).toEqual([charted_i!.key])
+  })
+
+  it('fills a 3-slot laser with three distinct patches', () => {
+    let keys: string[] = []
+    for (const k of [OUTPUT_III, MINING_TIER_II, LAST_YIELD_I]) keys = withPatchAssigned(keys, k, 3)
+    expect(keys).toEqual([OUTPUT_III, MINING_TIER_II, LAST_YIELD_I])
+  })
+
+  it('has more groups than families, which is the whole distinction', () => {
+    expect(new Set(PATCHES.map((p) => p.group)).size).toBe(22)
+    expect(new Set(PATCHES.map((p) => p.family)).size).toBe(11)
+  })
+})
+
+describe('withPatchAssigned -- one tier per named patch, however many slots', () => {
   it('replaces a family-mate rather than stacking with it', () => {
     // The reported rule: equipping System III means no other System patch.
     // Previously all three could be ticked on a 3-slot module for triple the
@@ -90,20 +132,20 @@ describe('withPatchAssigned -- one patch per family, however many slots', () => 
     expect(withPatchAssigned([SYS_I, SYS_II], SYS_III, 3)).toEqual([SYS_III])
   })
 
-  it('keeps other families untouched while swapping within one', () => {
+  it('keeps other groups untouched while swapping within one', () => {
     expect(withPatchAssigned([BAT_I, SYS_I], SYS_III, 3)).toEqual([BAT_I, SYS_III])
   })
 
-  it('adds a new family when there is a free slot', () => {
+  it('adds a new group when there is a free slot', () => {
     expect(withPatchAssigned([SYS_III], BAT_I, 3)).toEqual([SYS_III, BAT_I])
   })
 
-  it('refuses a new family once slots are full', () => {
+  it('refuses a new group once slots are full', () => {
     const full = [SYS_III, BAT_I]
     expect(withPatchAssigned(full, 'laser__laser-patch-mining-power-i', 2)).toEqual(full)
   })
 
-  it('still allows a same-family swap at full slots, since it is size-neutral', () => {
+  it('still allows a same-group swap at full slots, since it is size-neutral', () => {
     expect(withPatchAssigned([SYS_I, BAT_I], SYS_III, 2)).toEqual([BAT_I, SYS_III])
   })
 
@@ -112,32 +154,32 @@ describe('withPatchAssigned -- one patch per family, however many slots', () => 
   })
 })
 
-describe('familyMateOf', () => {
+describe('conflictingPatchFor', () => {
   it('names the patch a selection would replace', () => {
-    expect(familyMateOf([SYS_I, BAT_I], SYS_III)).toBe(SYS_I)
+    expect(conflictingPatchFor([SYS_I, BAT_I], SYS_III)).toBe(SYS_I)
   })
   it('is undefined when the family is free, or when the patch is the one already fitted', () => {
-    expect(familyMateOf([BAT_I], SYS_III)).toBeUndefined()
-    expect(familyMateOf([SYS_III], SYS_III)).toBeUndefined()
+    expect(conflictingPatchFor([BAT_I], SYS_III)).toBeUndefined()
+    expect(conflictingPatchFor([SYS_III], SYS_III)).toBeUndefined()
   })
   it('does not treat a second patch of another family as a mate', () => {
-    expect(familyMateOf([BAT_I, BAT_II], SYS_III)).toBeUndefined()
+    expect(conflictingPatchFor([BAT_I, BAT_II], SYS_III)).toBeUndefined()
   })
 })
 
-describe('dedupePatchFamilies -- repairing builds saved before the rule existed', () => {
-  it('keeps one patch per family, first occurrence wins', () => {
-    expect(dedupePatchFamilies([SYS_I, SYS_II, SYS_III])).toEqual([SYS_I])
-    expect(dedupePatchFamilies([SYS_III, BAT_I, SYS_I])).toEqual([SYS_III, BAT_I])
+describe('dedupePatchGroups -- repairing builds saved before the rule existed', () => {
+  it('keeps one patch per group, first occurrence wins', () => {
+    expect(dedupePatchGroups([SYS_I, SYS_II, SYS_III])).toEqual([SYS_I])
+    expect(dedupePatchGroups([SYS_III, BAT_I, SYS_I])).toEqual([SYS_III, BAT_I])
   })
   it('leaves an already-legal loadout untouched', () => {
-    expect(dedupePatchFamilies([SYS_III, BAT_I])).toEqual([SYS_III, BAT_I])
-    expect(dedupePatchFamilies([])).toEqual([])
+    expect(dedupePatchGroups([SYS_III, BAT_I])).toEqual([SYS_III, BAT_I])
+    expect(dedupePatchGroups([])).toEqual([])
   })
   it('keeps a key the catalog does not know, rather than destroying it', () => {
     // Importing a build saved against a newer catalog must not silently lose
     // its patches. An unknown key has no family to collide on and contributes
     // no stats, so keeping it costs nothing.
-    expect(dedupePatchFamilies([SYS_III, 'patch-from-a-newer-catalog'])).toEqual([SYS_III, 'patch-from-a-newer-catalog'])
+    expect(dedupePatchGroups([SYS_III, 'patch-from-a-newer-catalog'])).toEqual([SYS_III, 'patch-from-a-newer-catalog'])
   })
 })

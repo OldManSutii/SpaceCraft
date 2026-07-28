@@ -45,19 +45,18 @@ export function patchSource(patch: PatchDef): PatchSource {
   return item.recipes.some((r) => r.tier === undefined) ? 'blueprint' : 'drop'
 }
 
-let dropOnlyCache: PatchDef[] | null = null
-
 /**
  * Every patch obtainable only as a drop — the set the drop-ownership UI
  * offers. Excludes `'unimplemented'`, so the combat patches don't appear.
  *
- * A lazily-computed function rather than a module-level const, because the
- * ownership store reads it to seed its own default and is itself constructed
- * at module load: as a const it evaluated to `undefined` there, since this
- * module had not finished initializing when the store's initializer ran.
- * Computing on first call defers it past every module's load.
+ * A function rather than a module-level const, and deliberately *without* a
+ * memo: the ownership store reads this to seed its default and is itself
+ * constructed at module load, before this module has finished initializing.
+ * A `const` evaluated to `undefined` there; a `let` cache then failed
+ * differently, throwing on its own temporal dead zone. Any module-level
+ * mutable state is the wrong tool across an import cycle, and filtering 62
+ * items on each call is not worth protecting against.
  */
 export function dropOnlyPatches(): PatchDef[] {
-  dropOnlyCache ??= PATCHES.filter((p) => itemExists(p.itemName) && patchSource(p) === 'drop')
-  return dropOnlyCache
+  return PATCHES.filter((p) => itemExists(p.itemName) && patchSource(p) === 'drop')
 }

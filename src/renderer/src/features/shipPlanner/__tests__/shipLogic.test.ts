@@ -139,6 +139,7 @@ const PATCHES: PatchDef[] = [
     key: 'system__module-patch-system-i',
     itemName: 'Module Patch: System I',
     family: 'System',
+    group: 'Patch_SystemIntegration',
     tier: 1,
     effects: [{ statKey: 'systemRequirements', value: -10, percent: true, unit: '%' }]
   },
@@ -146,6 +147,7 @@ const PATCHES: PatchDef[] = [
     key: 'generator__generator-patch-power-i',
     itemName: 'Generator Patch: Power I',
     family: 'Generator',
+    group: 'Patch_PowerProduction',
     tier: 1,
     effects: [
       { statKey: 'powerGeneration', value: 5, percent: false, unit: '' },
@@ -156,6 +158,7 @@ const PATCHES: PatchDef[] = [
     key: 'laser__laser-patch-increased-output-i',
     itemName: 'Laser Patch: Increased Output I',
     family: 'Laser',
+    group: 'Patch_IncreasedOutput',
     tier: 1,
     effects: [
       { statKey: 'miningOutputIncrease', value: 25, percent: false, unit: '%' }, // e.g. a Mining Laser loot-bonus with no base value at all
@@ -166,6 +169,7 @@ const PATCHES: PatchDef[] = [
     key: 'laser__laser-patch-mining-tier-ii',
     itemName: 'Laser Patch: Mining Tier II',
     family: 'Laser',
+    group: 'Patch_MiningTier',
     tier: 2,
     effects: [{ statKey: 'miningTier', value: 4, percent: false, unit: '' }]
   }

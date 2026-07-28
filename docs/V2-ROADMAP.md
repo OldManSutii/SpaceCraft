@@ -3170,6 +3170,52 @@ stopping"*. Full suite 440 pass, 2 new — one pinning that an infinite budget
 runs until cancelled rather than hitting a budget, one that stopping keeps a
 real satisfied build rather than discarding the work.
 
+## Post-v2.0 refinements #37: patch exclusivity is per patch, not per family
+
+Reported bug: with Charted Skies III fitted, every other FTL patch showed
+"replaces" and wiped it when selected; same on Mining Lasers between Last
+Yield, Increased Output and Mining Power. A Hi-Pi Laser really can carry
+Increased Output III *and* Mining Tier II.
+
+**#34 conflated two different groupings.** `PatchDef.family` answers *which
+parts accept this patch* — it is matched against `ShipPartDef.patchFamilies`
+and is exactly right for that. Exclusivity is a different question, and the
+answer is "the tiers of one named patch". Using `family` for both made every
+patch a module accepts mutually exclusive.
+
+**Why it survived testing.** 7 of the 11 families hold exactly one named
+patch, so family and group coincide there — including System, the family the
+original tests used. The bug is only visible in the 4 families that hold
+several: FTLEngine (4), Laser (5), Weapon (3), Shield (3). The fixture used
+for the stat-application tests even had two *different* Laser patches sharing
+`family: 'Laser'`, so it encoded the conflation rather than catching it; it
+now carries real distinct groups.
+
+**The grouping is data-derived, not name-parsed.** Every one of the 62 CDB
+patch items is `<base>_<tier>` (`Patch_Charted_3`), with no exceptions, so
+stripping the suffix gives 22 groups against 11 families. That is baked into
+`patches.json` as a new `group` field rather than being reconstructed from
+display names at runtime.
+
+`familyMateOf` and `dedupePatchFamilies` were renamed to
+`conflictingPatchFor` and `dedupePatchGroups` — the old names now describe
+the wrong concept, and leaving them would invite the same mistake again.
+
+**A second bug fixed on the way.** `dropOnlyPatches()` had been made lazily
+memoized in #34 to dodge an initialization-order problem with the ownership
+store. The memo's own `let` then threw on its temporal dead zone once the
+import order shifted. Module-level mutable state is simply the wrong tool
+across an import cycle: the memo is gone, and filtering 62 items per call is
+not worth protecting against.
+
+**Verified** live: on an FTL Engine - Heavy, selecting Charted Skies III
+leaves every Edge Explorer, Light Dodging and Mag-Plasma row unmarked, and
+Edge Explorer II fits alongside it at 2/2 slots. On a Hi-Pi Laser, Increased
+Output III marks only Increased Output I and II, and Mining Tier II fits
+alongside. Full suite 445 pass, 5 new — one per reported case, plus one
+pinning 22 groups against 11 families so the two can never be conflated
+again silently.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.

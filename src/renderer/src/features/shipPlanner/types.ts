@@ -134,8 +134,25 @@ export interface PatchDef {
   key: string
   /** Matches a craftingCalculator ITEMS key exactly, same convention as ShipPartDef.itemName. */
   itemName: string
-  /** Groups the I/II/III tiers of the same patch family — see ShipPartDef.patchFamilies. */
+  /**
+   * Which *parts* accept this patch — matched against ShipPartDef.patchFamilies.
+   * A compatibility group, **not** an exclusivity group: the Laser family holds
+   * 5 distinct patches and FTLEngine 4, all of which can be fitted alongside
+   * each other. Using this for exclusivity was a real bug (a Hi-Pi Laser can
+   * carry Increased Output III *and* Mining Tier II) — see `group`.
+   */
   family: string
+  /**
+   * Which patches are mutually exclusive: the tiers of one named patch, and
+   * nothing else. Equipping Charted Skies III excludes Charted Skies I/II and
+   * no other FTL patch.
+   *
+   * The game's own base item id with its tier suffix stripped
+   * (`Patch_Charted_3` -> `Patch_Charted`) — every one of the 62 patch items
+   * follows that `<base>_<tier>` shape, giving 22 groups against 11 families.
+   * Data-derived rather than parsed out of the display name at runtime.
+   */
+  group: string
   tier: number
   effects: PatchEffect[]
 }

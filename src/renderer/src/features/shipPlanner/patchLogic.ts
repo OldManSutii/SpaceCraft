@@ -40,12 +40,18 @@ export function compatiblePatchesForKey(key: string): PatchDef[] {
  * Assign `patchKey` to a slot loadout, honouring the game's two stacking
  * rules at once.
  *
- * **One per family.** A module can hold only one patch of a given family
- * however many slots it has — equipping System III means no other System
- * patch, not "System III *and* System II". Player-confirmed. The panel has
- * always *grouped* by family, which reads as if it enforced this, but it
- * did not: three tiers of the same family could be ticked on a 3-slot
- * module for triple the effect, which is not a build the game can produce.
+ * **One per group.** A module can hold only one *tier* of a given named
+ * patch however many slots it has — equipping System III means no other
+ * System patch, not "System III *and* System II". Player-confirmed. The
+ * panel has always grouped patches visually, which reads as if it enforced
+ * this, but it did not: three tiers could be ticked on a 3-slot module for
+ * triple the effect, which is not a build the game can produce.
+ *
+ * Exclusivity keys on `PatchDef.group`, not `family`. Family is a
+ * *compatibility* group — which parts accept the patch — and using it here
+ * was a reported bug: it made every FTL patch conflict with every other, so
+ * selecting Edge Explorer wiped Charted Skies. A Hi-Pi Mining Laser really
+ * can carry Increased Output III and Mining Tier II at once.
  *
  * Selecting a patch therefore *replaces* its family-mate rather than being
  * rejected — picking System III when System I is on is a tier change, and
@@ -56,23 +62,23 @@ export function compatiblePatchesForKey(key: string): PatchDef[] {
  * genuinely new families.
  */
 export function withPatchAssigned(patchKeys: string[], patchKey: string, slots: number): string[] {
-  const family = PATCHES_BY_KEY[patchKey]?.family
-  if (!family) return patchKeys
-  const kept = patchKeys.filter((k) => PATCHES_BY_KEY[k]?.family !== family)
-  if (kept.length >= slots) return patchKeys // no room for a new family
+  const group = PATCHES_BY_KEY[patchKey]?.group
+  if (!group) return patchKeys
+  const kept = patchKeys.filter((k) => PATCHES_BY_KEY[k]?.group !== group)
+  if (kept.length >= slots) return patchKeys // no room for a new group
   return [...kept, patchKey]
 }
 
-/** Whether `patchKey` is blocked because a *different* patch of its family already occupies the loadout — for rendering, since assignment itself swaps rather than refuses. */
-export function familyMateOf(patchKeys: string[], patchKey: string): string | undefined {
-  const family = PATCHES_BY_KEY[patchKey]?.family
-  if (!family) return undefined
-  return patchKeys.find((k) => k !== patchKey && PATCHES_BY_KEY[k]?.family === family)
+/** The patch a selection would displace — a *different tier of the same named patch* already fitted. For rendering, since assignment itself swaps rather than refuses. */
+export function conflictingPatchFor(patchKeys: string[], patchKey: string): string | undefined {
+  const group = PATCHES_BY_KEY[patchKey]?.group
+  if (!group) return undefined
+  return patchKeys.find((k) => k !== patchKey && PATCHES_BY_KEY[k]?.group === group)
 }
 
 /**
- * Drop any patch that shares a family with an earlier one in the same
- * loadout, keeping the first occurrence.
+ * Drop any patch that shares a *group* (see PatchDef.group) with an earlier
+ * one in the same loadout, keeping the first occurrence.
  *
  * Needed because the one-per-family rule was only enforced from the round
  * that added `withPatchAssigned` — builds saved before it can hold e.g.
@@ -91,17 +97,17 @@ export function familyMateOf(patchKeys: string[], patchKey: string): string | un
  * it), and dropping it would quietly destroy data when importing a build
  * saved against a newer catalog than this one.
  */
-export function dedupePatchFamilies(patchKeys: string[]): string[] {
+export function dedupePatchGroups(patchKeys: string[]): string[] {
   const seen = new Set<string>()
   const out: string[] = []
   for (const key of patchKeys) {
-    const family = PATCHES_BY_KEY[key]?.family
-    if (family === undefined) {
+    const group = PATCHES_BY_KEY[key]?.group
+    if (group === undefined) {
       out.push(key)
       continue
     }
-    if (seen.has(family)) continue
-    seen.add(family)
+    if (seen.has(group)) continue
+    seen.add(group)
     out.push(key)
   }
   return out
