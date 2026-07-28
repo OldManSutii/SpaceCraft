@@ -2738,9 +2738,12 @@ here: `ShipManeuvrabilityScale: 280` and `ShipManeuvrabilityWeightPower: 1.5`
 match `maneuverability()`'s own values exactly.
 
 Also confirmed incidentally: the builder window's `EngineForce` row pairs
-`currentAttribute: ShipWeight` with `maxAttribute: EngineForce`, so its
-"28 368 / 5 000 t" reads weight-over-force — the ship is overweight, which
-is what colours it, matching this planner's existing `isUnderpowered`.
+`currentAttribute: ShipWeight` with `maxAttribute: EngineForce`, so it reads
+weight-over-force, the same comparison as this planner's `isUnderpowered`.
+(The screenshot's value was misread here as 28 368 t; the player confirms it
+is 2 836.8 t against 5 000 t of force — comfortably within budget, so that
+row was never the overweight case it was written up as. A decimal point at
+screenshot resolution is not evidence.)
 
 **Verified** live under Electron: 6× Steel 4x3x2 with no thrusters reads 0.00
 and renders `hull-stat--warning` in amber (`rgb(255,182,39)`); adding 2
