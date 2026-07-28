@@ -22,7 +22,10 @@ export function isItemVisible(name: string): boolean {
 
 /** Whether a recipe should currently be considered for cost calculation/selection — see Recipe.tier and store/settings.ts. */
 export function isRecipeAvailable(recipe: Recipe): boolean {
-  if (recipe.tier === 'cannotUnlock') return useSettingsStore.getState().showUnobtainable
+  // Both tier values mean "real row in the data, not actually obtainable" and
+  // share the one toggle; they differ only in which signal proved it (see
+  // Recipe.tier).
+  if (recipe.tier !== undefined) return useSettingsStore.getState().showUnobtainable
   return true
 }
 

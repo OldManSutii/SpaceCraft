@@ -440,10 +440,10 @@ function repairToConvergence(
  *
  * Fixes a real reported bug ("auto-fill added headlights"). **21 ship parts
  * cost 0 SP and 0 weight** — all 3 Lights, all 3 Decoratives, all 8
- * Ammunition (whose stats bags are genuinely empty), both Shuttles, both
- * Stealth Projectors, Power Projector, Gravitron, Magnetokinetic Shield
- * Generator. They are invisible to every constraint and to every objective,
- * so the descent has no reason to add them — but also, crucially, **no
+ * Ammunition (whose stats bags are genuinely empty), both Stealth
+ * Projectors, Power Projector, Gravitron, Magnetokinetic Shield Generator,
+ * Paradoxical Battery. They are invisible to every constraint and to every
+ * objective, so the descent has no reason to add them — but also, crucially, **no
  * reason to remove them**: a move needs gain > EPSILON to be taken, and
  * removing a free part scores exactly 0. `perturb()` injects them (65% of
  * its changes are additions, drawn uniformly from the whole pool), and they
@@ -460,6 +460,15 @@ function repairToConvergence(
  * violation score, so this can never trade away a real gain; and it re-checks
  * after each step rather than in one pass, since two parts can be jointly
  * load-bearing while each looks free in isolation.
+ *
+ * Still needed after the `[NOT IMPL]` sweep (roadmap #24) removed several of
+ * the worst offenders from the pool outright — Power Projector, Paradoxical
+ * Battery, the Stealth Projectors, Magnetokinetic Shield Generator and 4
+ * Ammunition are now `hidden`, but **11 zero-cost parts remain legitimately
+ * selectable**: all 3 Lights, all 3 Decoratives, Gravitron, and 4 real
+ * Ammunition. Those are genuinely obtainable and a player may well want
+ * them, so they can't be filtered from the catalog — only kept from being
+ * added by a search that has no reason to want them.
  */
 function pruneFreeRiders(
   parts: ShipParts,

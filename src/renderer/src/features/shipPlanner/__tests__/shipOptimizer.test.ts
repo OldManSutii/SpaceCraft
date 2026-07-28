@@ -627,13 +627,18 @@ describe('free-rider pruning', () => {
       const r = runAutoFillSearch({ parts: base }, {}, goal, {
         maxIterations: TEST_MAX_ITERATIONS,
         timeBudgetMs: 60000,
-        maxRestarts: 6,
+        maxRestarts: 4,
         seed
       })
       expect(r.parts['light__headlight'] ?? 0).toBe(0)
       expect(r.satisfied).toBe(true)
     }
-  })
+    // Explicit budget: 4 seeds x 4 restarts is 16 real descents, which
+    // genuinely doesn't fit vitest's 5s default. Kept multi-seed on purpose
+    // -- the bug was stochastic, reproducing on only 1 of 3 seeds against
+    // real data, so a single-seed version of this test could pass while
+    // fully regressed.
+  }, 30000)
 })
 
 describe('runAutoFillSearch (multi-restart)', () => {

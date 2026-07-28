@@ -6,8 +6,30 @@ export interface Recipe {
   machineTime: string
   handTime: string | null
   power: string | null
-  /** 'cannotUnlock' = the game's own data tags this recipe unlockType 3 (Cannot_Unlock) — a real recipe row that no player can obtain through any known means (verified per-case, not assumed from the tag alone: e.g. Recycling is also tagged unlockType 3 but is real, chance-based gameplay, so it's excluded entirely rather than tagged here). Gated behind the "Show unobtainable items" settings toggle (see store/settings.ts), off by default. */
-  tier?: 'cannotUnlock'
+  /**
+   * Why this recipe exists in the data but can't actually be used. Both
+   * values behave identically — gated behind the "Show unobtainable items"
+   * settings toggle (see store/settings.ts), off by default — but they come
+   * from two genuinely independent signals in the game data, so the reason
+   * is recorded rather than collapsed:
+   *
+   * - `'cannotUnlock'` — the game tags this recipe unlockType 3
+   *   (Cannot_Unlock): a real recipe row no player can obtain through any
+   *   known means. Verified per-case, not assumed from the tag alone (e.g.
+   *   Recycling is also unlockType 3 but is real, chance-based gameplay, so
+   *   it's excluded entirely rather than tagged here).
+   * - `'notImplemented'` — the item's own CDB description is prefixed
+   *   `[NOT IMPL]`, marking a feature that was designed but never shipped.
+   *
+   * Measured overlap, which is why one flag can't stand in for the other:
+   * of the 51 items carrying NOT IMPL, only **12** have unlockType 3
+   * recipes. **26 have perfectly unlockable ones** (unlockType 0 or 1) and
+   * 13 have no craft row at all. Power Shuttle is the reported example —
+   * unlockType 0, so by recipe data it looks entirely obtainable, yet the
+   * item does not exist in game. The description text is the only signal
+   * that catches these.
+   */
+  tier?: 'cannotUnlock' | 'notImplemented'
 }
 
 export interface MinedFrom {

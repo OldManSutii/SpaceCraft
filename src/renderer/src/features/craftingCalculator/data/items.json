@@ -1602,9 +1602,11 @@
         "machine": "Assembler",
         "machineTime": "3m",
         "handTime": "2s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
-    ]
+    ],
+    "hidden": true
   },
   "Pressure-tight Pipe": {
     "category": "Manufactured · Simple Product",
@@ -2262,9 +2264,11 @@
         "machine": "Assembler",
         "machineTime": "3m",
         "handTime": "2s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
-    ]
+    ],
+    "hidden": true
   },
   "Blasting Missile": {
     "category": "Ship Parts · Ammunition",
@@ -2301,9 +2305,11 @@
         "machine": "Assembler",
         "machineTime": "7m 30s",
         "handTime": "5s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
-    ]
+    ],
+    "hidden": true
   },
   "Pathway Kernel": {
     "category": "Ship Parts · Ammunition",
@@ -2341,9 +2347,11 @@
         "machine": "Assembler",
         "machineTime": "7m 30s",
         "handTime": "5s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
-    ]
+    ],
+    "hidden": true
   },
   "Seeker Missile": {
     "category": "Ship Parts · Ammunition",
@@ -2465,9 +2473,11 @@
         "machine": "Assembler",
         "machineTime": "12m",
         "handTime": "10s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
-    ]
+    ],
+    "hidden": true
   },
   "LR \"Speedster\"": {
     "category": "Ship Parts · Booster",
@@ -3174,7 +3184,8 @@
         "machine": "Assembler",
         "machineTime": "37m 30s",
         "handTime": "25s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
     ],
     "hidden": true
@@ -3195,9 +3206,11 @@
         "machine": "Assembler",
         "machineTime": "12m",
         "handTime": "10s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
-    ]
+    ],
+    "hidden": true
   },
   "Stealth Micro-Projector": {
     "category": "Ship Parts · Module",
@@ -3215,9 +3228,11 @@
         "machine": "Assembler",
         "machineTime": "12m",
         "handTime": "10s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
-    ]
+    ],
+    "hidden": true
   },
   "Thermal Shield": {
     "category": "Ship Parts · Module",
@@ -3236,7 +3251,8 @@
         "machine": "Assembler",
         "machineTime": "37m 30s",
         "handTime": "25s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
     ],
     "hidden": true
@@ -3257,9 +3273,11 @@
         "machine": "Assembler",
         "machineTime": "12m",
         "handTime": "10s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
-    ]
+    ],
+    "hidden": true
   },
   "Isotopic Generator": {
     "category": "Ship Parts · Power Generator",
@@ -3277,9 +3295,11 @@
         "machine": "Assembler",
         "machineTime": "12m",
         "handTime": "10s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
-    ]
+    ],
+    "hidden": true
   },
   "Power Projector": {
     "category": "Ship Parts · Power Generator",
@@ -3297,9 +3317,11 @@
         "machine": "Assembler",
         "machineTime": "12m",
         "handTime": "10s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
-    ]
+    ],
+    "hidden": true
   },
   "Small Fuel Generator": {
     "category": "Ship Parts · Power Generator",
@@ -3573,9 +3595,11 @@
         "machine": "Assembler",
         "machineTime": "3m",
         "handTime": "2s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
-    ]
+    ],
+    "hidden": true
   },
   "Shuttle": {
     "category": "Ship Parts · Shuttle",
@@ -3751,9 +3775,11 @@
         "machine": "Assembler",
         "machineTime": "12m",
         "handTime": "16s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
-    ]
+    ],
+    "hidden": true
   },
   "Large Heavy Shield": {
     "category": "Ship Parts · Shield",
@@ -3904,9 +3930,11 @@
         "machine": "Assembler",
         "machineTime": "2h",
         "handTime": "1m 20s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
-    ]
+    ],
+    "hidden": true
   },
   "LR \"Interceptor\" Cockpit": {
     "category": "Ship Parts · Cockpit",
@@ -3924,9 +3952,11 @@
         "machine": "Assembler",
         "machineTime": "45m",
         "handTime": "30s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
-    ]
+    ],
+    "hidden": true
   },
   "LR \"Marauder\" Deck": {
     "category": "Ship Parts · Cockpit",
@@ -3944,9 +3974,11 @@
         "machine": "Assembler",
         "machineTime": "2h",
         "handTime": "1m 20s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
-    ]
+    ],
+    "hidden": true
   },
   "LR \"Raptor\" Cockpit": {
     "category": "Ship Parts · Cockpit",
@@ -3964,9 +3996,11 @@
         "machine": "Assembler",
         "machineTime": "2h",
         "handTime": "1m 20s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
-    ]
+    ],
+    "hidden": true
   },
   "M&K \"Foreman\" Deck": {
     "category": "Ship Parts · Cockpit",
@@ -3984,9 +4018,11 @@
         "machine": "Assembler",
         "machineTime": "2h",
         "handTime": "1m 20s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
-    ]
+    ],
+    "hidden": true
   },
   "Platinum Ingot": {
     "category": "Material · Ingot",
@@ -4055,9 +4091,11 @@
         "machine": "Assembler",
         "machineTime": "3m",
         "handTime": "2s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
-    ]
+    ],
+    "hidden": true
   },
   "c-Crystal Matrix": {
     "category": "Gathering · Crystal Matrix",
@@ -5371,7 +5409,8 @@
         "machine": "Assembler",
         "machineTime": "3m",
         "handTime": "2s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
     ],
     "hidden": true
@@ -5392,7 +5431,8 @@
         "machine": "Assembler",
         "machineTime": "3m",
         "handTime": "2s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
     ],
     "hidden": true
@@ -5413,7 +5453,8 @@
         "machine": "Assembler",
         "machineTime": "3m",
         "handTime": "2s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
     ],
     "hidden": true
@@ -5434,7 +5475,8 @@
         "machine": "Assembler",
         "machineTime": "3m",
         "handTime": "2s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
     ],
     "hidden": true
@@ -5455,7 +5497,8 @@
         "machine": "Assembler",
         "machineTime": "3m",
         "handTime": "2s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
     ],
     "hidden": true
@@ -5476,7 +5519,8 @@
         "machine": "Assembler",
         "machineTime": "3m",
         "handTime": "2s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
     ],
     "hidden": true
@@ -5497,7 +5541,8 @@
         "machine": "Assembler",
         "machineTime": "3m",
         "handTime": "2s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
     ],
     "hidden": true
@@ -5518,7 +5563,8 @@
         "machine": "Assembler",
         "machineTime": "3m",
         "handTime": "2s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
     ],
     "hidden": true
@@ -5539,7 +5585,8 @@
         "machine": "Assembler",
         "machineTime": "3m",
         "handTime": "2s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
     ],
     "hidden": true
@@ -7238,7 +7285,8 @@
         "machine": "Uncraftable",
         "machineTime": "37m 30s",
         "handTime": "25s",
-        "power": null
+        "power": null,
+        "tier": "notImplemented"
       }
     ]
   },

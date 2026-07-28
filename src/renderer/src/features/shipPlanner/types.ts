@@ -51,7 +51,26 @@ export interface ShipPartDef {
   stats: Record<string, StatValue>
   /** Only set for items with distinct mining/attack fire modes carrying different stats — the 2 dual-purpose Missile Launchers, plus Crude/Simple Mining Laser (which also carry a Mine skill's stats alongside a MinerAttack combat skill). See docs/V2-ROADMAP.md. */
   modes?: Record<string, Record<string, StatValue>>
-  /** True for content the game's own data tags unlockType 3 (Cannot_Unlock) -- currently a handful of ship modules whose only recipe is an unimplemented placeholder (one routed through a machine literally called "Uncraftable" in the source data). Hidden from the part catalog unless the "Show unobtainable items" settings toggle is on. */
+  /**
+   * True for a part that exists in the game's data but can't actually be
+   * obtained or used. Hidden from the part catalog, and excluded from
+   * Auto-Fill's candidate pool entirely, unless the "Show unobtainable
+   * items" settings toggle is on.
+   *
+   * Set from either of two independent signals in the source data — see
+   * craftingCalculator/types.ts `Recipe.tier` for the measured overlap
+   * between them (only 12 of 51 NOT IMPL items are also unlockType 3, so
+   * neither signal subsumes the other):
+   *  - unlockType 3 (Cannot_Unlock) on the item's only recipe — a handful
+   *    of ship modules whose recipe is an unimplemented placeholder (one
+   *    routed through a machine literally called "Uncraftable").
+   *  - a `[NOT IMPL]` prefix on the item's own CDB description, marking a
+   *    feature designed but never shipped. This covers 19 further parts
+   *    that recipe data alone reports as perfectly obtainable, including
+   *    all 5 named Cockpits, Fusion/Isotopic Generator, Paradoxical
+   *    Battery, and Power Projector — the last of which Auto-Fill was
+   *    observed proposing in real builds (see docs/V2-ROADMAP.md #23/#24).
+   */
   hidden?: boolean
   /**
    * Set only for items whose CDB `itemTag` carries the `InstallOnce` flag

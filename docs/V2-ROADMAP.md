@@ -2185,6 +2185,84 @@ objective, with restart counts unchanged (169/129/139) — nothing of value
 was traded away, and there is no measurable cost: the pass is a handful of
 evaluations against the thousands a descent already performs.
 
+## Post-v2.0 refinements #24: Shuttles aren't ship parts, and `[NOT IMPL]` items
+
+Two user-reported data corrections, both settled directly against
+`data.cdb.json`.
+
+### Shuttles were never ship parts
+
+Shuttle and Freighter were in `shipParts.json` under a `Shuttle` category.
+They shouldn't be: they're base-logistics devices for automating goods
+transport between bases, and **the CDB says so plainly** — their type chain
+is `Shuttle → Automate → FactoredMaterial → AnyResource`, which never passes
+through `ShipElement` (the root of `ShipPart`, `ShipTool` and `ShipModule`).
+That was our import error, not a game-data quirk. Both rows removed from
+`shipParts.json` (116 → 114); they remain in `items.json` as ordinary
+craftable items, since they *are* real craftables — just not ship parts.
+No code referenced the `Shuttle` category or either key, so nothing else
+moved. `shuttleRange`'s stat label stays — the stat still exists on the item.
+
+### `[NOT IMPL]` items are unobtainable, and existing flags didn't catch them
+
+The user noticed Power Shuttle carries `[NOT IMPL]` in its description and
+doesn't exist in game, and asked whether other items share it. **51 do.**
+The important finding is that this signal is **almost entirely independent
+of the `unlockType 3` (Cannot_Unlock) mechanism we already model**:
+
+| NOT IMPL item's recipe | count |
+|---|---|
+| unlockType 0 or 1 (looks perfectly obtainable) | **26** |
+| unlockType 3 (already caught by existing flag) | 12 |
+| no craft row at all | 13 |
+
+So neither flag subsumes the other, and only 12 of 51 were already handled.
+**Power Shuttle is unlockType 0** — by recipe data it looks entirely
+craftable, which is exactly why it was showing as available. The
+description text is the only signal that catches these.
+
+Changes:
+- `Recipe.tier` widened from `'cannotUnlock'` to
+  `'cannotUnlock' | 'notImplemented'`. Both behave identically (gated on the
+  existing "Show unobtainable items" toggle, off by default) — the reason is
+  recorded rather than collapsed precisely *because* the two signals barely
+  overlap, so a future reader can tell which evidence applied.
+  `isRecipeAvailable()` now gates on `tier !== undefined` rather than
+  matching one literal, so adding a third reason later needs no change here.
+- **`shipParts.json`: 19 parts newly flagged `hidden`** — all 5 named
+  Cockpits (LR Interceptor/Raptor/Marauder, AE Skygazer, M&K Foreman),
+  Fusion Generator, Isotopic Generator, LR Nitrogenerator, Power Projector,
+  Paradoxical Battery, Heavy Shield, Magnetokinetic Shield Generator, both
+  Stealth Projectors, 8-Tube Missile Launcher, and 4 Ammunition. Joins the 3
+  already flagged (Heat Condenser, Kinetic Shield Projector, Thermal
+  Shield). This also drops them from Auto-Fill's candidate pool, since
+  `buildCandidatePool()` already skips `hidden`.
+- **`items.json`: 18 items flagged `hidden`, 30 recipes tagged
+  `notImplemented`.**
+- `hullFrames.json` needed no change — all 11 Alloy X frames were already
+  flagged, and Alloy X is the one material where the two signals coincide.
+- Base Planner needed no change: none of its 27 buildings are NOT IMPL
+  (8 unimplemented buildings exist in the CDB — Hypergate, Observatory, Sun
+  Station, Cosmic Condenser, Fusion Plant, Heat Capacitor, Advanced Fuel
+  Power Plant, Atmo-dome Generator — but none were ever imported).
+
+**This partly subsumes #23's free-rider bug at the source.** Power Projector
+— the exact part that reproduced it — is now excluded from the pool
+entirely, as are Paradoxical Battery, both Stealth Projectors and
+Magnetokinetic Shield Generator. `pruneFreeRiders()` is still required
+though: **11 zero-cost parts remain legitimately selectable** (all 3 Lights,
+all 3 Decoratives, Gravitron, 4 real Ammunition). Those are genuinely
+obtainable and a player may want them, so they can't be filtered from the
+catalog — only kept from being *added* by a search with no reason to want
+them. The two fixes are complementary, not redundant.
+
+**Worth a sanity check in game.** Some flagged items may feel familiar from
+earlier auto-fill output (Fusion Generator in particular appeared in a live
+run before this change). The flag is data-only and fully reversible, and
+nothing is deleted — everything reappears with "Show unobtainable items"
+on. If any turn out to be genuinely craftable, removing the `hidden` /
+`tier` keys for that item is the whole fix.
+
 ## Backlog (queued, not yet started)
 
 **Internal-module slots: the missing bound on weightless parts.** Raised by

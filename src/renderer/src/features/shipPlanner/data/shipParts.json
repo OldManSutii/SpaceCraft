@@ -4,7 +4,8 @@
     "itemName": "Anti-matter Torpedo",
     "category": "Ammunition",
     "stats": {},
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hidden": true
   },
   {
     "key": "ammunition__blasting-missile",
@@ -18,14 +19,16 @@
     "itemName": "Hypergate Beacon",
     "category": "Ammunition",
     "stats": {},
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hidden": true
   },
   {
     "key": "ammunition__nitro-capsule",
     "itemName": "Nitro Capsule",
     "category": "Ammunition",
     "stats": {},
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hidden": true
   },
   {
     "key": "ammunition__pathway-kernel",
@@ -39,7 +42,8 @@
     "itemName": "Personal Capsule",
     "category": "Ammunition",
     "stats": {},
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hidden": true
   },
   {
     "key": "ammunition__seeker-missile",
@@ -221,7 +225,8 @@
         "unit": "%/s"
       }
     },
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hidden": true
   },
   {
     "key": "booster__lr-speedster",
@@ -522,7 +527,8 @@
         "unit": "W/aK"
       }
     },
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hidden": true
   },
   {
     "key": "cockpit__lr-interceptor-cockpit",
@@ -558,7 +564,8 @@
         "unit": "W/aK"
       }
     },
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hidden": true
   },
   {
     "key": "cockpit__lr-marauder-deck",
@@ -594,7 +601,8 @@
         "unit": "W/aK"
       }
     },
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hidden": true
   },
   {
     "key": "cockpit__lr-raptor-cockpit",
@@ -626,7 +634,8 @@
         "unit": "W/aK"
       }
     },
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hidden": true
   },
   {
     "key": "cockpit__mandk-foreman-deck",
@@ -658,7 +667,8 @@
         "unit": "W/aK"
       }
     },
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hidden": true
   },
   {
     "key": "control-module__booster-control-mod",
@@ -1655,14 +1665,16 @@
     "itemName": "Stealth Macro-Projector",
     "category": "Module",
     "stats": {},
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hidden": true
   },
   {
     "key": "module__stealth-micro-projector",
     "itemName": "Stealth Micro-Projector",
     "category": "Module",
     "stats": {},
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hidden": true
   },
   {
     "key": "module__thermal-shield",
@@ -1686,7 +1698,8 @@
         "unit": "MA"
       }
     },
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hidden": true
   },
   {
     "key": "power-generator__isotopic-generator",
@@ -1710,7 +1723,8 @@
       "System",
       "Generator"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hidden": true
   },
   {
     "key": "power-generator__lr-nitrogenerator",
@@ -1743,7 +1757,8 @@
       "FuelEfficiency",
       "Generator"
     ],
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hidden": true
   },
   {
     "key": "power-generator__large-fuel-generator",
@@ -1783,7 +1798,8 @@
     "itemName": "Power Projector",
     "category": "Power Generator",
     "stats": {},
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hidden": true
   },
   {
     "key": "power-generator__small-fuel-generator",
@@ -2116,7 +2132,8 @@
       "Shield"
     ],
     "cdbVerified": true,
-    "hasActiveSkill": true
+    "hasActiveSkill": true,
+    "hidden": true
   },
   {
     "key": "shield__hyper-reactive-shield",
@@ -2276,7 +2293,8 @@
     "itemName": "Magnetokinetic Shield Generator",
     "category": "Shield",
     "stats": {},
-    "cdbVerified": true
+    "cdbVerified": true,
+    "hidden": true
   },
   {
     "key": "shield__reactive-shield",
@@ -2480,34 +2498,6 @@
     "cdbVerified": true
   },
   {
-    "key": "shuttle__freighter",
-    "itemName": "Freighter",
-    "category": "Shuttle",
-    "stats": {
-      "solidStorage": {
-        "value": 300,
-        "unit": "su"
-      }
-    },
-    "cdbVerified": true
-  },
-  {
-    "key": "shuttle__shuttle",
-    "itemName": "Shuttle",
-    "category": "Shuttle",
-    "stats": {
-      "solidStorage": {
-        "value": 500,
-        "unit": "su"
-      },
-      "shuttleRange": {
-        "value": 600000,
-        "unit": "np"
-      }
-    },
-    "cdbVerified": true
-  },
-  {
     "key": "tool-special__scanalyzer-alpha",
     "itemName": "Scanalyzer Alpha",
     "category": "Tool Special",
@@ -2635,7 +2625,8 @@
       "Weapon"
     ],
     "cdbVerified": true,
-    "hasActiveSkill": true
+    "hasActiveSkill": true,
+    "hidden": true
   },
   {
     "key": "weapon__gun-turret",
