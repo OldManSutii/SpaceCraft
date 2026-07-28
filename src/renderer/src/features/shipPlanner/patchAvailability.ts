@@ -1,5 +1,4 @@
 import { PATCHES } from './data'
-import { itemExists } from '../../data/itemInfo'
 import { ITEMS } from '../craftingCalculator/data'
 import type { PatchDef } from './types'
 
@@ -56,7 +55,16 @@ export function patchSource(patch: PatchDef): PatchSource {
  * differently, throwing on its own temporal dead zone. Any module-level
  * mutable state is the wrong tool across an import cycle, and filtering 62
  * items on each call is not worth protecting against.
+ *
+ * The body must also stay free of anything imported from `itemInfo`, which
+ * imports the ownership store — closing the cycle back on itself. Guarding
+ * with `itemExists()` used to do exactly that, and it was redundant besides:
+ * `patchSource(p) === 'drop'` is only reachable when `ITEMS[p.itemName]`
+ * exists, which is the case `itemExists` was there to exclude. Only the entry
+ * order made it visible — importing this module first evaluates the store
+ * before `itemInfo`, so the binding was still in its temporal dead zone, and
+ * `patchAvailability.test.ts` was the one entry point that did that.
  */
 export function dropOnlyPatches(): PatchDef[] {
-  return PATCHES.filter((p) => itemExists(p.itemName) && patchSource(p) === 'drop')
+  return PATCHES.filter((p) => patchSource(p) === 'drop')
 }

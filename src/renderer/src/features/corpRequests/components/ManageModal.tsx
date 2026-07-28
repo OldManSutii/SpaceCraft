@@ -1,17 +1,20 @@
+import { useState } from 'react'
 import { LOCATIONS } from '../data'
 import { useCorpRequestsStore, useAllRequests, useIsActive, useLocationsFor } from '../store'
 import type { CorpRequestDef } from '../types'
 import { confirmDialog } from '../../../lib/nativeDialogs'
+import EditRequestModal from './EditRequestModal'
 
-function ManageRow({ req }: { req: CorpRequestDef }): React.JSX.Element {
+function ManageRow({ req, onEdit }: { req: CorpRequestDef; onEdit: () => void }): React.JSX.Element {
   const toggleActive = useCorpRequestsStore((s) => s.toggleActive)
   const toggleLocation = useCorpRequestsStore((s) => s.toggleLocation)
   const flash = useCorpRequestsStore((s) => s.flash)
-  const removeCustomRequest = useCorpRequestsStore((s) => s.removeCustomRequest)
+  const removeRequest = useCorpRequestsStore((s) => s.removeRequest)
 
   const active = useIsActive(req.id)
   const currentLocs = useLocationsFor(req.id)
   const custom = useCorpRequestsStore((s) => s.state.customRequests.some((r) => r.id === req.id))
+  const edited = useCorpRequestsStore((s) => !!s.state.requestOverrides?.[req.id])
 
   return (
     <div className="modal-row">
@@ -23,21 +26,27 @@ function ManageRow({ req }: { req: CorpRequestDef }): React.JSX.Element {
             {active ? 'Active' : 'Inactive'}
           </span>
           {custom && <span className="modal-row-status imported">Imported</span>}
+          {edited && <span className="modal-row-status imported">Edited</span>}
         </div>
         <div className="modal-row-actions">
-          {custom && (
-            <button
-              className="toggle-btn to-inactive"
-              type="button"
-              onClick={async () => {
-                if (await confirmDialog(`Remove the imported request "${req.title}"? This can't be undone.`)) {
-                  removeCustomRequest(req.id)
-                }
-              }}
-            >
-              Remove
-            </button>
-          )}
+          <button className="toggle-btn" type="button" onClick={onEdit}>
+            Edit
+          </button>
+          <button
+            className="toggle-btn to-inactive"
+            type="button"
+            onClick={async () => {
+              // Bundled requests are removable too, and the warning has to be blunter for them:
+              // an imported one can be re-imported from the same screenshot, but a bundled one
+              // only comes back by resetting the tool's stored data.
+              const warning = custom
+                ? `Remove the imported request "${req.title}"? This can't be undone.`
+                : `Remove "${req.title}"? This deletes it from the tool along with any delivery progress, and it won't come back on its own.`
+              if (await confirmDialog(warning)) removeRequest(req.id)
+            }}
+          >
+            Remove
+          </button>
           <button
             className={`toggle-btn ${active ? 'to-inactive' : 'to-active'}`}
             type="button"
@@ -71,6 +80,11 @@ export default function ManageModal({ open, onClose }: { open: boolean; onClose:
   const weekly = requests.filter((r) => !r.repeatable)
   const repeatable = requests.filter((r) => r.repeatable)
 
+  const [editingId, setEditingId] = useState<string | null>(null)
+  // Resolved from the live list rather than held as an object, so the form re-opens against the
+  // current definition and closes by itself if the request is removed while the editor is up.
+  const editing = requests.find((r) => r.id === editingId) ?? null
+
   return (
     <div
       className={`modal-backdrop${open ? ' open' : ''}`}
@@ -94,14 +108,15 @@ export default function ManageModal({ open, onClose }: { open: boolean; onClose:
         <div className="modal-list">
           <div className="modal-section-title">Weekly Requests</div>
           {weekly.map((req) => (
-            <ManageRow key={req.id} req={req} />
+            <ManageRow key={req.id} req={req} onEdit={() => setEditingId(req.id)} />
           ))}
           <div className="modal-section-title">Repeatable Requests</div>
           {repeatable.map((req) => (
-            <ManageRow key={req.id} req={req} />
+            <ManageRow key={req.id} req={req} onEdit={() => setEditingId(req.id)} />
           ))}
         </div>
       </div>
+      {editing && <EditRequestModal key={editing.id} req={editing} onClose={() => setEditingId(null)} />}
     </div>
   )
 }

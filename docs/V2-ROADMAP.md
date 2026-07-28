@@ -3216,6 +3216,63 @@ alongside. Full suite 445 pass, 5 new — one per reported case, plus one
 pinning 22 groups against 11 families so the two can never be conflated
 again silently.
 
+## Post-v2.0 refinements #38: editing and removing Corp Requests
+
+Manage Requests could only remove a request that the tool itself had
+imported, and could not change one at all. A wrong quantity meant deleting
+the entry and re-entering it from scratch — and for a request bundled in
+`data.ts`, not even that.
+
+**Bundled requests are source code, so removal and edit are recorded beside
+the list rather than in it.** `removedRequests: string[]` holds tombstones and
+`requestOverrides: Record<id, CorpRequestDef>` holds replacements; a new
+`resolveRequests()` applies both and is the single path every consumer takes,
+so the imperative `allRequests()` and the reactive `useAllRequests()` cannot
+drift apart. An imported request needs neither mechanism — it is edited in
+place and simply deleted, and `removeRequest` deliberately writes no tombstone
+for one, since nothing hands it back on the next load.
+
+An override is stored whole rather than as a field-level patch. A later
+`data.ts` change would otherwise half-apply to an edited request, producing a
+definition the user never saw; once they have edited it, the request is
+entirely theirs.
+
+**Item ids are the thing that must not move.** `delivered` is keyed by item
+id, so the edit form carries each existing item's id through untouched and
+mints one (`<reqId>-n1`) only for a row the user actually added — checked
+against every item id in use, not just this request's, because the delivered
+map is shared. Renaming a request or adjusting a quantity therefore leaves
+logged progress intact; `clampDelivered` already handles a quota edited down
+below what has been delivered.
+
+`normalize()` now seeds active/location defaults from the *resolved* list. It
+previously walked `REQUESTS` directly, which would have handed a removed
+bundled request its defaults back on every single load.
+
+**The form reuses the import review modal's field chrome.** It is the same set
+of fields being edited from the same shapes; a second visual idiom for it
+would only be a second thing to keep in sync. The one CSS difference is the
+left inset, which exists in the import modal to align under a per-draft
+checkbox this form has no equivalent of.
+
+**A broken test file found on the way.** `patchAvailability.test.ts` had never
+run — it failed at import with a temporal-dead-zone error, and 7 tests were
+silently absent from every "all green" run since #34. `dropOnlyPatches()`
+guarded with `itemExists()`, and `itemInfo` imports the ownership store, which
+constructs itself by calling `dropOnlyPatches()`. Only this file's entry order
+exposed it. The guard was redundant anyway: `patchSource(p) === 'drop'` is
+only reachable when `ITEMS[p.itemName]` exists, which is precisely what
+`itemExists` was excluding. Removing it drops the import edge entirely.
+
+**Verified** live: every row in Manage Requests now carries Edit and Remove;
+editing bundled "Magnetic Materials" to "Renamed Bundled" with the first
+item's quota at 77 and a new "Brand New Widget" persisted as an override under
+id `magnetic` with `m1`-`m4` intact and the new row as `magnetic-n1`, and the
+row picked up an "Edited" badge. Removing it dropped the list from 22 to 21,
+recorded `removed: ["magnetic"]`, and discarded the override with it. Full
+suite 469 pass across 25 files — 12 new, and 7 of the increase is the
+patchAvailability file running for the first time.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.
