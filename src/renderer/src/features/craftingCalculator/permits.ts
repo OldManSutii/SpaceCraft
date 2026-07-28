@@ -20,6 +20,12 @@ export interface PermitDef {
    * does.
    */
   name: string | null
+  /**
+   * Purchase price in **credits**, not experience — the game shows it against
+   * its own credits icon. A cost of 0 does not mean free: those permits are
+   * earned rather than bought (by experience, by holding several other
+   * permits, by gathering a resource), so no price is displayed for them.
+   */
   cost: number
   /**
    * True for permits the game auto-grants rather than showing in its tech

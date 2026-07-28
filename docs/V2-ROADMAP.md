@@ -2604,7 +2604,7 @@ for references to the sixteen found:
 
 - **Solid Explosive has a second, perfectly ordinary recipe.** Craft
   `Gunpowder` (5× Sulfur + 2× a-Carbon at the Atelier) is granted by the
-  `P_Explosives` "Chemical Explosives" permit at 800 XP. Only the `Thermite`
+  `P_Explosives` "Chemical Explosives" permit at ₵800. Only the `Thermite`
   route is dead. Three contracts asking the player to *deliver* it (500,
   3000, 3000) confirm it's real. The per-recipe model already handled this
   correctly — `unlockSource` is per recipe, so the item was never hidden and
@@ -2628,9 +2628,9 @@ deferred — nothing currently behaves differently on the distinction.
 
 ### Verified
 
-Live under Electron: Permit Manager lists 41 rows with real names and XP
-costs, no nameless ids and no `[NOT IMPL]`; searching "Levinium" finds "Very
-Light Alloys · 30,000 XP" (search covers what a permit unlocks, not just its
+Live under Electron: Permit Manager lists 41 rows with real names and
+credit costs, no nameless ids and no `[NOT IMPL]`; searching "Levinium" finds "Very
+Light Alloys · ₵30,000" (search covers what a permit unlocks, not just its
 name). Unchecking it flips **all three** Levinium hull pieces to Unowned
 together and re-checking restores all three — the reported bug is now
 unrepresentable. Blueprint Manager drops from 376 recipes to 58 items,

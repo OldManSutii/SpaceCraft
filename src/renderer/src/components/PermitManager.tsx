@@ -94,7 +94,7 @@ export default function PermitManager({ onClose }: { onClose: () => void }): Rea
                   <span className="permit-row-main">
                     <span className="blueprint-manager-item-name">
                       {permit.name ?? permit.id}
-                      {permit.cost > 0 && <span className="sub"> · {permit.cost.toLocaleString()} XP</span>}
+                      {permit.cost > 0 && <span className="sub"> · ₵{permit.cost.toLocaleString()}</span>}
                     </span>
                     {prereqs.length > 0 && <span className="sub permit-row-prereqs">Requires: {prereqs.join(', ')}</span>}
                     <span className="sub permit-row-unlocks">
