@@ -310,6 +310,30 @@ describe('runAutoFill', () => {
     expect((result.parts['ftl__small'] ?? 0) + (result.parts['ftl__large'] ?? 0) + (result.parts['ftl__uncapped'] ?? 0)).toBe(1)
   })
 
+  it('crosses a module-slot valley to satisfy a constraint, adding hull to make room', () => {
+    // Repair is otherwise strictly monotonic, so it stalls here: a Power
+    // Production floor of 40 needs 4 Generators, but hull-a: 2 gives only 2
+    // module slots and the battery holds one. Adding a Generator closes gap
+    // worth ~0.25 while opening a 500-point slot shortfall, and adding hull
+    // first helps nothing yet. Before the repair lookahead this returned 1
+    // Generator, unsatisfied.
+    const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'battery__basic': 1, 'engine__weak': 1 } }
+    const result = runAutoFill(build, {}, {
+      objectiveKey: 'totalPieceCount',
+      direction: 'minimize',
+      constraints: [{ statKey: 'powerGenerationGenerators', op: '>=', value: 40 }]
+    }, TEST_MAX_ITERATIONS)
+
+    expect(result.satisfied).toBe(true)
+    expect(result.totals.validityIssues).toEqual([])
+    expect(result.totals.powerGenerationGenerators).toBeGreaterThanOrEqual(40)
+    // It had to buy the slots: 4 Generators plus the battery need 5, so hull
+    // must have grown past its starting 2.
+    expect(result.parts['generator__basic']).toBe(4)
+    expect(result.parts['hull-a']).toBeGreaterThan(2)
+    expect(result.totals.moduleSlotsUsed).toBeLessThanOrEqual(result.totals.moduleSlotCapacity)
+  })
+
   it('sizes the build against patched stats when usePreferredPatches is on', () => {
     // The whole point of the option: a patched Basic Generator makes 20 MA,
     // not 10, so a Power Production floor of 40 needs 2 generators instead

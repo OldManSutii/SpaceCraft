@@ -293,6 +293,15 @@ interface EvalResult {
   totals: ShipTotals
   /** Hard-validity issues weighted far above any soft constraint gap, so repair always fixes these first. */
   violationScore: number
+  /**
+   * The soft-constraint component of `violationScore` on its own, normalized
+   * to roughly 1 per fully-violated constraint. Exposed separately so the
+   * repair lookahead can score a move by the *progress it makes on the
+   * player's constraints*, ignoring validity fallout it intends to repair
+   * afterwards — scoring on violationScore there can't work, since the whole
+   * point is that such a move looks worse by that measure.
+   */
+  constraintGap: number
   satisfied: boolean
 }
 
@@ -469,6 +478,7 @@ function evaluate(
   return {
     totals,
     violationScore: (hardIssueCount - gradedIssues) * 1000 + slotShortfall * 500 + powerPenalty + forcePenalty + (missingRequiredFtl ? 800 : 0) + constraintGap,
+    constraintGap,
     satisfied: hardIssueCount === 0 && allTrulySatisfied
   }
 }
@@ -744,6 +754,35 @@ export function runAutoFill(
     if (currentEval.violationScore > EPSILON) {
       // Repair: take whichever single change reduces total violation the most.
       chosen = sweep(current, (ev) => currentEval.violationScore - ev.violationScore)
+
+      // Nothing helps in one move -- but that doesn't mean nothing helps.
+      // Repair is otherwise strictly monotonic: it takes many steps, but
+      // never one that makes things transiently worse, so it cannot cross a
+      // valley. The reported case: a Power Production constraint needing
+      // more Generators than there are module slots. Adding a Generator
+      // closes constraint gap worth ~0.25 but opens a slot shortfall worth
+      // 500, so it always looks worse; adding hull first helps nothing yet,
+      // since there is no shortfall until the Generator exists. The descent
+      // stalls with the constraint unmet.
+      //
+      // Same one-level lookahead the optimize phase below already uses, and
+      // for the same reason -- scored on constraint gap rather than the
+      // objective, since here it is a constraint that needs the trade. Take
+      // the move that most reduces gap regardless of what it breaks, repair
+      // the fallout to convergence, and keep the result only if the whole
+      // package genuinely beats where we started.
+      //
+      // Only attempted when the plain sweep has already failed, so the
+      // common case pays nothing: one extra repair chain on a step that
+      // would otherwise have ended the descent.
+      if (!chosen) {
+        const gapBest = sweep(current, (ev) => currentEval.constraintGap - ev.constraintGap)
+        if (gapBest && gapBest.evalResult.constraintGap < currentEval.constraintGap - EPSILON) {
+          const increasedKeys = Object.keys(gapBest.parts).filter((k) => (gapBest.parts[k] ?? 0) > (current[k] ?? 0))
+          const repaired = repairToConvergence(gapBest.parts, gapBest.evalResult, candidates, bySlot, resolvePatches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, MAX_REPAIR_STEPS, increasedKeys)
+          if (repaired.evalResult.violationScore < currentEval.violationScore - EPSILON) chosen = repaired
+        }
+      }
     } else {
       // Optimize, in two parts. First, the safe option: the best move that
       // improves the objective without breaking anything already satisfied.

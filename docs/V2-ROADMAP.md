@@ -3082,15 +3082,54 @@ default; equipping one Large Solar Panel by hand reads 1,200 MA rather than
 1,000, and three read 3,600. The Auto-Fill modal shows all four options with
 "Use my preferred patches" on by default. Full suite 437 pass, 21 new.
 
+## Post-v2.0 refinements #35: the repair phase can cross a valley
+
+Closes the backlog item #34 opened, prompted by the player asking whether
+repair really only tried one move.
+
+**The precise answer was "not quite", and the distinction is the bug.**
+Repair took *many* steps — one per outer iteration, to convergence — but each
+had to strictly reduce violation. It was monotonic, not single-step, so it
+could never accept a transiently worse state and therefore could not cross a
+valley. Meanwhile the *optimize* phase had had a one-level lookahead since
+refinements #16 (best objective move + full repair chain on top). The repair
+phase simply never got the same treatment.
+
+The reported shape: a Power Production floor needing more Generators than
+there are module slots. Adding a Generator closes constraint gap worth ~0.25
+but opens a slot shortfall worth 500, so it always scores worse; adding hull
+first gains nothing, because there is no shortfall until the Generator
+exists. The descent stalls with the constraint unmet, having placed one
+Generator against a floor of four.
+
+- **Same lookahead, scored on constraint gap.** `EvalResult` now exposes
+  `constraintGap` separately from `violationScore`, because the move being
+  looked for is exactly one that *worsens* the latter. Take the move that
+  most reduces gap regardless of what it breaks, repair the fallout to
+  convergence with the causing move protected, keep the result only if the
+  whole package beats where it started.
+- **Only attempted once the plain sweep has already failed**, so the common
+  case pays nothing: one extra repair chain on a step that would otherwise
+  have ended the descent. Measured on real data afterwards — still 200
+  restarts inside the 15s budget, unchanged.
+
+**What this does not do**, since the player asked about "hull, modules and
+patch combinations": it composes hull and modules freely, but **patches are
+not searched over**. With "Use my preferred patches" on they follow the
+loadout deterministically, so they change as a consequence of which parts get
+placed, never as a move in their own right. Choosing *which* patch to fit as
+part of the optimisation is a genuinely different feature — it multiplies the
+move space by the compatible-patch count per part — and is deliberately not
+smuggled in here.
+
+**Verified**: the previously-stalling fixture now returns 4 Generators with
+hull grown past its starting 2 to buy the slots, satisfied and with no
+validity issues. Live on real data: 200 loadouts in 15.0s, System Efficiency
+100%, zero validity issues. Full suite 438 pass.
+
 ## Backlog (queued, not yet started)
 
-- **Auto-Fill: let a user constraint drive past a module-slot shortfall.**
-  See refinements #34. `constraintGap` is ~1 per constraint against a slot
-  shortfall's 500, so a constraint needing more modules than there are slots
-  stalls: the module overflows slots, and single-move repair never finds
-  "add hull first". The fix is paired moves in the repair phase, matching
-  what the optimize phase already does — not raising constraint weight,
-  which would rank user constraints above the game's own validity rules.
+Nothing queued.
 
 ## Task Breakdown & Sequencing
 
