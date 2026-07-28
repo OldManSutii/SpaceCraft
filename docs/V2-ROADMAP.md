@@ -3127,6 +3127,49 @@ hull grown past its starting 2 to buy the slots, satisfied and with no
 validity issues. Live on real data: 200 loadouts in 15.0s, System Efficiency
 100%, zero validity issues. Full suite 438 pass.
 
+## Post-v2.0 refinements #36: an Unlimited search effort
+
+A fifth effort preset with no deadline at all, for when the player has time
+and wants the best build the search can find rather than the best it can find
+in five minutes. Stopping keeps whatever is best at that moment.
+
+**`Infinity` needed no special handling in the search itself.** Every bound
+in `runAutoFillSearch` is a `Date.now() >= x` comparison, and none is ever
+true against `startedAt + Infinity` — both the restart loop's exit and the
+per-descent `descentDeadline`. That is a property worth naming rather than
+relying on silently, so it is written on the preset.
+
+Three things did need attention, and only the first is obvious:
+
+- **The restart cap had to go too.** `maxRestarts` was hardcoded to 100,000
+  with the comment "effectively unbounded — the time budget is the real
+  limit", which was true while a budget always existed. Without one it
+  becomes the *only* limit, and "unlimited" would quietly have meant "100,000
+  loadouts". Now lifted to `Infinity` for this preset alone; finite presets
+  keep the cap as the runaway guard it was.
+- **The progress bar measured elapsed against budget**, and any fraction of
+  `Infinity` is 0 — the bar would have sat dead at 0% for the whole run,
+  reading as "stuck" rather than "working". An unlimited run gets an
+  indeterminate sweeping bar instead.
+- **Elapsed time was formatted as seconds to one decimal.** Readable at 15s,
+  poor at 5 minutes, useless at an hour ("3612.4s"). Now switches to `m:ss`
+  and `h:mm:ss` past a minute, which improves the Exhaustive preset too.
+
+**Stop latency is one descent, not instant.** `shouldCancel` is checked at
+the restart boundary, so pressing Stop ends the run once the descent in
+flight converges. Measured on real data at ~75ms per descent (536 loadouts in
+40.5s), so it is imperceptible — but it is bounded by `maxIterations`, not by
+a clock, since in this mode there is no clock. Worth knowing if a future
+change makes descents much longer.
+
+**Verified** live: the modal lists all five presets; an unlimited run passed
+40s and 536 loadouts (well beyond every finite preset it would otherwise have
+stopped at) with the sweeping bar; Stop returned the best-so-far build with
+the panel reading *"search cancelled — this is the best found before
+stopping"*. Full suite 440 pass, 2 new — one pinning that an infinite budget
+runs until cancelled rather than hitting a budget, one that stopping keeps a
+real satisfied build rather than discarding the work.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.

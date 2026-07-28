@@ -23,9 +23,28 @@ const EFFORT_PRESETS = [
   { id: 'quick', label: 'Quick (~2s)', timeBudgetMs: 2000 },
   { id: 'standard', label: 'Standard (~15s)', timeBudgetMs: 15000 },
   { id: 'thorough', label: 'Thorough (~60s)', timeBudgetMs: 60000 },
-  { id: 'exhaustive', label: 'Exhaustive (~5 min)', timeBudgetMs: 300000 }
+  { id: 'exhaustive', label: 'Exhaustive (~5 min)', timeBudgetMs: 300000 },
+  /**
+   * No deadline at all — runs until stopped. `Infinity` needs no special
+   * handling in the search itself: every bound there is a `Date.now() >= x`
+   * comparison, which is simply never true against `startedAt + Infinity`.
+   * The restart cap does have to be lifted alongside it, or the run would
+   * quietly end after 100,000 loadouts rather than on the player's word.
+   */
+  { id: 'unlimited', label: 'Unlimited (runs until you stop it)', timeBudgetMs: Number.POSITIVE_INFINITY }
 ] as const
 type EffortId = (typeof EFFORT_PRESETS)[number]['id']
+
+/** Elapsed time for the progress line. Seconds alone stop being readable well before the 5-minute preset, let alone an unlimited run. */
+function formatElapsed(ms: number): string {
+  const total = Math.floor(ms / 1000)
+  if (total < 60) return `${(ms / 1000).toFixed(1)}s`
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const sec = total % 60
+  const pad = (n: number): string => String(n).padStart(2, '0')
+  return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`
+}
 
 const POWER_RATIO_PRESET: RatioConstraint = {
   numeratorKeys: ['powerGenerationTotal'],
@@ -67,6 +86,7 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
   const [requireFtlEngine, setRequireFtlEngine] = useState(true)
   const [usePreferredPatches, setUsePreferredPatches] = useState(true)
   const [effort, setEffort] = useState<EffortId>('standard')
+  const effortBudgetMs = EFFORT_PRESETS.find((p) => p.id === effort)!.timeBudgetMs
   const [phase, setPhase] = useState<'form' | 'running' | 'preview'>('form')
   const [result, setResult] = useState<AutoFillSearchResult | null>(null)
   const [progress, setProgress] = useState<AutoFillProgress | null>(null)
@@ -117,14 +137,17 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
     cancelRef.current = false
     setProgress(null)
     setPhase('running')
-    const timeBudgetMs = EFFORT_PRESETS.find((p) => p.id === effort)!.timeBudgetMs
+    const timeBudgetMs = effortBudgetMs
     const iterator = runAutoFillSearchSteps(build, lockedParts, goal, {
       ownedRecipesOnly,
       optimalFtlEngine,
       requireFtlEngine,
       usePreferredPatches,
       timeBudgetMs,
-      maxRestarts: 100000, // effectively unbounded -- the time budget is the real limit
+      // Finite budgets are stopped by the clock long before this; the cap is
+      // only a runaway guard. With no clock, it has to go too, or "unlimited"
+      // silently isn't.
+      maxRestarts: Number.isFinite(timeBudgetMs) ? 100000 : Number.POSITIVE_INFINITY,
       shouldCancel: () => cancelRef.current
     })
     for (;;) {
@@ -361,13 +384,20 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
         {phase === 'running' && (
           <div className="autofill-progress">
             <div className="autofill-progress-bar">
-              <div
-                className="autofill-progress-fill"
-                style={{ width: `${Math.min(100, ((progress?.elapsedMs ?? 0) / EFFORT_PRESETS.find((p) => p.id === effort)!.timeBudgetMs) * 100).toFixed(1)}%` }}
-              />
+              {/* A fraction of an infinite budget is always 0, so an unlimited
+                  run gets an indeterminate bar rather than one pinned at 0%. */}
+              {Number.isFinite(effortBudgetMs) ? (
+                <div
+                  className="autofill-progress-fill"
+                  style={{ width: `${Math.min(100, ((progress?.elapsedMs ?? 0) / effortBudgetMs) * 100).toFixed(1)}%` }}
+                />
+              ) : (
+                <div className="autofill-progress-fill autofill-progress-fill--indeterminate" />
+              )}
             </div>
             <div className="autofill-note">
-              Searching… {progress?.restart ?? 0} loadout{(progress?.restart ?? 0) === 1 ? '' : 's'} tried · {((progress?.elapsedMs ?? 0) / 1000).toFixed(1)}s elapsed
+              Searching… {progress?.restart ?? 0} loadout{(progress?.restart ?? 0) === 1 ? '' : 's'} tried ·{' '}
+              {formatElapsed(progress?.elapsedMs ?? 0)} elapsed{Number.isFinite(effortBudgetMs) ? '' : ' · press Stop to keep the best so far'}
               {progress?.bestObjective != null && (
                 <>
                   {' '}

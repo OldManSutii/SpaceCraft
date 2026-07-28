@@ -856,6 +856,44 @@ describe('free-rider pruning', () => {
 })
 
 describe('runAutoFillSearch (multi-restart)', () => {
+  it('runs unbounded with an infinite budget, stopping only when cancelled', () => {
+    // The "Unlimited" effort preset. Infinity needs no special handling in
+    // the search: every bound is a `Date.now() >= x` comparison, never true
+    // against startedAt + Infinity. What this pins is that the *restart cap*
+    // is then the only thing left, so cancellation has to be what ends it.
+    const build = { parts: { 'hull-a': 2, 'cockpit__small': 1 } }
+    const goal = { objectiveKey: 'raw.thrust', direction: 'maximize' as const, constraints: [] }
+    let seen = 0
+    const r = runAutoFillSearch(build, {}, goal, {
+      maxIterations: TEST_MAX_ITERATIONS,
+      timeBudgetMs: Number.POSITIVE_INFINITY,
+      maxRestarts: Number.POSITIVE_INFINITY,
+      // Without this the search would never return at all -- which is the point.
+      shouldCancel: () => ++seen > 5
+    })
+    expect(r.cancelled).toBe(true)
+    expect(r.hitTimeBudget).toBe(false)
+    expect(r.restarts).toBeGreaterThan(1)
+    expect(r.totals).toBeDefined()
+  })
+
+  it('keeps the best loadout found so far when an unlimited run is stopped', () => {
+    // Stopping must not discard the work: the result is whatever was best at
+    // the moment of cancellation, not an empty or partial build.
+    const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'engine__weak': 1 } }
+    const goal = { objectiveKey: 'raw.thrust', direction: 'maximize' as const, constraints: [] }
+    let seen = 0
+    const r = runAutoFillSearch(build, {}, goal, {
+      maxIterations: TEST_MAX_ITERATIONS,
+      timeBudgetMs: Number.POSITIVE_INFINITY,
+      maxRestarts: Number.POSITIVE_INFINITY,
+      shouldCancel: () => ++seen > 3
+    })
+    expect(r.cancelled).toBe(true)
+    expect(r.satisfied).toBe(true)
+    expect(r.totals.raw.thrust ?? 0).toBeGreaterThan(0)
+  })
+
   const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'battery__basic': 1 } }
   const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
   const goal = { objectiveKey: 'raw.thrust', direction: 'maximize' as const, constraints: [] }

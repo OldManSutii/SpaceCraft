@@ -500,3 +500,17 @@
   align-items: center;
   gap: 8px;
 }
+
+/* Unlimited effort has no budget to measure against, so the bar sweeps
+   instead of filling — motion says "still working" where a 0% bar says
+   "stuck". See AutoFillModal's EFFORT_PRESETS. */
+.ship-planner-view .autofill-progress-fill--indeterminate,
+.autofill-progress-fill--indeterminate {
+  width: 35%;
+  animation: autofill-sweep 1.4s ease-in-out infinite;
+}
+@keyframes autofill-sweep {
+  0% { margin-left: 0%; }
+  50% { margin-left: 65%; }
+  100% { margin-left: 0%; }
+}
