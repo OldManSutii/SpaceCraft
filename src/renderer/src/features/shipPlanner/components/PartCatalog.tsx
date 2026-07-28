@@ -6,13 +6,15 @@ import { useSettingsStore } from '../../../store/settings'
 import { useBlueprintOwnershipStore, isItemOwned } from '../../craftingCalculator/blueprintStore'
 import { isRecipeVisible } from '../../../components/useOwnedRecipes'
 import OwnershipBadge from '../../../components/OwnershipBadge'
-import { statLabel } from '../statLabels'
+import { statDisplayValue, statLabel } from '../statLabels'
 import type { HullFrameDef, ShipPartDef, StatValue } from '../types'
 
 function formatStatsBag(stats: Record<string, StatValue>): string {
   const entries = Object.entries(stats)
   if (entries.length === 0) return 'No stats exposed for this part in the source data'
-  return entries.map(([k, sv]) => `${statLabel(k)}: ${sv.value}${sv.unit ? ' ' + sv.unit : ''}`).join(' · ')
+  return entries
+    .map(([k, sv]) => `${statLabel(k)}: ${statDisplayValue(k, sv.value)}${sv.unit ? ' ' + sv.unit : ''}`)
+    .join(' · ')
 }
 
 /**

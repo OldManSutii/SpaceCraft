@@ -2707,20 +2707,46 @@ it changes, or it silently becomes false.
   the amber/red split is this planner's own refinement.)
 - Gated on the build being non-empty, since maneuverability is 0 with nothing
   placed — below the threshold, but not a finding about the ship.
-- **Evidence is single-sided** and the doc comment says so: there's no
-  screenshot yet of an *un*coloured maneuverability, so the exact cutoff
-  rests on the constant's name and on its two siblings applying this way to
-  their own stats, not on a bracketing observation.
+### The ×100 has a name: `DisplayBase100`
 
-Two other constants surfaced in the same sweep and were already correct here:
-`ShipManeuvrabilityScale: 280` and `ShipManeuvrabilityWeightPower: 1.5` match
-`maneuverability()`'s own values exactly.
+The scale was originally derived empirically, by matching one screenshot.
+Following the question further found the actual mechanism, which removes the
+guesswork entirely. The `attribute` sheet's `Maneuvrability` row carries
+`flags: 16384`, and the `attribute@props` schema names its own enum
+positions — bit 14 is **`DisplayBase100`**. The game stores maneuverability
+as a 0–1 ratio and multiplies by 100 to print it.
+
+That closes the loop cleanly: the internal value really is 0.341, `0.6` is
+in the same units as the stat it names, and the threshold is unit-consistent
+rather than inferred. (The remaining single-sidedness — no screenshot of an
+*un*coloured maneuverability — now only affects confidence in the exact
+cutoff, not in the units.)
+
+**Exactly two attributes in the whole CDB carry the flag**, and the second
+one found a real display bug. `BatteryEfficiency` is `DisplayBase100` too,
+and `shipParts.json` stores the CDB's raw `0.7` for a BESS Module with unit
+`%` — so the catalog was printing **"Theoretical Efficiency: 0.7 %"** where
+the game says **70 %**. Fixed at display time via a new
+`statDisplayValue()` in `statLabels.ts`, deliberately *not* by editing the
+stored number: `shipParts.json` matching the export value-for-value is what
+the `cdbVerified` audit asserts, and changing it to 70 would have traded a
+display bug for a data-provenance lie. Live-verified: BESS Module, Battery
+Module and Crude Battery now read 70 %, Flywheel Battery 100 %.
+
+Two further constants surfaced in the same sweep and were already correct
+here: `ShipManeuvrabilityScale: 280` and `ShipManeuvrabilityWeightPower: 1.5`
+match `maneuverability()`'s own values exactly.
+
+Also confirmed incidentally: the builder window's `EngineForce` row pairs
+`currentAttribute: ShipWeight` with `maxAttribute: EngineForce`, so its
+"28 368 / 5 000 t" reads weight-over-force — the ship is overweight, which
+is what colours it, matching this planner's existing `isUnderpowered`.
 
 **Verified** live under Electron: 6× Steel 4x3x2 with no thrusters reads 0.00
 and renders `hull-stat--warning` in amber (`rgb(255,182,39)`); adding 2
 "Grasshopper" Thrusters takes it to 347.83 and back to normal white; Engine
-Force and Speed alongside it stay unstyled throughout. Full suite 393 pass,
-2 new — including one anchored directly on the player's real 34.1 ship.
+Force and Speed alongside it stay unstyled throughout. Full suite 396 pass,
+5 new — including one anchored directly on the player's real 34.1 ship.
 
 **Known cosmetic divergence**: the game's own spelling is "Maneuvrability"
 (missing the second *e*) in its constants and "Maneuverability" (US) on

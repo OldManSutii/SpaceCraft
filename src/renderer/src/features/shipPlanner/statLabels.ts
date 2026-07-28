@@ -79,3 +79,22 @@ export const STAT_LABELS: Record<string, string> = {
 export function statLabel(key: string): string {
   return STAT_LABELS[key] ?? key
 }
+
+/**
+ * Stats the game stores as a 0–1 ratio but renders multiplied by 100, via the
+ * `DisplayBase100` flag (bit 14) on its own `attribute@props` flags enum.
+ *
+ * Exactly two attributes in the whole CDB carry it: `Maneuvrability` and
+ * `BatteryEfficiency`. Maneuverability is a computed ship-level stat and
+ * applies its own scale inside `maneuverability()`; `theoreticalEfficiency`
+ * (BatteryEfficiency) is a raw per-part value and is scaled here instead, so
+ * that `shipParts.json` keeps storing the CDB's own number — 0.7 for a BESS
+ * Module, matching the export exactly and keeping the `cdbVerified` audit
+ * honest — while the catalog displays the 70 % the game shows.
+ */
+const DISPLAY_BASE_100 = new Set(['theoreticalEfficiency'])
+
+/** A stat's value as the game itself would print it. */
+export function statDisplayValue(key: string, value: number): number {
+  return DISPLAY_BASE_100.has(key) ? value * 100 : value
+}
