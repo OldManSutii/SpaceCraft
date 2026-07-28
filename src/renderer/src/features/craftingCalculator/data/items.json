@@ -340,7 +340,8 @@
         "machineTime": "9m",
         "handTime": "15s",
         "power": null,
-        "unlockSource": "default"
+        "unlockSource": "noKnownSource",
+        "tier": "noKnownSource"
       },
       {
         "inputs": {
@@ -441,7 +442,8 @@
         "machineTime": "9m",
         "handTime": "15s",
         "power": null,
-        "unlockSource": "default"
+        "unlockSource": "noKnownSource",
+        "tier": "noKnownSource"
       },
       {
         "inputs": {
@@ -661,7 +663,8 @@
         "machineTime": "3m",
         "handTime": "2s",
         "power": null,
-        "unlockSource": "default"
+        "unlockSource": "noKnownSource",
+        "tier": "notImplemented"
       }
     ]
   },
@@ -1723,7 +1726,8 @@
         "machineTime": "6m",
         "handTime": "4s",
         "power": null,
-        "unlockSource": "default"
+        "unlockSource": "noKnownSource",
+        "tier": "noKnownSource"
       }
     ]
   },
@@ -1790,7 +1794,8 @@
         "machineTime": "3m",
         "handTime": "2s",
         "power": null,
-        "unlockSource": "default"
+        "unlockSource": "noKnownSource",
+        "tier": "notImplemented"
       }
     ]
   },
@@ -2392,7 +2397,7 @@
         "handTime": "2s",
         "power": null,
         "tier": "notImplemented",
-        "unlockSource": "default"
+        "unlockSource": "noKnownSource"
       }
     ],
     "hidden": true
@@ -2435,7 +2440,7 @@
         "handTime": "5s",
         "power": null,
         "tier": "notImplemented",
-        "unlockSource": "default"
+        "unlockSource": "noKnownSource"
       }
     ],
     "hidden": true
@@ -2503,7 +2508,8 @@
         "machineTime": "3m",
         "handTime": "2s",
         "power": null,
-        "unlockSource": "default"
+        "unlockSource": "noKnownSource",
+        "tier": "noKnownSource"
       }
     ]
   },
@@ -2634,7 +2640,8 @@
         "machineTime": "12m",
         "handTime": "10s",
         "power": null,
-        "unlockSource": "default"
+        "unlockSource": "noKnownSource",
+        "tier": "noKnownSource"
       }
     ]
   },
@@ -2745,7 +2752,8 @@
         "machineTime": "4h",
         "handTime": "2m 40s",
         "power": null,
-        "unlockSource": "default"
+        "unlockSource": "noKnownSource",
+        "tier": "noKnownSource"
       }
     ]
   },
@@ -2790,7 +2798,8 @@
         "machineTime": "3h",
         "handTime": "2m",
         "power": null,
-        "unlockSource": "default"
+        "unlockSource": "noKnownSource",
+        "tier": "noKnownSource"
       }
     ]
   },
@@ -3269,7 +3278,8 @@
         "machineTime": "37m 30s",
         "handTime": "25s",
         "power": null,
-        "unlockSource": "default"
+        "unlockSource": "noKnownSource",
+        "tier": "noKnownSource"
       }
     ]
   },
@@ -3760,7 +3770,8 @@
         "machineTime": "12m",
         "handTime": "10s",
         "power": null,
-        "unlockSource": "default"
+        "unlockSource": "noKnownSource",
+        "tier": "noKnownSource"
       }
     ]
   },
@@ -4307,8 +4318,8 @@
         "machineTime": "3m",
         "handTime": "2s",
         "power": null,
-        "tier": "notImplemented",
-        "unlockSource": "default"
+        "tier": "noKnownSource",
+        "unlockSource": "noKnownSource"
       }
     ],
     "hidden": true
@@ -7715,7 +7726,8 @@
         "machineTime": "6m",
         "handTime": "4s",
         "power": null,
-        "unlockSource": "default"
+        "unlockSource": "noKnownSource",
+        "tier": "noKnownSource"
       }
     ]
   },

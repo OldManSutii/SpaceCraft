@@ -21,6 +21,7 @@ import {
   checkInstallOnceCounts,
   checkPowerProduction,
   checkPowerStorage,
+  checkPowerStorageCoversUsage,
   checkDecorationCap,
   checkModuleSlots,
   INTERNAL_MODULE_CATEGORIES,
@@ -480,11 +481,16 @@ export function computeShipTotals(
     engineHeatDissipation: raw.engineHeatDissipation ?? 0,
     systemEfficiency: efficiency
   })
+  // True total draw, hoisted because both the returned totals and the
+  // storage-covers-usage check below need it. See ShipTotals.powerUsage.
+  const totalPowerUsage =
+    (raw.powerConsumption ?? 0) + (raw.boostPowerConsumption ?? 0) + (raw.regenPowerConsumption ?? 0) + (raw.powerUsage ?? 0)
   const validityIssues: ShipValidityIssue[] = [
     checkCockpitCount(cockpitCount),
     ...checkInstallOnceCounts(installOnceCounts),
     checkPowerProduction(totalPowerGeneration),
     checkPowerStorage(powerStorage),
+    checkPowerStorageCoversUsage(powerStorage, totalPowerUsage),
     checkDecorationCap(decorationPointsUsed, decorationCapacity),
     checkModuleSlots(moduleSlotsUsed, moduleSlotCapacity)
   ].filter((issue): issue is ShipValidityIssue => issue !== null)
@@ -521,7 +527,7 @@ export function computeShipTotals(
 
     powerGenerationSolar,
     powerGenerationGenerators,
-    powerUsage: (raw.powerConsumption ?? 0) + (raw.boostPowerConsumption ?? 0) + (raw.regenPowerConsumption ?? 0) + (raw.powerUsage ?? 0),
+    powerUsage: totalPowerUsage,
     powerUsageEngines: raw.powerConsumption ?? 0,
     powerUsageBoost: raw.boostPowerConsumption ?? 0,
     powerUsageMiningLasers,

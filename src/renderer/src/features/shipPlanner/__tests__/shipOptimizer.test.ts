@@ -246,8 +246,13 @@ describe('runAutoFill', () => {
     // point (the engine alone breaks the constraint; the hull alone doesn't
     // improve Thrust). Only the *paired* move -- add an engine AND a hull
     // piece in the same step -- is both feasible and an improvement.
+    // The battery is deliberately *not* locked here, unlike the other fixtures:
+    // every engine added draws power, and Power Storage must cover total draw
+    // (shipValidity.checkPowerStorageCoversUsage), so pinning it at one 50-unit
+    // battery would cap the build at ~10 engines and the paired move under test
+    // would never get far enough to be exercised.
     const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }
-    const locked = { 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true }
+    const locked = { 'cockpit__small': true, 'generator__basic': true }
     const result = runAutoFill(build, locked, {
       objectiveKey: 'raw.thrust',
       direction: 'maximize',
@@ -260,6 +265,46 @@ describe('runAutoFill', () => {
     // move actually fired, not just the plain safe-moves-only sweep.
     expect(result.totals.systemRequirements).toBeGreaterThan(1000)
     expect(result.parts['hull-a']).toBeGreaterThan(1)
+  })
+
+  it('keeps an FTL Engine when requireFtlEngine is set, and lets the search drop it when it is not', () => {
+    // The game permits a driveless ship, so nothing in shipValidity.ts stops
+    // the search stripping an FTL Engine it sees no objective value in --
+    // which is what a player hit. Minimizing piece count is the sharpest
+    // version of that pressure: the engine is pure cost.
+    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'ftl__small': 1 } }
+    const goal = { objectiveKey: 'totalPieceCount', direction: 'minimize' as const, constraints: [] }
+    // Counted across the whole slot: the search is free to swap which engine
+    // it fits, so pinning one key would test the wrong thing.
+    const ftlCount = (parts: Record<string, number>): number =>
+      (parts['ftl__small'] ?? 0) + (parts['ftl__large'] ?? 0) + (parts['ftl__uncapped'] ?? 0)
+
+    const dropped = runAutoFill(build, {}, goal, TEST_MAX_ITERATIONS)
+    expect(ftlCount(dropped.parts)).toBe(0)
+
+    const kept = runAutoFill(build, {}, goal, TEST_MAX_ITERATIONS, false, false, undefined, undefined, true)
+    expect(kept.satisfied).toBe(true)
+    expect(ftlCount(kept.parts)).toBe(1)
+  })
+
+  it('fits an FTL Engine that was never placed at all when requireFtlEngine is set', () => {
+    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }
+    const goal = { objectiveKey: 'totalPieceCount', direction: 'minimize' as const, constraints: [] }
+    const result = runAutoFill(build, {}, goal, TEST_MAX_ITERATIONS, false, false, undefined, undefined, true)
+    expect(result.satisfied).toBe(true)
+    expect((result.parts['ftl__small'] ?? 0) + (result.parts['ftl__large'] ?? 0) + (result.parts['ftl__uncapped'] ?? 0)).toBe(1)
+  })
+
+  it('keeps Power Storage above total Power Usage, since all draw routes through the batteries', () => {
+    // Generation is deliberately ample (the fixture generator makes 10 per
+    // unit and the search may add as many as it likes); what must hold is
+    // storage >= usage. Maximizing thrust piles on engines, each drawing
+    // power, so the batteries have to keep pace.
+    const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }
+    const result = runAutoFill(build, {}, { objectiveKey: 'raw.thrust', direction: 'maximize', constraints: [] }, TEST_MAX_ITERATIONS)
+    expect(result.satisfied).toBe(true)
+    expect(result.totals.powerUsage).toBeGreaterThan(0)
+    expect(result.totals.powerStorage).toBeGreaterThanOrEqual(result.totals.powerUsage)
   })
 
   it('excludes a part with no owned recipe from the search when ownedRecipesOnly is set, using an owned alternative instead', () => {

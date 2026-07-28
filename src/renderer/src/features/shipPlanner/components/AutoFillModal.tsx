@@ -64,6 +64,7 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
   const [ratioConstraints, setRatioConstraints] = useState<RatioConstraint[]>([])
   const [ownedRecipesOnly, setOwnedRecipesOnly] = useState(true)
   const [optimalFtlEngine, setOptimalFtlEngine] = useState(true)
+  const [requireFtlEngine, setRequireFtlEngine] = useState(true)
   const [effort, setEffort] = useState<EffortId>('standard')
   const [phase, setPhase] = useState<'form' | 'running' | 'preview'>('form')
   const [result, setResult] = useState<AutoFillSearchResult | null>(null)
@@ -119,6 +120,7 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
     const iterator = runAutoFillSearchSteps(build, lockedParts, goal, {
       ownedRecipesOnly,
       optimalFtlEngine,
+      requireFtlEngine,
       timeBudgetMs,
       maxRestarts: 100000, // effectively unbounded -- the time budget is the real limit
       shouldCancel: () => cancelRef.current
@@ -175,6 +177,16 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
               <input type="checkbox" checked={ownedRecipesOnly} onChange={(e) => setOwnedRecipesOnly(e.target.checked)} />
               <span>Only use parts I own the recipe for</span>
             </label>
+
+            <label className="autofill-owned-toggle">
+              <input type="checkbox" checked={requireFtlEngine} onChange={(e) => setRequireFtlEngine(e.target.checked)} />
+              <span>Always fit an FTL Engine</span>
+            </label>
+            <div className="autofill-note">
+              The game doesn&apos;t require one, so without this the search will strip a drive it sees no objective value
+              in. A ship with no FTL Engine can never leave the system it&apos;s in, which is rarely what you want — turn
+              this off only for a deliberately system-bound build. Locking the engine you want also protects it.
+            </div>
 
             <label className="autofill-owned-toggle">
               <input type="checkbox" checked={optimalFtlEngine} onChange={(e) => setOptimalFtlEngine(e.target.checked)} />

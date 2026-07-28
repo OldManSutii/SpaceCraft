@@ -229,6 +229,20 @@ function optimalFtlWeightCap(parts: ShipParts): number | null {
   return cap
 }
 
+/**
+ * Whether the loadout carries an FTL Engine at all.
+ *
+ * The game does not require one — a ship without it is perfectly buildable,
+ * which is why this is an Auto-Fill option and not a shipValidity.ts rule.
+ * It is a practical requirement rather than a mechanical one: with no drive
+ * the ship can never leave the system it is in. Left unchecked the search
+ * will happily strip a drive it sees no objective value in, which is exactly
+ * what a player hit on a build that needed one.
+ */
+function hasFtlEngine(parts: ShipParts): boolean {
+  return Object.entries(parts).some(([key, qty]) => qty > 0 && SHIP_PARTS_BY_KEY[key]?.installOnceTag === FTL_ENGINE_SLOT)
+}
+
 function groupBySlot(candidates: Candidate[]): Map<string, Candidate[]> {
   const bySlot = new Map<string, Candidate[]>()
   for (const c of candidates) {
@@ -300,7 +314,8 @@ function evaluate(
   environment: ShipEnvironmentId,
   constraints: GoalConstraint[],
   ratioConstraints: RatioConstraint[],
-  optimalFtlEngine: boolean
+  optimalFtlEngine: boolean,
+  requireFtlEngine: boolean
 ): EvalResult {
   const totals = computeShipTotals(parts, patches, modeOverrides, activeOverrides, environment)
   // Gap uses the search-proxy reading (unclamped for a saturating stat like System
@@ -336,6 +351,16 @@ function evaluate(
   // candidate loadout on every evaluation. Weight has no search-proxy
   // distinction (it's a plain sum, never clamped), so the same value serves
   // as both the gradient signal and the satisfied test.
+  // "Require FTL Engine": binary, so no grading -- the drive is either fitted
+  // or it isn't. Scored at 800 rather than folded into constraintGap as a
+  // unit of 1, because an FTL Engine is an *internal module* and so costs a
+  // slot: at weight 1 it loses to the 500 that slot violation scores and the
+  // engine is never fitted, which is what the from-scratch fixture caught.
+  // At 800 it outweighs the slot, the engine goes in, and the following hull
+  // piece clears the slot -- the same standoff, and the same resolution, as
+  // the two shortfall terms below.
+  const missingRequiredFtl = requireFtlEngine && !hasFtlEngine(parts)
+  if (missingRequiredFtl) allTrulySatisfied = false
   if (optimalFtlEngine) {
     const cap = optimalFtlWeightCap(parts)
     if (cap !== null) {
@@ -365,10 +390,28 @@ function evaluate(
   // demands validityIssues be empty — this only shapes the search's
   // gradient, never the validity verdict.
   const slotShortfall = Math.max(0, totals.moduleSlotsUsed - totals.moduleSlotCapacity)
-  const countedIssues = slotShortfall > 0 ? hardIssueCount - 1 : hardIssueCount
+  // Power Storage vs Usage needs grading too, but purely-proportional grading
+  // deadlocks against the slot term above, which is how this was first
+  // written and what the fixture caught. A Battery both fixes the power
+  // deficit *and* consumes a module slot, so if closing the whole deficit
+  // scores less than the slot violation it creates, the battery is never
+  // added and adding hull first gains nothing — the exact standoff the slot
+  // comment describes, one level up.
+  //
+  // So the term is a floor plus a graded tail: any deficit at all costs 600,
+  // which strictly exceeds one slot violation's 500, and its severity adds up
+  // to 400 more on top. Eliminating a deficit therefore always beats the slot
+  // it costs (600 > 500, so the Battery is taken), the following hull piece
+  // then clears the slot, and a move that only *narrows* the deficit is still
+  // visible through the tail. Capped at 1000 so a graded issue never
+  // outweighs a plain binary one.
+  const powerDeficit = Math.max(0, totals.powerUsage - totals.powerStorage)
+  const powerShortfall = totals.powerUsage > 0 ? powerDeficit / totals.powerUsage : 0
+  const powerPenalty = powerDeficit > 0 ? 600 + powerShortfall * 400 : 0
+  const gradedIssues = (slotShortfall > 0 ? 1 : 0) + (powerDeficit > 0 ? 1 : 0)
   return {
     totals,
-    violationScore: countedIssues * 1000 + slotShortfall * 500 + constraintGap,
+    violationScore: (hardIssueCount - gradedIssues) * 1000 + slotShortfall * 500 + powerPenalty + (missingRequiredFtl ? 800 : 0) + constraintGap,
     satisfied: hardIssueCount === 0 && allTrulySatisfied
   }
 }
@@ -392,12 +435,13 @@ function bestMove(
   constraints: GoalConstraint[],
   ratioConstraints: RatioConstraint[],
   optimalFtlEngine: boolean,
+  requireFtlEngine: boolean,
   score: (ev: EvalResult) => number
 ): Move | null {
   let best: Move | null = null
   let bestScore = EPSILON
   for (const candidateParts of candidateMoves(baseParts, candidates, bySlot)) {
-    const evalResult = evaluate(candidateParts, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine)
+    const evalResult = evaluate(candidateParts, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine)
     const s = score(evalResult)
     if (s > bestScore) {
       bestScore = s
@@ -440,6 +484,7 @@ function repairToConvergence(
   constraints: GoalConstraint[],
   ratioConstraints: RatioConstraint[],
   optimalFtlEngine: boolean,
+  requireFtlEngine: boolean,
   maxSteps: number,
   protectedKeys: string[]
 ): Move {
@@ -448,7 +493,7 @@ function repairToConvergence(
   let current = startParts
   let currentEval = startEval
   for (let i = 0; i < maxSteps && currentEval.violationScore > EPSILON; i++) {
-    const step = bestMove(current, repairCandidates, repairBySlot, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, (ev) => currentEval.violationScore - ev.violationScore)
+    const step = bestMove(current, repairCandidates, repairBySlot, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, (ev) => currentEval.violationScore - ev.violationScore)
     if (!step) break
     current = step.parts
     currentEval = step.evalResult
@@ -558,7 +603,9 @@ export function runAutoFill(
    * remove: the reported Power Projector x2 survived every restart because
    * the perturbation that added it also made it look original.
    */
-  userParts: ShipParts = build.parts
+  userParts: ShipParts = build.parts,
+  /** Appended last so existing positional callers (tests included) are unaffected. See hasFtlEngine(). */
+  requireFtlEngine = false
 ): AutoFillResult {
   const patches = build.patches ?? {}
   const modeOverrides = build.modeOverrides ?? {}
@@ -591,10 +638,10 @@ export function runAutoFill(
   }
 
   const sweep = (baseParts: ShipParts, score: (ev: EvalResult) => number): Move | null =>
-    bestMove(baseParts, candidates, bySlot, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, score)
+    bestMove(baseParts, candidates, bySlot, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, score)
 
   let current: ShipParts = { ...build.parts }
-  let currentEval = evaluate(current, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine)
+  let currentEval = evaluate(current, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine)
   let iterations = 0
 
   for (; iterations < maxIterations; iterations++) {
@@ -623,7 +670,7 @@ export function runAutoFill(
       let combo: Move | null = null
       if (rawBest && rawBest.evalResult.violationScore > EPSILON) {
         const increasedKeys = Object.keys(rawBest.parts).filter((k) => (rawBest.parts[k] ?? 0) > (current[k] ?? 0))
-        const repaired = repairToConvergence(rawBest.parts, rawBest.evalResult, candidates, bySlot, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, MAX_REPAIR_STEPS, increasedKeys)
+        const repaired = repairToConvergence(rawBest.parts, rawBest.evalResult, candidates, bySlot, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, MAX_REPAIR_STEPS, increasedKeys)
         if (repaired.evalResult.violationScore <= EPSILON) {
           const comboGain = objectiveSign * (objectiveValue(repaired.evalResult) - objectiveValue(currentEval))
           if (comboGain > EPSILON) combo = repaired
@@ -647,7 +694,7 @@ export function runAutoFill(
     current,
     currentEval,
     userParts,
-    (p) => evaluate(p, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine),
+    (p) => evaluate(p, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine),
     objectiveValue,
     objectiveSign
   )
@@ -687,6 +734,8 @@ export interface AutoFillSearchOptions {
   ownedRecipesOnly?: boolean
   /** See buildCandidatePool/optimalFtlWeightCap — keeps total ship weight within the equipped FTL Engine's published "Optimal up to" weight, and restricts the FTL Engine slot to engines that publish one. */
   optimalFtlEngine?: boolean
+  /** Keep an FTL Engine in the build. Not a game rule — a ship without one simply can't leave its system, so a search that strips it produces a build the player can't use. See hasFtlEngine(). */
+  requireFtlEngine?: boolean
   /** Wall-clock ceiling across every restart. Descents are themselves deadline-bounded (see runAutoFill's `deadline`), so overshoot is now one outer iteration's sweep rather than a whole unbounded descent — close to a hard ceiling, but still not an interrupt. */
   timeBudgetMs?: number
   /** Hard ceiling on restarts, whichever limit is hit first. */
@@ -809,6 +858,7 @@ export function* runAutoFillSearchSteps(
     maxIterations = DEFAULT_MAX_ITERATIONS,
     ownedRecipesOnly = false,
     optimalFtlEngine = false,
+  requireFtlEngine = false,
     timeBudgetMs = 20000,
     maxRestarts = 200,
     seed = 0x5eed,
@@ -830,7 +880,7 @@ export function* runAutoFillSearchSteps(
   // more breadth.
   const descentDeadline = (): number => startedAt + timeBudgetMs
 
-  let best = runAutoFill(build, lockedParts, goal, maxIterations, ownedRecipesOnly, optimalFtlEngine, descentDeadline(), build.parts)
+  let best = runAutoFill(build, lockedParts, goal, maxIterations, ownedRecipesOnly, optimalFtlEngine, descentDeadline(), build.parts, requireFtlEngine)
   let restarts = 1
   let cancelled = false
   let hitTimeBudget = false
@@ -858,7 +908,7 @@ export function* runAutoFillSearchSteps(
     // `build.parts` is deliberately still passed as the prune floor: the
     // perturbed loadout is this descent's starting point, but only what the
     // user actually placed is protected from pruning.
-    const candidate = runAutoFill({ ...build, parts: perturb(best.parts, candidates, rng) }, lockedParts, goal, maxIterations, ownedRecipesOnly, optimalFtlEngine, descentDeadline(), build.parts)
+    const candidate = runAutoFill({ ...build, parts: perturb(best.parts, candidates, rng) }, lockedParts, goal, maxIterations, ownedRecipesOnly, optimalFtlEngine, descentDeadline(), build.parts, requireFtlEngine)
     restarts++
     if (isBetter(candidate, best, goal)) best = candidate
     onProgress?.(progress())

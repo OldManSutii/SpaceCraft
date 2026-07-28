@@ -2756,6 +2756,104 @@ Force and Speed alongside it stay unstyled throughout. Full suite 396 pass,
 screen, while the player uses "manoeuvrability" (British). This planner
 matches the game's on-screen label so the two can be read side by side.
 
+## Post-v2.0 refinements #31: three unobtainable parts, and two Auto-Fill rules
+
+### "Long Haul Booster", LR "Speedster", "Silent Thruster" — my error in #28
+
+A player reported these three appearing in both tools and being impossible to
+disable. They share exactly one property, and #28 put it there.
+
+#28's "data trap 1" found 11 unlockType-0 crafts (= "unlocked by a permit")
+that **no permit in the game grants**, and reasoned that gating them "would
+have made real items permanently uncraftable", so tagged them `'default'` —
+available from the start, hence always owned and un-disableable. That was
+backwards. A recipe nothing unlocks has no route to it; the orphaned grant
+*is* the evidence of unobtainability, not an argument against it. The player
+confirms none of the three exists in game. Several carry `PH` (placeholder)
+craft ids — `GunTurretPH`, `Booster_0`, `Thruster_1`, `Thruster_2`.
+
+Re-swept and split into the two buckets the original note had lumped
+together, which want different reasons recorded:
+
+- **Orphaned (no permit at all)** → `tier: 'noKnownSource'`. Aluminum Ingot
+  #1, Silicon Ingot #0, Pressure-tight Pipe, Turquoise Bead, Small Pressure
+  Chamber, Small Gun Turret, Seeker Missile, Pheromone Mix, and the three
+  reported parts.
+- **Granted only by a `[NOT IMPL]` permit** (P_Science6/7/9/10) →
+  `tier: 'notImplemented'`. Activated Charcoal, Rad Suit Chip, Anti-matter
+  Torpedo, Hypergate Beacon.
+
+`unlockSource: 'default'` now has no members. Kept in the union — a genuinely
+start-available recipe is a coherent thing for a future data pull to hold.
+
+Aluminum Ingot and Silicon Ingot are the two that matter for blast radius:
+both keep 3–4 other permit-sourced recipes, so only the dead route is
+flagged and the items stay fully craftable. The six affected **ship parts**
+also needed `hidden: true` in `shipParts.json` — that is the flag
+`buildCandidatePool()` reads, and without it Auto-Fill would keep proposing
+them however they were tiered in `items.json`. That was the player's actual
+complaint.
+
+Everything here is behind "Show unobtainable items" rather than deleted, so
+any of these turning out to be real is a one-key revert.
+
+### Power Storage must cover Power Usage
+
+The game routes **all** draw through the batteries; generation only refills
+them. So generation exceeding usage is not sufficient, and generation below
+usage is survivable — what matters is whether the bank is deep enough at the
+instant a draw is demanded. Player's worked example: 510 to fly plus 900 to
+boost, against 2 Flywheel Batteries (1000) and 2400 generation — flies fine,
+cannot boost at all, because 1410 exceeds the 1000 bank.
+
+New `checkPowerStorageCoversUsage()` compares storage against
+`ShipTotals.powerUsage`, the true total (engines + boost + shield regen +
+mining + everything else), so it covers the worst case of simultaneous draw —
+matching the example, where it is precisely the boost demand *on top of*
+flight that has to fit. Not from a `Low*` message: the CDB's
+`LowPowerStorage` only asserts storage > 0. This is on direct player
+confirmation.
+
+### "Always fit an FTL Engine"
+
+Not a game rule — a driveless ship is perfectly buildable — but a ship
+without one can never leave its system. Auto-Fill, seeing no objective value
+in the drive, would strip an unlocked one, which the player hit. New
+checkbox, on by default.
+
+### Two scoring lessons, both the same lesson
+
+Both new rules deadlocked the greedy search on first implementation, in the
+same way the module-slot rule did in #26, and for the same underlying
+reason: **an internal module costs a slot, so any rule satisfied by adding
+one is competing with the 500 that slot violation scores.**
+
+- **Power** was first scored as a pure proportional shortfall
+  (`deficit/usage * 500`). A Battery closing a small deficit scored ~200
+  against the 500 slot it cost, so it was never added — the search stopped
+  at 4 engines. Fixed with a floor plus a graded tail: `600 + shortfall*400`.
+  Any deficit at all costs more than one slot, so the Battery is taken and
+  the next hull piece clears the slot, while a move that merely *narrows*
+  the deficit stays visible through the tail.
+- **FTL** was first folded into `constraintGap` as a unit of 1 — invisible
+  at this scale, and an FTL Engine is itself an internal module. Scored at
+  800 instead.
+
+Neither was caught by reasoning; both were caught by a fixture. The first
+surfaced as an existing test failing, and the correct response was to fix
+the *fixture* (its battery was locked at 50 storage, capping the build at
+~10 engines) rather than soften the rule — the rule was right, the fixture
+predated it.
+
+**Verified** live under Electron: catalog searches for "speedster", "long
+haul" and "silent" return nothing; the Auto-Fill modal shows the new option
+between the two existing ones; a run produces a build containing "FTL Engine
+- Light" with zero validity issues and no flagged parts. Note the default
+objective yields a build with no power draw, so the live run does not stress
+the storage rule — that is covered by the unit tests, where a
+thrust-maximizing build holds storage >= usage throughout. Full suite 403
+pass, 7 new.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.

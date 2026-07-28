@@ -45,10 +45,14 @@ export interface Recipe {
    *    Permit Manager. 260 recipes.
    *  - `'blueprint'` — an individual Blueprint item drop, managed in the
    *    Blueprint Manager. 68 recipes.
-   *  - `'default'` — craftable from the start. 15 recipes that the game marks
-   *    permit-unlocked but which no obtainable permit actually grants; gating
-   *    them would make real items ("Long Haul Booster") permanently
-   *    uncraftable, so they're left ungated.
+   *  - `'default'` — craftable from the start. Currently unused: the 15
+   *    recipes once tagged this way were the ones the game marks
+   *    permit-unlocked while no obtainable permit grants them, and treating
+   *    that as "free" was backwards. A recipe nothing unlocks has no route
+   *    to it, which is what a player confirmed for "Long Haul Booster", LR
+   *    "Speedster" and "Silent Thruster" — none exist in game. Kept in the
+   *    union because a genuinely start-available recipe is a coherent thing
+   *    for a future data pull to contain.
    *  - `'cannotUnlock'` / `'noKnownSource'` — not obtainable; see `tier`.
    */
   unlockSource?: 'permit' | 'blueprint' | 'default' | 'cannotUnlock' | 'noKnownSource'

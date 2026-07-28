@@ -61,6 +61,36 @@ export function checkPowerStorage(powerStorage: number): ShipValidityIssue | nul
 }
 
 /**
+ * Total Power Storage must cover total Power Usage, because the game routes
+ * *all* draw through the batteries — generation only refills them, it never
+ * feeds a module directly. So generation exceeding usage is not sufficient,
+ * and generation *below* usage is survivable: what matters is whether the
+ * bank is deep enough to cover a draw at the instant it is demanded.
+ *
+ * Player's worked example: a ship drawing 510 to fly and a further 900 to
+ * boost, with 2 Flywheel Batteries (1000 storage) and 2400 generation, flies
+ * fine but cannot boost at all — the 1410 demand exceeds the 1000 bank and
+ * fails immediately, generation notwithstanding.
+ *
+ * Compared against `ShipTotals.powerUsage`, which is the true total
+ * (engines + boost + shield regen + mining + every other module), so the
+ * check covers the worst case of everything drawing at once — matching the
+ * example, where it is specifically the boost demand on top of the flight
+ * demand that has to fit.
+ *
+ * Not from a `Low*` message: the CDB's `LowPowerStorage` only asserts
+ * storage > 0 (checkPowerStorage above). This stricter rule is on the
+ * player's direct confirmation of in-game behaviour.
+ */
+export function checkPowerStorageCoversUsage(powerStorage: number, powerUsage: number): ShipValidityIssue | null {
+  if (powerUsage <= 0 || powerStorage >= powerUsage) return null
+  return {
+    id: 'power-storage-capacity',
+    message: `Power Storage ${Math.round(powerStorage).toLocaleString()} is below total Power Usage ${Math.round(powerUsage).toLocaleString()} — all draw routes through the batteries, so the bank must cover it regardless of generation.`
+  }
+}
+
+/**
  * The ship-part categories whose items are **internal modules**, and so each
  * occupy one hull module slot (see checkModuleSlots).
  *
