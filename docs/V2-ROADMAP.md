@@ -2979,9 +2979,118 @@ The lesson generalizing beyond this list: a `hidden` flag is only as good as
 the evidence behind it, the grades are not interchangeable, and the two-key
 sweep class deserves re-checking whenever the catalog is next revisited.
 
+## Post-v2.0 refinements #34: patches, end to end
+
+Four pieces, built in order so each is testable on its own.
+
+### One patch per family — a bug the grouping was hiding
+
+Player-confirmed rule: a module holds only one patch of a given family
+however many slots it has. The panel *grouped* patches by family, which read
+as if it enforced this, but nothing did — all three System tiers could be
+ticked on a 3-slot module and this planner summed them. Selecting now
+replaces the family-mate rather than refusing (picking System III over
+System I is a tier change, not an error), each row labels what it displaces,
+and a same-family swap stays legal at full slots because it is size-neutral.
+`migrateBuild` dedupes builds saved before the rule.
+
+An unknown patch key is **kept** rather than dropped there, which the store
+fixtures caught: dropping unknowns would quietly destroy patches when
+importing a build saved against a newer catalog.
+
+### Availability: three sources, not two
+
+- **37 `'blueprint'`** — real recipes, already governed by the Blueprint
+  Manager through ordinary item ownership. Nothing new needed.
+- **10 `'drop'`** — recipe rows all flagged unobtainable (the tier-III
+  patches from #28, two confirmed in the legendary loot table). Obtainable,
+  just not craftable, so they get their own ownership set and a section in
+  the Blueprint Manager.
+- **15 `'unimplemented'`** — no `items.json` entry at all. Every Weapon and
+  Shield patch, for **combat the game has not shipped**; the player has never
+  seen one drop. Not offered for ownership or for fitting.
+
+The split needs no name matching: *"has no crafting entry at all"* isolates
+exactly those 15, while Shield Patch: Tough I–III stay craftable because they
+have recipes. A test guards that, so the exclusion can't widen to the whole
+Shield family. **When combat ships, the change is to stop excluding
+`'unimplemented'` in two predicates.**
+
+Two structural notes worth keeping: the classification lives in its own
+module because patchLogic needs the ownership store while the store needs the
+patch list — splitting pure classification from ownership lookup breaks the
+cycle. And the drop list is computed **lazily**; as a module-level const it
+evaluated to `undefined` inside the store's initializer, its own module not
+having finished loading.
+
+### Preferred patch loadout
+
+A cross-build preference in its own persisted store (registered for
+backup/restore), not part of `ShipBuild` — the point is that it applies to
+builds Auto-Fill has not created yet. Both invariants are re-applied on load
+rather than trusted from the file, since a loadout saved before a catalog
+change could violate either.
+
+It applies in **both** places a part can arrive:
+
+- **Manually placed** — via `defaultAllocationsFor` in `setPartQty`. The rule
+  is deliberately narrow, because the failure mode is overwriting a decision
+  already made: applied on first placement, extended when quantity grows, but
+  only while the allocations are still exactly the default. A part edited by
+  hand is never touched, so one deliberately left unpatched stays unpatched
+  and a custom split stays split.
+- **Auto-Filled** — via the new "Use my preferred patches" option.
+
+Unavailable patches are filtered at *apply* time, not only at pick time: a
+loadout is a standing preference and can outlive the ownership that made it
+selectable.
+
+### Making the search see patched stats
+
+The search changes quantities every step, and with this option the patches
+depend on those quantities — so they must be recomputed per candidate. Rather
+than widen eight signatures with another flag, the `patches` parameter every
+function already threaded **changed from a map to a resolver function**
+(`(parts) => allocations`). The default resolver returns the build's own
+patches, so the change is behaviour-neutral when the option is off — all 435
+existing tests passed unchanged after the swap.
+
+Proven by fixture: a patched Basic Generator makes 20 MA rather than 10, so a
+Power Production floor of 40 is met with **2 generators instead of 4**.
+Without the option the search sizes on unpatched numbers and the patches are
+merely bolted on afterwards. A second test pins that a hand-patched part is
+still left alone.
+
+### A pre-existing limitation this surfaced
+
+Writing that test exposed something unrelated to patches: **a user constraint
+cannot currently push the search past a module-slot shortfall.** `constraintGap`
+is normalized to ~1 per constraint while a slot shortfall scores 500, so
+adding a module that overflows slots always looks worse than leaving the
+constraint unmet — and repair is single-move, so it never finds
+"add hull, then the module". The unpatched control case stalled at 1
+generator against a floor of 40 for exactly this reason.
+
+Not fixed here, and the test was given ample hull instead of being weakened,
+so it tests patches rather than this. Worth its own round: the honest fix is
+paired moves in the repair phase (the optimize phase already has them),
+rather than inflating constraint weight until it happens to win, which would
+put user constraints above the game's own validity rules.
+
+**Verified** live: the Patch Loadout panel sets a Generator Patch: Power III
+default; equipping one Large Solar Panel by hand reads 1,200 MA rather than
+1,000, and three read 3,600. The Auto-Fill modal shows all four options with
+"Use my preferred patches" on by default. Full suite 437 pass, 21 new.
+
 ## Backlog (queued, not yet started)
 
-Nothing queued.
+- **Auto-Fill: let a user constraint drive past a module-slot shortfall.**
+  See refinements #34. `constraintGap` is ~1 per constraint against a slot
+  shortfall's 500, so a constraint needing more modules than there are slots
+  stalls: the module overflows slots, and single-move repair never finds
+  "add hull first". The fix is paired moves in the repair phase, matching
+  what the optimize phase already does — not raising constraint weight,
+  which would rank user constraints above the game's own validity rules.
 
 ## Task Breakdown & Sequencing
 

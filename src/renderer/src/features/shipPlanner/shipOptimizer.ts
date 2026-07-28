@@ -50,10 +50,12 @@
  *     fixed from an actual reported build (see docs/V2-ROADMAP.md) where
  *     the search got permanently stuck at zero Engines as a result.
  */
-import { HULL_FRAMES, SHIP_PARTS, SHIP_PARTS_BY_KEY } from './data'
+import { HULL_FRAMES, PATCHES_BY_KEY, SHIP_PARTS, SHIP_PARTS_BY_KEY } from './data'
 import { itemExists } from '../../data/itemInfo'
 import { isItemOwned } from '../craftingCalculator/blueprintStore'
 import { computeShipTotals, type ShipTotals } from './shipLogic'
+import { isPatchAvailable } from './patchLogic'
+import { usePatchLoadoutStore } from './patchLoadoutStore'
 import { getGoalStatValue, getGoalStatSearchValue } from './shipGoalStats'
 import { DEFAULT_SHIP_ENVIRONMENT, type ShipEnvironmentId } from './shipFormulas'
 import type { PatchAllocation, ShipPartDef, ShipParts } from './types'
@@ -306,9 +308,56 @@ function ratioPercent(totals: ShipTotals, c: RatioConstraint, reader: (t: ShipTo
   return (sumStats(totals, c.numeratorKeys, reader) / denominator) * 100
 }
 
+/**
+ * Supplies the patch allocations for a candidate loadout.
+ *
+ * The search changes quantities on every step, and "use my preferred
+ * patches" means the patches depend on those quantities — so this has to be
+ * recomputed per candidate rather than passed in as a fixed map. Replacing
+ * the map with a function keeps that entirely inside `evaluate` without
+ * widening a single signature: every function already threaded `patches`
+ * through, and now threads this instead.
+ */
+type PatchResolver = (parts: ShipParts) => Record<string, PatchAllocation[]>
+
+/** The default: whatever the build already has, regardless of what the search places. */
+function fixedPatches(patches: Record<string, PatchAllocation[]>): PatchResolver {
+  return () => patches
+}
+
+/**
+ * Fits the player's preferred loadout to anything the search places that
+ * hasn't been patched by hand.
+ *
+ * Skips two cases, both because they represent a decision already made:
+ * a part the build already has allocations for, and a locked part (whose
+ * whole point is that the search leaves it alone). This mirrors
+ * patchLogic.defaultAllocationsFor, which applies the same defaults when a
+ * part is placed manually — so a search result and a hand-built ship end up
+ * with the same patches for the same parts.
+ */
+function preferredPatches(
+  basePatches: Record<string, PatchAllocation[]>,
+  lockedParts: Record<string, boolean>,
+  loadout: Record<string, string[]>
+): PatchResolver {
+  return (parts) => {
+    const out: Record<string, PatchAllocation[]> = { ...basePatches }
+    for (const [key, qty] of Object.entries(parts)) {
+      if (qty <= 0 || basePatches[key] || lockedParts[key]) continue
+      const usable = (loadout[key] ?? []).filter((k) => {
+        const patch = PATCHES_BY_KEY[k]
+        return patch !== undefined && isPatchAvailable(patch)
+      })
+      if (usable.length > 0) out[key] = [{ qty, patchKeys: usable }]
+    }
+    return out
+  }
+}
+
 function evaluate(
   parts: ShipParts,
-  patches: Record<string, PatchAllocation[]>,
+  resolvePatches: PatchResolver,
   modeOverrides: Record<string, string>,
   activeOverrides: Record<string, boolean>,
   environment: ShipEnvironmentId,
@@ -317,7 +366,7 @@ function evaluate(
   optimalFtlEngine: boolean,
   requireFtlEngine: boolean
 ): EvalResult {
-  const totals = computeShipTotals(parts, patches, modeOverrides, activeOverrides, environment)
+  const totals = computeShipTotals(parts, resolvePatches(parts), modeOverrides, activeOverrides, environment)
   // Gap uses the search-proxy reading (unclamped for a saturating stat like System
   // Efficiency/Integrity) so the search always sees a gradient, even while the
   // *displayed* value is pinned at its floor/ceiling. Whether the constraint is
@@ -468,7 +517,7 @@ function bestMove(
   baseParts: ShipParts,
   candidates: Candidate[],
   bySlot: Map<string, Candidate[]>,
-  patches: Record<string, PatchAllocation[]>,
+  resolvePatches: PatchResolver,
   modeOverrides: Record<string, string>,
   activeOverrides: Record<string, boolean>,
   environment: ShipEnvironmentId,
@@ -481,7 +530,7 @@ function bestMove(
   let best: Move | null = null
   let bestScore = EPSILON
   for (const candidateParts of candidateMoves(baseParts, candidates, bySlot)) {
-    const evalResult = evaluate(candidateParts, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine)
+    const evalResult = evaluate(candidateParts, resolvePatches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine)
     const s = score(evalResult)
     if (s > bestScore) {
       bestScore = s
@@ -517,7 +566,7 @@ function repairToConvergence(
   startEval: EvalResult,
   candidates: Candidate[],
   bySlot: Map<string, Candidate[]>,
-  patches: Record<string, PatchAllocation[]>,
+  resolvePatches: PatchResolver,
   modeOverrides: Record<string, string>,
   activeOverrides: Record<string, boolean>,
   environment: ShipEnvironmentId,
@@ -533,7 +582,7 @@ function repairToConvergence(
   let current = startParts
   let currentEval = startEval
   for (let i = 0; i < maxSteps && currentEval.violationScore > EPSILON; i++) {
-    const step = bestMove(current, repairCandidates, repairBySlot, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, (ev) => currentEval.violationScore - ev.violationScore)
+    const step = bestMove(current, repairCandidates, repairBySlot, resolvePatches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, (ev) => currentEval.violationScore - ev.violationScore)
     if (!step) break
     current = step.parts
     currentEval = step.evalResult
@@ -645,9 +694,13 @@ export function runAutoFill(
    */
   userParts: ShipParts = build.parts,
   /** Appended last so existing positional callers (tests included) are unaffected. See hasFtlEngine(). */
-  requireFtlEngine = false
+  requireFtlEngine = false,
+  /** Fit the player's preferred patch loadout to parts the search places, so it sizes the build on patched stats. See preferredPatches(). */
+  usePreferredPatches = false
 ): AutoFillResult {
-  const patches = build.patches ?? {}
+  const resolvePatches = usePreferredPatches
+    ? preferredPatches(build.patches ?? {}, lockedParts, usePatchLoadoutStore.getState().loadout)
+    : fixedPatches(build.patches ?? {})
   const modeOverrides = build.modeOverrides ?? {}
   const activeOverrides = build.activeOverrides ?? {}
   const environment = build.environment ?? DEFAULT_SHIP_ENVIRONMENT
@@ -678,10 +731,10 @@ export function runAutoFill(
   }
 
   const sweep = (baseParts: ShipParts, score: (ev: EvalResult) => number): Move | null =>
-    bestMove(baseParts, candidates, bySlot, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, score)
+    bestMove(baseParts, candidates, bySlot, resolvePatches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, score)
 
   let current: ShipParts = { ...build.parts }
-  let currentEval = evaluate(current, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine)
+  let currentEval = evaluate(current, resolvePatches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine)
   let iterations = 0
 
   for (; iterations < maxIterations; iterations++) {
@@ -710,7 +763,7 @@ export function runAutoFill(
       let combo: Move | null = null
       if (rawBest && rawBest.evalResult.violationScore > EPSILON) {
         const increasedKeys = Object.keys(rawBest.parts).filter((k) => (rawBest.parts[k] ?? 0) > (current[k] ?? 0))
-        const repaired = repairToConvergence(rawBest.parts, rawBest.evalResult, candidates, bySlot, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, MAX_REPAIR_STEPS, increasedKeys)
+        const repaired = repairToConvergence(rawBest.parts, rawBest.evalResult, candidates, bySlot, resolvePatches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, MAX_REPAIR_STEPS, increasedKeys)
         if (repaired.evalResult.violationScore <= EPSILON) {
           const comboGain = objectiveSign * (objectiveValue(repaired.evalResult) - objectiveValue(currentEval))
           if (comboGain > EPSILON) combo = repaired
@@ -734,7 +787,7 @@ export function runAutoFill(
     current,
     currentEval,
     userParts,
-    (p) => evaluate(p, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine),
+    (p) => evaluate(p, resolvePatches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine),
     objectiveValue,
     objectiveSign
   )
@@ -776,6 +829,8 @@ export interface AutoFillSearchOptions {
   optimalFtlEngine?: boolean
   /** Keep an FTL Engine in the build. Not a game rule — a ship without one simply can't leave its system, so a search that strips it produces a build the player can't use. See hasFtlEngine(). */
   requireFtlEngine?: boolean
+  /** Fit the preferred patch loadout while searching, so quantities are chosen against patched stats rather than bolted on afterwards. See preferredPatches(). */
+  usePreferredPatches?: boolean
   /** Wall-clock ceiling across every restart. Descents are themselves deadline-bounded (see runAutoFill's `deadline`), so overshoot is now one outer iteration's sweep rather than a whole unbounded descent — close to a hard ceiling, but still not an interrupt. */
   timeBudgetMs?: number
   /** Hard ceiling on restarts, whichever limit is hit first. */
@@ -898,7 +953,8 @@ export function* runAutoFillSearchSteps(
     maxIterations = DEFAULT_MAX_ITERATIONS,
     ownedRecipesOnly = false,
     optimalFtlEngine = false,
-  requireFtlEngine = false,
+    requireFtlEngine = false,
+    usePreferredPatches = false,
     timeBudgetMs = 20000,
     maxRestarts = 200,
     seed = 0x5eed,
@@ -920,7 +976,7 @@ export function* runAutoFillSearchSteps(
   // more breadth.
   const descentDeadline = (): number => startedAt + timeBudgetMs
 
-  let best = runAutoFill(build, lockedParts, goal, maxIterations, ownedRecipesOnly, optimalFtlEngine, descentDeadline(), build.parts, requireFtlEngine)
+  let best = runAutoFill(build, lockedParts, goal, maxIterations, ownedRecipesOnly, optimalFtlEngine, descentDeadline(), build.parts, requireFtlEngine, usePreferredPatches)
   let restarts = 1
   let cancelled = false
   let hitTimeBudget = false
@@ -948,7 +1004,7 @@ export function* runAutoFillSearchSteps(
     // `build.parts` is deliberately still passed as the prune floor: the
     // perturbed loadout is this descent's starting point, but only what the
     // user actually placed is protected from pruning.
-    const candidate = runAutoFill({ ...build, parts: perturb(best.parts, candidates, rng) }, lockedParts, goal, maxIterations, ownedRecipesOnly, optimalFtlEngine, descentDeadline(), build.parts, requireFtlEngine)
+    const candidate = runAutoFill({ ...build, parts: perturb(best.parts, candidates, rng) }, lockedParts, goal, maxIterations, ownedRecipesOnly, optimalFtlEngine, descentDeadline(), build.parts, requireFtlEngine, usePreferredPatches)
     restarts++
     if (isBetter(candidate, best, goal)) best = candidate
     onProgress?.(progress())

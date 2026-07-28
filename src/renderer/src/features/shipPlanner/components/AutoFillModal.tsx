@@ -65,6 +65,7 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
   const [ownedRecipesOnly, setOwnedRecipesOnly] = useState(true)
   const [optimalFtlEngine, setOptimalFtlEngine] = useState(true)
   const [requireFtlEngine, setRequireFtlEngine] = useState(true)
+  const [usePreferredPatches, setUsePreferredPatches] = useState(true)
   const [effort, setEffort] = useState<EffortId>('standard')
   const [phase, setPhase] = useState<'form' | 'running' | 'preview'>('form')
   const [result, setResult] = useState<AutoFillSearchResult | null>(null)
@@ -121,6 +122,7 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
       ownedRecipesOnly,
       optimalFtlEngine,
       requireFtlEngine,
+      usePreferredPatches,
       timeBudgetMs,
       maxRestarts: 100000, // effectively unbounded -- the time budget is the real limit
       shouldCancel: () => cancelRef.current
@@ -177,6 +179,20 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
               <input type="checkbox" checked={ownedRecipesOnly} onChange={(e) => setOwnedRecipesOnly(e.target.checked)} />
               <span>Only use parts I own the recipe for</span>
             </label>
+
+            <label className="autofill-owned-toggle">
+              <input
+                type="checkbox"
+                checked={usePreferredPatches}
+                onChange={(e) => setUsePreferredPatches(e.target.checked)}
+              />
+              <span>Use my preferred patches</span>
+            </label>
+            <div className="autofill-note">
+              Fits the defaults from Patch Loadout while searching, so quantities are chosen against the patched
+              numbers — a Large Solar Panel with Generator Patch: Power III counts as 1,200 power, not 1,000, and the
+              build needs fewer of them. Parts you&apos;ve patched by hand, and locked parts, keep what they have.
+            </div>
 
             <label className="autofill-owned-toggle">
               <input type="checkbox" checked={requireFtlEngine} onChange={(e) => setRequireFtlEngine(e.target.checked)} />

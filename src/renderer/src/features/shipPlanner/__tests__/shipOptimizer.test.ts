@@ -35,7 +35,8 @@ const SHIP_PARTS: ShipPartDef[] = [
     key: 'generator__basic',
     itemName: 'Basic Generator',
     category: 'Power Generator',
-    stats: { powerGeneration: { value: 10, unit: 'MA' }, systemRequirements: { value: 20, unit: 'SP' } }
+    patchFamilies: ['Generator'],
+    stats: { powerGeneration: { value: 10, unit: 'MA' }, systemRequirements: { value: 20, unit: 'SP' }, patchSlots: { value: 1, unit: '' } }
   },
   {
     key: 'battery__basic',
@@ -149,11 +150,20 @@ const SHIP_PARTS_BY_KEY = Object.fromEntries(SHIP_PARTS.map((p) => [p.key, p]))
  */
 const TEST_MAX_ITERATIONS = 150
 
-const PATCHES: PatchDef[] = []
-const PATCHES_BY_KEY = {}
+// One patch, enough to exercise "use my preferred patches": it doubles a
+// Basic Generator's output, so a search that sees it needs half as many.
+const GENERATOR_PATCH: PatchDef = {
+  key: 'generator__output-ii',
+  itemName: 'Generator Patch: Output II',
+  family: 'Generator',
+  tier: 2,
+  effects: [{ statKey: 'powerGeneration', value: 100, percent: true, unit: '%' }]
+}
+const PATCHES: PatchDef[] = [GENERATOR_PATCH]
+const PATCHES_BY_KEY = { [GENERATOR_PATCH.key]: GENERATOR_PATCH }
 
 const ITEMS: ItemsMap = Object.fromEntries(
-  [...HULL_FRAMES, ...SHIP_PARTS].map((p) => [
+  [...HULL_FRAMES, ...SHIP_PARTS, GENERATOR_PATCH].map((p) => [
     p.itemName,
     { category: 'Ship Parts', gameTier: null, value: 100, weight: 10, recipes: [{ inputs: {}, output: 1, byproducts: {}, machine: 'Assembler', machineTime: '1m', handTime: null, power: null, unlockSource: 'blueprint' }] }
   ])
@@ -167,6 +177,7 @@ const { runAutoFill, runAutoFillSearch } = await import('../shipOptimizer')
 const { computeShipTotals } = await import('../shipLogic')
 const { useBlueprintOwnershipStore } = await import('../../craftingCalculator/blueprintStore')
 const { recipeKey } = await import('../../craftingCalculator/dataAccess')
+const { usePatchLoadoutStore } = await import('../patchLoadoutStore')
 
 describe('runAutoFill', () => {
   it('builds up a minimal valid ship from a completely empty build', () => {
@@ -297,6 +308,54 @@ describe('runAutoFill', () => {
     const result = runAutoFill(build, {}, goal, TEST_MAX_ITERATIONS, false, false, undefined, undefined, true)
     expect(result.satisfied).toBe(true)
     expect((result.parts['ftl__small'] ?? 0) + (result.parts['ftl__large'] ?? 0) + (result.parts['ftl__uncapped'] ?? 0)).toBe(1)
+  })
+
+  it('sizes the build against patched stats when usePreferredPatches is on', () => {
+    // The whole point of the option: a patched Basic Generator makes 20 MA,
+    // not 10, so a Power Production floor of 40 needs 2 generators instead
+    // of 4. Without it the search sizes on unpatched numbers and the patches
+    // are only bolted on afterwards.
+    usePatchLoadoutStore.setState({ loadout: { 'generator__basic': ['generator__output-ii'] } })
+    // Ample hull up front: module slots are not what this test is about, and
+    // a slot shortfall costs 500 against a constraint gap worth ~1, so a
+    // slot-starved build stalls before the patch difference can show.
+    const build = { parts: { 'hull-a': 8, 'cockpit__small': 1, 'battery__basic': 1, 'engine__weak': 1 } }
+    const goal = {
+      objectiveKey: 'totalPieceCount',
+      direction: 'minimize' as const,
+      constraints: [{ statKey: 'powerGenerationGenerators', op: '>=' as const, value: 40 }]
+    }
+
+    const unpatched = runAutoFill(build, {}, goal, TEST_MAX_ITERATIONS)
+    const patched = runAutoFill(build, {}, goal, TEST_MAX_ITERATIONS, false, false, undefined, undefined, false, true)
+
+    expect(unpatched.satisfied).toBe(true)
+    expect(patched.satisfied).toBe(true)
+    expect(unpatched.parts['generator__basic']).toBe(4)
+    expect(patched.parts['generator__basic']).toBe(2)
+    // Both really clear the floor -- the patched one just does it with fewer.
+    expect(patched.totals.powerGenerationGenerators).toBeGreaterThanOrEqual(40)
+    usePatchLoadoutStore.setState({ loadout: {} })
+  })
+
+  it('leaves a hand-patched part alone even with usePreferredPatches on', () => {
+    // A build that already has allocations for a part expresses a decision,
+    // so the preferred loadout must not overwrite it -- same rule the manual
+    // placement path follows.
+    usePatchLoadoutStore.setState({ loadout: { 'generator__basic': ['generator__output-ii'] } })
+    const build = {
+      parts: { 'hull-a': 8, 'cockpit__small': 1, 'battery__basic': 1, 'engine__weak': 1, 'generator__basic': 4 },
+      patches: { 'generator__basic': [{ qty: 4, patchKeys: [] }] }
+    }
+    const goal = {
+      objectiveKey: 'totalPieceCount',
+      direction: 'minimize' as const,
+      constraints: [{ statKey: 'powerGenerationGenerators', op: '>=' as const, value: 40 }]
+    }
+    const result = runAutoFill(build, {}, goal, TEST_MAX_ITERATIONS, false, false, undefined, undefined, false, true)
+    // Deliberately unpatched, so it still takes 4 generators to reach 40.
+    expect(result.parts['generator__basic']).toBe(4)
+    usePatchLoadoutStore.setState({ loadout: {} })
   })
 
   it('fits engines to carry the ship, rather than returning a hull that cannot move', () => {
