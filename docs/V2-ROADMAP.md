@@ -2256,12 +2256,10 @@ obtainable and a player may want them, so they can't be filtered from the
 catalog — only kept from being *added* by a search with no reason to want
 them. The two fixes are complementary, not redundant.
 
-**Worth a sanity check in game.** Some flagged items may feel familiar from
-earlier auto-fill output (Fusion Generator in particular appeared in a live
-run before this change). The flag is data-only and fully reversible, and
-nothing is deleted — everything reappears with "Show unobtainable items"
-on. If any turn out to be genuinely craftable, removing the `hidden` /
-`tier` keys for that item is the whole fix.
+**Sanity-checked in game — all confirmed (see #33).** The flag is data-only
+and fully reversible, and nothing is deleted: everything reappears with
+"Show unobtainable items" on, so removing the `hidden` / `tier` keys for an
+item is the whole fix if one is ever wrong.
 
 ## Post-v2.0 refinements #25: unbottling recipes were being used as production routes
 
@@ -2942,6 +2940,44 @@ Force 300t against Weight 300t (previously 0 against a ship with weight),
 Usage 135 MA against 1,000 MAs storage, a `"Cart Pusher"` Thruster and an
 `FTL Engine - Light` in the build, and zero validity issues. Full suite 408
 pass, 5 new.
+
+## Post-v2.0 refinements #33: the hidden ship parts, player-verified
+
+Closes the "worth a sanity check in game" caveat that had been outstanding
+since #24. Every one of the **30** ship parts currently flagged `hidden` has
+now been checked against the game by the player, in two passes, and **all 30
+are confirmed absent** — no item, no recipe, no blueprint, no drop.
+
+Nine were confirmed alongside the reports that prompted #31 — Fusion
+Generator, LR "Speedster", "Long Haul Booster", "Silent Thruster", Seeker
+Missile, Small Pressure Chamber, Small Gun Turret, Anti-matter Torpedo,
+Hypergate Beacon. The remaining 21 were listed out and checked as a set.
+
+Worth recording is that the 21 rested on **three quite different grades of
+evidence**, and the player's confirmation is what makes the weakest of them
+safe to keep:
+
+- **15 carry `[NOT IMPL]` in their own CDB description** — the game's own
+  statement that the feature never shipped. Strongest class. Covers all five
+  named Cockpits (AE "Skygazer", LR "Interceptor", LR "Marauder", LR
+  "Raptor", M&K "Foreman"), Isotopic Generator, Power Projector, Paradoxical
+  Battery, Heavy Shield, Kinetic Shield Projector, Thermal Shield, both
+  Stealth Projectors, Heat Condenser and Personal Capsule.
+- **4 have no crafting entry at all** — LR Nitrogenerator, Magnetokinetic
+  Shield Generator, 8-Tube Missile Launcher, Nitro Capsule. Absence in our
+  data, not a claim by the game. Note these could not simply be un-hidden if
+  wrong: with no cost data they would silently under-report build cost, so a
+  correction here means sourcing the recipe from the CDB first.
+- **2 carry no recorded reason at all** — Big Mag-Plasma Tank and Medium
+  Liquid Tank, swept up by the early "hide parts with no cost data" pass.
+  These were the two flagged as most likely false positives when the list
+  was put to the player (an ordinary Mag-Plasma Tank is real and in the
+  player's own ship), and they are the ones the confirmation most usefully
+  settles.
+
+The lesson generalizing beyond this list: a `hidden` flag is only as good as
+the evidence behind it, the grades are not interchangeable, and the two-key
+sweep class deserves re-checking whenever the catalog is next revisited.
 
 ## Backlog (queued, not yet started)
 
