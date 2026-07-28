@@ -1,5 +1,7 @@
 import { PATCHES_BY_KEY, SHIP_PARTS_BY_KEY, patchesForFamily } from './data'
 import { itemExists } from '../../data/itemInfo'
+import { isItemOwned, useBlueprintOwnershipStore } from '../craftingCalculator/blueprintStore'
+import { patchSource } from './patchAvailability'
 import type { PatchDef } from './types'
 
 /** Hull frames never carry PatchSlots in the source data — only SHIP_PARTS_BY_KEY entries can. */
@@ -100,4 +102,15 @@ export function dedupePatchFamilies(patchKeys: string[]): string[] {
     out.push(key)
   }
   return out
+}
+
+/**
+ * Whether the player can actually fit this patch: crafted ones resolve
+ * through normal item ownership (Permit/Blueprint Manager), dropped ones
+ * through the explicit set they tick themselves.
+ */
+export function isPatchAvailable(patch: PatchDef): boolean {
+  return patchSource(patch) === 'drop'
+    ? useBlueprintOwnershipStore.getState().ownedDropPatches.has(patch.key)
+    : isItemOwned(patch.itemName)
 }

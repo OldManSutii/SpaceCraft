@@ -3,6 +3,7 @@ import { ITEMS } from '../features/craftingCalculator/data'
 import { isItemVisible, isRecipeAvailable, recipeKey } from '../features/craftingCalculator/dataAccess'
 import { useBlueprintOwnershipStore } from '../features/craftingCalculator/blueprintStore'
 import { useSettingsStore } from '../store/settings'
+import { dropOnlyPatches } from '../features/shipPlanner/patchAvailability'
 import OwnershipBadge from './OwnershipBadge'
 
 /**
@@ -15,6 +16,11 @@ import OwnershipBadge from './OwnershipBadge'
  * mark one Levinium hull piece unowned while its siblings stayed owned, which
  * the game makes impossible. See permits.ts.
  *
+ * Also carries the drop-only Patches, which have no recipe to key on at all
+ * (see patchAvailability.ts) and so cannot be expressed as blueprint
+ * ownership — but which are still "things I have or haven't got", so they
+ * belong beside it rather than in a manager of their own.
+ *
  * Mirrors DialogHost/SettingsDialog's overlay/panel structure and CSS classes
  * rather than introducing new modal chrome.
  */
@@ -25,6 +31,17 @@ export default function BlueprintManager({ onClose }: { onClose: () => void }): 
   const markAllOwned = useBlueprintOwnershipStore((s) => s.markAllOwned)
   const markAllUnowned = useBlueprintOwnershipStore((s) => s.markAllUnowned)
   const showUnobtainable = useSettingsStore((s) => s.showUnobtainable)
+  const ownedDropPatches = useBlueprintOwnershipStore((s) => s.ownedDropPatches)
+  const setDropPatchOwned = useBlueprintOwnershipStore((s) => s.setDropPatchOwned)
+  const markAllDropPatchesOwned = useBlueprintOwnershipStore((s) => s.markAllDropPatchesOwned)
+  const markAllDropPatchesUnowned = useBlueprintOwnershipStore((s) => s.markAllDropPatchesUnowned)
+
+  const dropPatches = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return dropOnlyPatches()
+      .filter((p) => p.itemName.toLowerCase().includes(q))
+      .sort((a, b) => a.itemName.localeCompare(b.itemName))
+  }, [query])
 
   const itemNames = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -96,6 +113,33 @@ export default function BlueprintManager({ onClose }: { onClose: () => void }): 
                   )
                 })}
               </div>
+            )
+          })}
+        </div>
+
+        <div className="plan-section-label">Patches obtained as drops</div>
+        <div className="prompt-dialog-message">
+          These have no crafting recipe at all — they only drop. Tick the ones you actually hold; the Ship Planner
+          offers only ticked patches when fitting modules.
+        </div>
+        <div className="blueprint-manager-bulk-row">
+          <button type="button" className="btn" onClick={markAllDropPatchesOwned}>
+            Mark all owned
+          </button>
+          <button type="button" className="btn" onClick={markAllDropPatchesUnowned}>
+            Mark all unowned
+          </button>
+        </div>
+        <div className="blueprint-manager-list">
+          {dropPatches.length === 0 && <div className="no-results">No drop patches match your filter.</div>}
+          {dropPatches.map((patch) => {
+            const owned = ownedDropPatches.has(patch.key)
+            return (
+              <label className="blueprint-manager-item blueprint-manager-recipe-row" key={patch.key}>
+                <input type="checkbox" checked={owned} onChange={(e) => setDropPatchOwned(patch.key, e.target.checked)} />
+                <span className="blueprint-manager-recipe-via">{patch.itemName}</span>
+                <OwnershipBadge owned={owned} />
+              </label>
             )
           })}
         </div>
