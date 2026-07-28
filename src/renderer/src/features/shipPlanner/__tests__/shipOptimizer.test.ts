@@ -92,6 +92,15 @@ const SHIP_PARTS: ShipPartDef[] = [
   // FTL Engines for the "Optimal FTL Engine" option: two publishing an
   // `optimalUpTo` weight and one deliberately without, mirroring the real
   // game data where only 3 of 6 engines carry the stat at all.
+  // A zero-cost "free-rider": no systemRequirements, no weight, and its only
+  // stat sits outside every constraint -- mirroring the 21 real parts shaped
+  // this way (all 3 Lights, all 8 Ammunition, Power Projector, ...).
+  {
+    key: 'light__headlight',
+    itemName: 'Headlight',
+    category: 'Light',
+    stats: { powerUsage: { value: 0.08, unit: 'MA' } }
+  },
   {
     key: 'ftl__small',
     itemName: 'Small FTL Engine',
@@ -571,6 +580,59 @@ describe('optimalFtlEngine option', () => {
     const r = runAutoFill({ parts: { 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }, {}, goal, 400, false, true)
     const ftlQty = (r.parts['ftl__small'] ?? 0) + (r.parts['ftl__large'] ?? 0) + (r.parts['ftl__uncapped'] ?? 0)
     if (ftlQty === 0) expect(r.totals.raw.weight ?? 0).toBeGreaterThan(100)
+  })
+})
+
+describe('free-rider pruning', () => {
+  const goal = { objectiveKey: 'raw.thrust', direction: 'maximize' as const, constraints: [] }
+  const base = { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 }
+
+  it('strips a zero-cost part the search was seeded with but the user never placed', () => {
+    // Simulates exactly what perturb() does to a restart: hand the descent a
+    // starting loadout containing junk, with the *user's* build (which has
+    // none) as the prune floor.
+    const seeded = { parts: { ...base, 'light__headlight': 3 } }
+    const r = runAutoFill(seeded, {}, goal, TEST_MAX_ITERATIONS, false, false, undefined, base)
+    expect(r.parts['light__headlight'] ?? 0).toBe(0)
+  })
+
+  it('keeps a zero-cost part the user placed themselves -- that is intent, not clutter', () => {
+    const userBuild = { parts: { ...base, 'light__headlight': 2 } }
+    const r = runAutoFill(userBuild, {}, goal, TEST_MAX_ITERATIONS, false, false, undefined, userBuild.parts)
+    expect(r.parts['light__headlight']).toBe(2)
+  })
+
+  it('prunes only down to the user\'s own quantity, not past it', () => {
+    const userBuild = { parts: { ...base, 'light__headlight': 1 } }
+    const seeded = { parts: { ...base, 'light__headlight': 5 } }
+    const r = runAutoFill(seeded, {}, goal, TEST_MAX_ITERATIONS, false, false, undefined, userBuild.parts)
+    expect(r.parts['light__headlight']).toBe(1)
+  })
+
+  it('never prunes a part that is actually earning its keep', () => {
+    // Engines drive the objective here, so no amount of pruning should touch
+    // them -- guards against the pass being over-eager.
+    const r = runAutoFill({ parts: base }, {}, goal, TEST_MAX_ITERATIONS, false, false, undefined, base)
+    const engineQty = (r.parts['engine__strong'] ?? 0) + (r.parts['engine__weak'] ?? 0)
+    expect(engineQty).toBeGreaterThan(0)
+    expect(r.totals.raw.thrust ?? 0).toBeGreaterThan(0)
+  })
+
+  it('keeps free-riders out of a full multi-restart search, where perturbation injects them', () => {
+    // The end-to-end shape of the reported bug: perturb() adds junk, the
+    // descent has no gradient to remove it, and it rides along on the winning
+    // restart. Several seeds because the failure was stochastic -- only 1 of 3
+    // seeds reproduced it on real data.
+    for (const seed of [1, 2, 3, 4]) {
+      const r = runAutoFillSearch({ parts: base }, {}, goal, {
+        maxIterations: TEST_MAX_ITERATIONS,
+        timeBudgetMs: 60000,
+        maxRestarts: 6,
+        seed
+      })
+      expect(r.parts['light__headlight'] ?? 0).toBe(0)
+      expect(r.satisfied).toBe(true)
+    }
   })
 })
 

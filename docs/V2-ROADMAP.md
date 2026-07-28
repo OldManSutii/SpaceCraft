@@ -2140,6 +2140,51 @@ the default coupled test runtime to a production tuning value — the 150 →
 2000 change alone pushed this file from ~13s to 189s and produced nine
 spurious failures. Runtime is back to ~6s for the same 36 tests.
 
+## Post-v2.0 refinements #23: Auto-Fill was adding parts that do nothing
+
+Reported from real use: auto-filled builds contained "strange parts...
+things like headlights". Reproduced and root-caused rather than guessed at.
+
+- **21 ship parts cost 0 SP and 0 weight**, making them invisible to every
+  constraint *and* to every objective: all 3 Lights, all 3 Decoratives, all
+  8 Ammunition (whose stats bags are genuinely empty — a confirmed fact, not
+  a data gap), both Shuttles, both Stealth Projectors, Power Projector,
+  Gravitron, Magnetokinetic Shield Generator. Headlight's only stat with a
+  cost is `powerUsage: 0.08 MA`, and the power-ratio constraint's
+  denominator is Engine + Boost usage only, so even that is invisible.
+- **The descent can't add them — but it also can't remove them.** A move is
+  taken only when its gain exceeds `EPSILON`; removing a free part scores
+  exactly 0. So nothing in the hill-climb ever cleans one up.
+- **`perturb()` is what puts them there.** It draws uniformly from the whole
+  candidate pool and 65% of its changes are additions of 1–4 units. The junk
+  then rides along whenever that restart wins on the strength of its *other*
+  perturbations, since `isBetter()` compares objective only.
+- **Reproduced on the reported build/constraints** (max Boost Speed,
+  System Efficiency ≥ 50, power ratio ≥ 90): seed 24301 returned
+  `Power Projector x2`; seeds 7 and 99 returned none — all three with an
+  identical objective of **49.17**. Identical result, different junk, which
+  is both the tell and the reason it only showed up on *some* builds.
+
+**Fix: `pruneFreeRiders()`**, run at the end of every descent. Greedily
+removes one unit at a time from anything the search added, accepting the
+removal only when it worsens neither the objective nor the violation score.
+It loops to convergence rather than doing a single pass, since two parts can
+be jointly load-bearing while each looks free in isolation.
+
+The floor it may never cut below is **what the user actually placed** — a
+part they put there themselves is intent, not clutter, even when the search
+can prove it inert. Getting that floor right was the whole fix: the first
+attempt defaulted it to `build.parts`, which in a restart is the
+*perturbed* loadout, so it protected precisely the injected junk it was
+meant to remove (`Power Projector x2` survived unchanged). `userParts` is
+now threaded through `runAutoFill` explicitly, and the multi-restart search
+passes the true original build rather than the per-restart start point.
+
+After the fix, all three seeds return zero free-riders at the same 49.17
+objective, with restart counts unchanged (169/129/139) — nothing of value
+was traded away, and there is no measurable cost: the pass is a handful of
+evaluations against the thousands a descent already performs.
+
 ## Backlog (queued, not yet started)
 
 **Internal-module slots: the missing bound on weightless parts.** Raised by
@@ -2178,6 +2223,17 @@ CDB grounding, verified before writing any of this down:
   `Hull`, heat stats and `ShipDecoSupport` but no `SystemSupport` at all.
   Our `hullFrames.json` already encodes that correctly as `sp: 0` for all
   six Solid frames (`cdbVerified: true`).
+- **Refined predicate (user correction, pending in-game confirmation):**
+  slots don't come from "being a placed piece" — Wings are placed pieces and
+  have no slot either. The rule is **a hull piece with `SystemSupport > 0`
+  provides exactly one slot; everything else provides none.** That reduces
+  the whole thing to one derived count with no new data: across all 50 rows
+  in `hullFrames.json`, exactly the 6 Solid frames have `sp: 0` and the
+  other 44 (Steel, Titanium, Thermal Steel, Thermal Titanium, Levinium,
+  Alloy X) are all `sp > 0`, so the predicate cleanly separates them with
+  no per-row tagging. Note this makes SP do double duty — capacity *and*
+  slot provider — so implement it as one derived helper rather than two
+  parallel notions that can drift.
 - Caveat for whoever implements: SP and slots are **two different limits**
   that happen to coincide on Solid frames. SP is a variable-size capacity
   parts consume in differing amounts (`systemRequirements`); slots are a

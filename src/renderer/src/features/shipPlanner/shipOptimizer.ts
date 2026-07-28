@@ -434,6 +434,64 @@ function repairToConvergence(
   return { parts: current, evalResult: currentEval }
 }
 
+/**
+ * Strips parts that don't earn their place: anything the search added whose
+ * removal costs nothing on the objective and nothing on feasibility.
+ *
+ * Fixes a real reported bug ("auto-fill added headlights"). **21 ship parts
+ * cost 0 SP and 0 weight** — all 3 Lights, all 3 Decoratives, all 8
+ * Ammunition (whose stats bags are genuinely empty), both Shuttles, both
+ * Stealth Projectors, Power Projector, Gravitron, Magnetokinetic Shield
+ * Generator. They are invisible to every constraint and to every objective,
+ * so the descent has no reason to add them — but also, crucially, **no
+ * reason to remove them**: a move needs gain > EPSILON to be taken, and
+ * removing a free part scores exactly 0. `perturb()` injects them (65% of
+ * its changes are additions, drawn uniformly from the whole pool), and they
+ * then ride along whenever that restart wins on the strength of its *other*
+ * perturbations. Reproduced on the reported build: seed 24301 returned
+ * Power Projector x2, seeds 7 and 99 returned none — all three with an
+ * identical objective of 49.17, which is the tell.
+ *
+ * Only ever prunes *down to the quantity the user started with* (0 for parts
+ * they didn't have). A part the user placed themselves is intent, not
+ * clutter, even if the search can prove it inert — locked or not.
+ *
+ * Accepts a removal only when it worsens neither the objective nor the
+ * violation score, so this can never trade away a real gain; and it re-checks
+ * after each step rather than in one pass, since two parts can be jointly
+ * load-bearing while each looks free in isolation.
+ */
+function pruneFreeRiders(
+  parts: ShipParts,
+  startEval: EvalResult,
+  originalParts: ShipParts,
+  evalAt: (p: ShipParts) => EvalResult,
+  objectiveValue: (ev: EvalResult) => number,
+  objectiveSign: number
+): Move {
+  let current = parts
+  let currentEval = startEval
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const [key, qty] of Object.entries(current)) {
+      const floor = originalParts[key] ?? 0
+      if (qty <= floor) continue
+      const trial = { ...current }
+      if (qty - 1 <= 0) delete trial[key]
+      else trial[key] = qty - 1
+      const trialEval = evalAt(trial)
+      const objectiveLoss = objectiveSign * (objectiveValue(currentEval) - objectiveValue(trialEval))
+      if (objectiveLoss > EPSILON) continue // the part is actually earning its keep
+      if (trialEval.violationScore > currentEval.violationScore + EPSILON) continue
+      current = trial
+      currentEval = trialEval
+      changed = true
+    }
+  }
+  return { parts: current, evalResult: currentEval }
+}
+
 export function runAutoFill(
   build: {
     parts: ShipParts
@@ -458,7 +516,18 @@ export function runAutoFill(
    * descent's current position is always a real, evaluated loadout, never a
    * half-applied move.
    */
-  deadline?: number
+  deadline?: number,
+  /**
+   * The quantities the *user* actually placed, which pruneFreeRiders treats
+   * as a floor it may never cut below. Must be passed separately by the
+   * multi-restart search, because each restart hands `build.parts` a
+   * **perturbed** loadout — so `build.parts` there is partly random noise,
+   * not user intent. Defaulting the floor to `build.parts` (as this did at
+   * first) silently protects exactly the injected junk the prune exists to
+   * remove: the reported Power Projector x2 survived every restart because
+   * the perturbation that added it also made it look original.
+   */
+  userParts: ShipParts = build.parts
 ): AutoFillResult {
   const patches = build.patches ?? {}
   const modeOverrides = build.modeOverrides ?? {}
@@ -538,6 +607,21 @@ export function runAutoFill(
     current = chosen.parts
     currentEval = chosen.evalResult
   }
+
+  // Run per descent rather than once at the end of the whole search: it keeps
+  // every candidate loadout free of clutter, so isBetter() compares like with
+  // like across restarts. Cost is a handful of evaluations against the
+  // thousands a descent already did.
+  const pruned = pruneFreeRiders(
+    current,
+    currentEval,
+    userParts,
+    (p) => evaluate(p, patches, modeOverrides, activeOverrides, environment, constraints, ratioConstraints, optimalFtlEngine),
+    objectiveValue,
+    objectiveSign
+  )
+  current = pruned.parts
+  currentEval = pruned.evalResult
 
   return {
     parts: current,
@@ -715,7 +799,7 @@ export function* runAutoFillSearchSteps(
   // more breadth.
   const descentDeadline = (): number => startedAt + timeBudgetMs
 
-  let best = runAutoFill(build, lockedParts, goal, maxIterations, ownedRecipesOnly, optimalFtlEngine, descentDeadline())
+  let best = runAutoFill(build, lockedParts, goal, maxIterations, ownedRecipesOnly, optimalFtlEngine, descentDeadline(), build.parts)
   let restarts = 1
   let cancelled = false
   let hitTimeBudget = false
@@ -740,7 +824,10 @@ export function* runAutoFillSearchSteps(
       hitTimeBudget = true
       break
     }
-    const candidate = runAutoFill({ ...build, parts: perturb(best.parts, candidates, rng) }, lockedParts, goal, maxIterations, ownedRecipesOnly, optimalFtlEngine, descentDeadline())
+    // `build.parts` is deliberately still passed as the prune floor: the
+    // perturbed loadout is this descent's starting point, but only what the
+    // user actually placed is protected from pruning.
+    const candidate = runAutoFill({ ...build, parts: perturb(best.parts, candidates, rng) }, lockedParts, goal, maxIterations, ownedRecipesOnly, optimalFtlEngine, descentDeadline(), build.parts)
     restarts++
     if (isBetter(candidate, best, goal)) best = candidate
     onProgress?.(progress())
