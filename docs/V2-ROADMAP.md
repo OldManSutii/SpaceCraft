@@ -2597,6 +2597,35 @@ III, Light Dodging III, Charted Skies III, Radar Range III) are all ordinary
 unlockType-2 blueprints, so tier alone was never the signal. Tagged
 `tier: 'noKnownSource'`, gated behind "Show unobtainable items".
 
+**Follow-up: "no craft route" is not the same as "unobtainable", and for
+three of the sixteen it isn't.** Sweeping every top-level CDB sheet — loot,
+contracts, missions, shop buyouts, dialogue rewards, starting inventories —
+for references to the sixteen found:
+
+- **Solid Explosive has a second, perfectly ordinary recipe.** Craft
+  `Gunpowder` (5× Sulfur + 2× a-Carbon at the Atelier) is granted by the
+  `P_Explosives` "Chemical Explosives" permit at 800 XP. Only the `Thermite`
+  route is dead. Three contracts asking the player to *deliver* it (500,
+  3000, 3000) confirm it's real. The per-recipe model already handled this
+  correctly — `unlockSource` is per recipe, so the item was never hidden and
+  only `Thermite` carries the flag — but "16 unobtainable recipes" was
+  wrongly summarised as 16 unobtainable *items*.
+- **Two of the ten patches drop as loot.** `Patch_PowerEfficiency_3` and
+  `Patch_SystemIntegration_3` are both in the `SurvivalLair_Loot_Legendary`
+  table (alongside Weapon Patch: Precision III, which is craftable anyway).
+  Uncraftable, but obtainable. Correctly still equippable in the Ship
+  Planner — `patches.json` gates on neither `hidden` nor `tier`, so only the
+  Crafting Calculator recipe is flagged, which is the accurate outcome.
+  Caveat: nothing in the export references that loot table by id, so it is
+  presumably wired up in game code; the CDB alone can't confirm it's live.
+- The other **13 — the 5 shields and 8 patches — appear only in `craft` and
+  `item`**, nowhere else in the export. Player-confirmed absent in game, so
+  hiding them is right.
+
+`noKnownSource` therefore means "no crafting route", not "cannot be had".
+Splitting loot-obtainable into its own state was considered and deliberately
+deferred — nothing currently behaves differently on the distinction.
+
 ### Verified
 
 Live under Electron: Permit Manager lists 41 rows with real names and XP
@@ -2607,6 +2636,46 @@ together and re-checking restores all three — the reported bug is now
 unrepresentable. Blueprint Manager drops from 376 recipes to 58 items,
 contains no Levinium hull, and shows Wire with exactly its two blueprint
 recipes (Iron Ingot, Aluminium Ingot). Full suite 391 pass, 14 new.
+
+## Post-v2.0 refinements #29: Ship Planner part search
+
+The Ship Planner catalog is 26 collapsed groups spanning 165 parts, and the
+only way to reach one was to know which group it lived under and open it.
+The Crafting Calculator has had a search box since v1; this is the same
+affordance in the tool that needed it more.
+
+- **One `search-input` above the parts tables**, styled identically to the
+  Crafting Calculator's (same panel background, radius, mono font, teal
+  focus outline) rather than approximated — it's the same control, so it
+  reads as the same control.
+- **Matches part name and group heading**, the latter being material for
+  hull and category for everything else. So "Levinium" finds the three hull
+  pieces via their material and "booster" finds parts across three separate
+  categories (Booster, Control Module, Engine) via a mix of both. Stats are
+  deliberately *not* searched: every part exposes a long stat string, so
+  "10" or "heat" would match nearly the whole catalog.
+- **Groups auto-expand while filtering.** A result the user still has to go
+  and open isn't a search result. Clearing the box collapses them again,
+  which is also how the catalog starts out. Manual toggles in between are
+  left alone, since React only writes `open` when the query's truthiness
+  actually flips.
+- **An empty section disappears rather than showing an empty box.** Most
+  searches are for one part, so keeping both headings would leave a dashed
+  "no matches" panel under one of them nearly every time; a single "No parts
+  match your search." appears only when *both* sections are empty.
+
+Filtering is presentation-only — it composes with the existing `hidden` /
+"Show unobtainable" / "Hide unowned" filters rather than replacing them, and
+touches neither the build nor Auto-Fill's candidate pool.
+
+**Verified** live under Electron, since the behaviour is entirely UI and the
+repo has no component-test harness (all suites are pure logic): search box
+present; "levinium" → Hull heading only, one group, auto-expanded, exactly
+the 3 pieces; "booster" → Other Ship Parts only, 3 groups; "mining laser" →
+the 5 lasers plus the Mining Laser Control Mod matched by name; a nonsense
+query → 0 groups, no headings, one message; setting a qty on a *filtered*
+row still adds it ("Levinium 4x3x2" appears in Added Parts); clearing
+restores all 26 groups, collapsed. Full suite 391 pass.
 
 ## Backlog (queued, not yet started)
 

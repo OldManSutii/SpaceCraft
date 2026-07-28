@@ -21,6 +21,34 @@
   margin-bottom: 12px;
 }
 
+/* Part catalog search -- matches the Crafting Calculator's search box exactly,
+   since it's the same affordance in a different tool. */
+.ship-planner-view .search-row {
+  margin: 18px 0;
+}
+.ship-planner-view .search-input {
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.ship-planner-view .search-input:focus {
+  outline: 1.5px solid var(--teal);
+  border-color: var(--teal);
+}
+.ship-planner-view .no-results {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 24px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+
 .ship-planner-view .plan-section-label {
   font-family: var(--font-mono);
   font-size: 11px;
