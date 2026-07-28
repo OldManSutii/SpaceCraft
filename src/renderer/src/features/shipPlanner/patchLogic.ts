@@ -25,7 +25,10 @@ export function compatiblePatchesForKey(key: string): PatchDef[] {
   const out: PatchDef[] = []
   for (const family of part.patchFamilies) {
     for (const patch of patchesForFamily(family)) {
-      if (seen.has(patch.key) || !itemExists(patch.itemName)) continue
+      // `'unimplemented'` patches are dropped here rather than shown greyed
+      // out: they are for combat, which the game has not shipped, so there is
+      // nothing for the player to decide about them yet. See patchSource().
+      if (seen.has(patch.key) || !itemExists(patch.itemName) || patchSource(patch) === 'unimplemented') continue
       seen.add(patch.key)
       out.push(patch)
     }
@@ -110,7 +113,12 @@ export function dedupePatchFamilies(patchKeys: string[]): string[] {
  * through the explicit set they tick themselves.
  */
 export function isPatchAvailable(patch: PatchDef): boolean {
-  return patchSource(patch) === 'drop'
-    ? useBlueprintOwnershipStore.getState().ownedDropPatches.has(patch.key)
-    : isItemOwned(patch.itemName)
+  switch (patchSource(patch)) {
+    case 'unimplemented':
+      return false
+    case 'drop':
+      return useBlueprintOwnershipStore.getState().ownedDropPatches.has(patch.key)
+    default:
+      return isItemOwned(patch.itemName)
+  }
 }

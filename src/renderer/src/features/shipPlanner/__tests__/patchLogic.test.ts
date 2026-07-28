@@ -37,9 +37,21 @@ describe('compatiblePatchesForKey', () => {
     expect(compatiblePatchesForKey('nonexistent-key')).toEqual([])
   })
 
-  it('includes Weapon patches — non-craftable, but with real RAW_INFO cost data, so not excluded by the "no cost data" gate', () => {
+  it('excludes Weapon patches, which are for combat the game has not shipped', () => {
+    // These were previously included: they have real RAW_INFO cost data, so
+    // the "no cost data" gate didn't catch them. They are now classified
+    // 'unimplemented' (no items.json entry at all) and dropped, since there
+    // is nothing for the player to decide about them yet. See patchSource().
     const patches = compatiblePatchesForKey('weapon__small-gun-turret')
-    expect(patches.some((p) => p.family === 'Weapon')).toBe(true)
+    expect(patches.some((p) => p.family === 'Weapon')).toBe(false)
+  })
+
+  it('still offers Shield Patch: Tough, which is craftable, on a shield', () => {
+    // Guards against the exclusion being drawn by family name rather than by
+    // "has no crafting entry" -- Tough is a Shield patch with real recipes.
+    const patches = compatiblePatchesForKey('shield__reactive-shield')
+    expect(patches.some((p) => p.itemName.startsWith('Shield Patch: Tough'))).toBe(true)
+    expect(patches.some((p) => p.itemName.startsWith('Shield Patch: Fast'))).toBe(false)
   })
 
   it('sorts each family by name then tier — a family with several distinct patch names (Laser) keeps each name\'s own tiers together rather than interleaving by tier alone', () => {

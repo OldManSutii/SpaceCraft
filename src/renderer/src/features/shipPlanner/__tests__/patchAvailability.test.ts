@@ -5,20 +5,26 @@ import { PATCHES, PATCHES_BY_KEY } from '../data'
 // Reads the real catalog, same convention as patchLogic.test.ts: the whole
 // job of this module is to classify the real data correctly.
 describe('patchSource', () => {
-  it('splits the catalog into exactly the two expected groups', () => {
-    const drop = PATCHES.filter((p) => patchSource(p) === 'drop')
-    const blueprint = PATCHES.filter((p) => patchSource(p) === 'blueprint')
-    expect(blueprint.length + drop.length).toBe(PATCHES.length)
-    expect(blueprint.length).toBe(37)
-    expect(drop.length).toBe(25)
+  it('splits the catalog into exactly the three expected groups', () => {
+    const counts = { blueprint: 0, drop: 0, unimplemented: 0 }
+    for (const p of PATCHES) counts[patchSource(p)]++
+    expect(counts).toEqual({ blueprint: 37, drop: 10, unimplemented: 15 })
   })
 
-  it('treats a patch with no items.json entry as a drop', () => {
-    // Every Weapon and Shield patch: non-craftable, present only in
-    // rawInfo.json, each carrying a CDB lootLevel.
+  it('treats a patch with no items.json entry as unimplemented, not a drop', () => {
+    // The 15 Weapon/Shield patches are for combat, which the game has not
+    // shipped, and the player has never seen one drop.
     const precision = PATCHES.find((p) => p.itemName === 'Weapon Patch: Precision III')
     expect(precision).toBeDefined()
-    expect(patchSource(precision!)).toBe('drop')
+    expect(patchSource(precision!)).toBe('unimplemented')
+  })
+
+  it('keeps Shield Patch: Tough craftable -- "no crafting entry" isolates the 15 without name matching', () => {
+    // Tough is a Shield patch too, but it has real recipes, so the split
+    // catches it correctly rather than sweeping the whole family.
+    const tough = PATCHES.find((p) => p.itemName === 'Shield Patch: Tough II')
+    expect(tough).toBeDefined()
+    expect(patchSource(tough!)).toBe('blueprint')
   })
 
   it('treats a patch whose every recipe is flagged unobtainable as a drop', () => {
@@ -34,8 +40,8 @@ describe('patchSource', () => {
 })
 
 describe('dropOnlyPatches()', () => {
-  it('lists every drop patch and nothing else', () => {
-    expect(dropOnlyPatches().length).toBe(25)
+  it('lists the 10 drop patches and excludes the unimplemented combat ones', () => {
+    expect(dropOnlyPatches().length).toBe(10)
     expect(dropOnlyPatches().every((p) => patchSource(p) === 'drop')).toBe(true)
   })
   it('has no duplicate keys', () => {

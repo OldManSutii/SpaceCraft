@@ -8,15 +8,25 @@ import type { PatchDef } from './types'
  *
  * - `'blueprint'` — has a real, unlockable crafting recipe, so the Blueprint
  *   Manager already governs it through ordinary item ownership. 37 patches.
- * - `'drop'` — no craftable route. Two shapes, both genuinely obtainable in
- *   game and so deliberately *not* treated as unobtainable: 15 carry no
- *   `items.json` entry at all (every Weapon and Shield patch — they live in
- *   `rawInfo.json` as `Patch (Non-Craftable)` and each carries a CDB
- *   `lootLevel` of 3–8, the game's own drop signal), and 10 have recipes
- *   that are all flagged unobtainable (the tier-III patches from refinements
- *   #28, two of which are confirmed in the legendary survival-lair loot
- *   table). Nothing in the data says which of these a given player holds, so
- *   they get their own ownership set.
+ * - `'drop'` — has recipe rows, but every one is flagged unobtainable (the
+ *   tier-III patches from refinements #28, two of them confirmed in the
+ *   legendary survival-lair loot table). Genuinely obtainable, just not
+ *   craftable, and nothing in the data says which a given player holds — so
+ *   these get their own ownership set. 10 patches.
+ * - `'unimplemented'` — no `items.json` entry at all. Exactly the 15 Weapon
+ *   and Shield patches (Precision, Wild Shot, Sure Shot, Fast, Heavy — all
+ *   three tiers each), which exist only in `rawInfo.json` as
+ *   `Patch (Non-Craftable)`. They are for **combat, which the game has not
+ *   shipped**, and the player has never seen one drop. Treated as
+ *   unavailable rather than offered: not listed for ownership, and not
+ *   offered when fitting a module.
+ *
+ * The three-way split needs no name matching — "has no crafting entry at
+ * all" isolates exactly the 15, while Shield Patch: Tough I–III stay
+ * `'blueprint'` because they do have recipes. **When combat ships, the one
+ * change needed is to stop excluding `'unimplemented'`** in
+ * `isPatchAvailable` and `dropOnlyPatches`; the classification itself
+ * already describes them correctly.
  *
  * Deliberately kept in its own module rather than in patchLogic.ts, which is
  * where it started: patchLogic needs the ownership store to answer "is this
@@ -24,11 +34,11 @@ import type { PatchDef } from './types'
  * the *classification* (pure, data-only) from the *ownership lookup* is what
  * breaks that cycle.
  */
-export type PatchSource = 'blueprint' | 'drop'
+export type PatchSource = 'blueprint' | 'drop' | 'unimplemented'
 
 export function patchSource(patch: PatchDef): PatchSource {
   const item = ITEMS[patch.itemName]
-  if (!item) return 'drop'
+  if (!item) return 'unimplemented'
   // A recipe with any `tier` set is flagged unobtainable (cannotUnlock /
   // notImplemented / noKnownSource), so a patch whose every recipe is
   // flagged has no craft route left even though it has recipe rows.
@@ -38,7 +48,8 @@ export function patchSource(patch: PatchDef): PatchSource {
 let dropOnlyCache: PatchDef[] | null = null
 
 /**
- * Every patch with no craftable route — the set the drop-ownership UI offers.
+ * Every patch obtainable only as a drop — the set the drop-ownership UI
+ * offers. Excludes `'unimplemented'`, so the combat patches don't appear.
  *
  * A lazily-computed function rather than a module-level const, because the
  * ownership store reads it to seed its own default and is itself constructed

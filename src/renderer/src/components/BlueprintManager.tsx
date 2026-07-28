@@ -117,10 +117,16 @@ export default function BlueprintManager({ onClose }: { onClose: () => void }): 
           })}
         </div>
 
-        <div className="plan-section-label">Patches obtained as drops</div>
-        <div className="prompt-dialog-message">
-          These have no crafting recipe at all — they only drop. Tick the ones you actually hold; the Ship Planner
-          offers only ticked patches when fitting modules.
+        {/* Uses the dialog's own section convention (settings-section /
+            settings-toggle-label / settings-toggle-desc, as in SettingsDialog)
+            rather than .plan-section-label, which is scoped to
+            .ship-planner-view and so renders unstyled inside a dialog. */}
+        <div className="settings-section">
+          <div className="settings-toggle-label">Patches obtained as drops</div>
+          <div className="settings-toggle-desc">
+            These have no crafting recipe — they only drop. Tick the ones you actually hold; the Ship Planner offers
+            only ticked patches when fitting modules.
+          </div>
         </div>
         <div className="blueprint-manager-bulk-row">
           <button type="button" className="btn" onClick={markAllDropPatchesOwned}>
