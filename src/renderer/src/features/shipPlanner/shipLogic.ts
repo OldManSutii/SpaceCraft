@@ -16,7 +16,16 @@ import {
   DEFAULT_SHIP_ENVIRONMENT,
   type ShipEnvironmentId
 } from './shipFormulas'
-import { checkCockpitCount, checkInstallOnceCounts, checkPowerProduction, checkPowerStorage, checkDecorationCap, type ShipValidityIssue } from './shipValidity'
+import {
+  checkCockpitCount,
+  checkInstallOnceCounts,
+  checkPowerProduction,
+  checkPowerStorage,
+  checkDecorationCap,
+  checkModuleSlots,
+  INTERNAL_MODULE_CATEGORIES,
+  type ShipValidityIssue
+} from './shipValidity'
 import type { PatchAllocation, ShipParts } from './types'
 
 interface ResolvedPart {
@@ -323,6 +332,10 @@ export interface ShipTotals {
 
   decorationCapacity: number
   decorationPointsUsed: number
+  /** Hull module slots available — 1 per hull piece with System Support > 0 (see shipValidity.checkModuleSlots). */
+  moduleSlotCapacity: number
+  /** Hull module slots consumed — 1 per internal module placed (see shipValidity.INTERNAL_MODULE_CATEGORIES). */
+  moduleSlotsUsed: number
   /** Real, hard-blocking rules confirmed against the game's own ship-editor validation catalog — see shipValidity.ts. Empty when the build is fully valid. */
   validityIssues: ShipValidityIssue[]
 }
@@ -347,6 +360,8 @@ export function computeShipTotals(
   let powerGenerationGenerators = 0
   let powerUsageMiningLasers = 0
   let cockpitCount = 0
+  let moduleSlotCapacity = 0
+  let moduleSlotsUsed = 0
   const installOnceCounts: Record<string, number> = {}
 
   for (const [key, qty] of Object.entries(parts)) {
@@ -360,6 +375,17 @@ export function computeShipTotals(
     if (!itemExists(resolved.itemName)) noCostDataPieceCount += qty
     if (resolved.category === 'Cockpit') cockpitCount += qty
     if (resolved.installOnceTag) installOnceCounts[resolved.installOnceTag] = (installOnceCounts[resolved.installOnceTag] ?? 0) + qty
+    // Module slots: supplied only by hull pieces carrying System Support, and
+    // consumed one apiece by internal modules (see shipValidity). Hull is
+    // detected from HULL_FRAMES_BY_KEY rather than by parsing resolvePart's
+    // "Hull (Material)" category string, so it can't drift if that label
+    // changes.
+    const hullFrame = HULL_FRAMES_BY_KEY[key]
+    if (hullFrame) {
+      if ((hullFrame.stats?.sp ?? 0) > 0) moduleSlotCapacity += qty
+    } else if (INTERNAL_MODULE_CATEGORIES.has(resolved.category)) {
+      moduleSlotsUsed += qty
+    }
     // Only a hasActiveSkill part can ever be inactive -- everything else always counts in full,
     // regardless of any stale/irrelevant activeOverrides entry that might exist for its key.
     const active = !resolved.hasActiveSkill || (activeOverrides[key] ?? true)
@@ -459,7 +485,8 @@ export function computeShipTotals(
     ...checkInstallOnceCounts(installOnceCounts),
     checkPowerProduction(totalPowerGeneration),
     checkPowerStorage(powerStorage),
-    checkDecorationCap(decorationPointsUsed, decorationCapacity)
+    checkDecorationCap(decorationPointsUsed, decorationCapacity),
+    checkModuleSlots(moduleSlotsUsed, moduleSlotCapacity)
   ].filter((issue): issue is ShipValidityIssue => issue !== null)
 
   return {
@@ -512,6 +539,8 @@ export function computeShipTotals(
 
     decorationCapacity,
     decorationPointsUsed,
+    moduleSlotCapacity,
+    moduleSlotsUsed,
     validityIssues
   }
 }

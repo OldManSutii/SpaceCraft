@@ -64,6 +64,7 @@ export default function ShipTotalsPanel(): React.JSX.Element {
       ? 'warning'
       : undefined
   const decorationStatus: StatStatus = t.decorationPointsUsed > t.decorationCapacity ? 'critical' : undefined
+  const moduleSlotStatus: StatStatus = t.moduleSlotsUsed > t.moduleSlotCapacity ? 'critical' : undefined
   // Any of the 5 Mining Laser stats being present at all means a Mining Laser is in the
   // build. Can't gate on just miningTier/miningPower: those two are only present in
   // Crude/Simple Mining Laser's `modes.mining` bag (DEFAULT_DUAL_MODE — see shipLogic.ts),
@@ -115,6 +116,7 @@ export default function ShipTotalsPanel(): React.JSX.Element {
         <Stat label="Frame" value={fmt(t.raw.frame ?? 0)} />
         <Stat label="Weight" value={`${fmt(t.raw.weight ?? 0)} t`} />
         <Stat label="Decoration" value={`${fmt(t.decorationPointsUsed)} / ${fmt(t.decorationCapacity)} DP`} status={decorationStatus} />
+        <Stat label="Module Slots" value={`${fmt(t.moduleSlotsUsed)} / ${fmt(t.moduleSlotCapacity)}`} status={moduleSlotStatus} />
       </div>
       {t.isUnderpowered && (
         <div className="hull-pending-note">Engine Force is below ship Weight — per the game's own part description, this ship won't be able to move.</div>

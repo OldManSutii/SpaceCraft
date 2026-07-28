@@ -61,6 +61,69 @@ export function checkPowerStorage(powerStorage: number): ShipValidityIssue | nul
 }
 
 /**
+ * The ship-part categories whose items are **internal modules**, and so each
+ * occupy one hull module slot (see checkModuleSlots).
+ *
+ * Derived from the CDB `itemType` tree rather than judged by name: the type
+ * `ShipModule` is literally named *"Internal Module"* and `ShipTool`
+ * *"External Module"*, both sitting under `ShipElement` alongside
+ * `ShipPart` (hull/cockpit/engine/wing/deco). Every one of our 114 catalog
+ * parts resolves by name to exactly one of those branches, and every
+ * category falls entirely within a single branch — no category is mixed —
+ * so this list is a faithful restatement of the game's own classification,
+ * not a hand-drawn line.
+ *
+ * For the record, the other branches: **external** (`ShipTool`) is Booster,
+ * Heat Tools, Light, Mining Laser, Power Tools, Radar, Tool Special and
+ * Weapon; **ShipPart** is Cockpit, Engine, Wing and Ship Decorative; and
+ * Ammunition sits outside `ShipElement` entirely (under `AnyResource`).
+ * None of those consume a module slot.
+ */
+export const INTERNAL_MODULE_CATEGORIES: ReadonlySet<string> = new Set([
+  'Battery',
+  'Control Module',
+  'FTL Module',
+  'Heat Module',
+  'Inventory Module',
+  'Module',
+  'Power Generator',
+  'Shield'
+])
+
+/**
+ * Internal modules must each be installed in a hull module slot, and **every
+ * hull piece provides exactly one, regardless of its size — except those
+ * with no System Support, which provide none**.
+ *
+ * Player-confirmed in game, and deliberately scoped to hull pieces only: a
+ * Cockpit or Wing can carry `SystemSupport > 0` and still provides no slot,
+ * so the rule is "hull part with SystemSupport > 0", not "any part with
+ * SystemSupport > 0". In the current data that predicate separates exactly
+ * the 6 Solid frames (`sp: 0`, and confirmed slotless) from the other 44,
+ * with no per-row tagging needed — the CDB simply omits `SystemSupport`
+ * from `ShipHull_Platinum` rows.
+ *
+ * Unlike System Support itself this is a plain integer count, so satisfying
+ * SP does not satisfy it: ten weightless Batteries cost 10 slots however
+ * much SP headroom the hull has. That makes it the bound that finally caps
+ * accumulation of weightless parts in Auto-Fill — another Battery needs
+ * another hull piece, which has weight, which the Optimal FTL Engine cap
+ * then bounds (see docs/V2-ROADMAP.md #22).
+ *
+ * Not sourced from a `Low*` message like the checks above — the CDB has no
+ * slot attribute at all (its `ModuleSlot` id is only a UI background icon)
+ * — so it's grouped with them as a hard rule on the player's direct
+ * confirmation that the game blocks it.
+ */
+export function checkModuleSlots(slotsUsed: number, slotCapacity: number): ShipValidityIssue | null {
+  if (slotsUsed <= slotCapacity) return null
+  return {
+    id: 'module-slots',
+    message: `${slotsUsed} internal modules installed but only ${slotCapacity} module slot${slotCapacity === 1 ? '' : 's'} available — each hull piece with System Support provides 1.`
+  }
+}
+
+/**
  * `MaxDecorativePointsExceeded`. Ship Decorative items spend `DecoPointsCost`
  * (normalized as `decorationPointsCost`) against the Hull's own
  * `ShipDecoSupport` capacity (`decorationCapacity`) — a real, previously

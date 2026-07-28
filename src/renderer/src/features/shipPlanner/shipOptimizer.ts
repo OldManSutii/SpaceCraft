@@ -348,7 +348,29 @@ function evaluate(
     }
   }
   const hardIssueCount = totals.validityIssues.length
-  return { totals, violationScore: hardIssueCount * 1000 + constraintGap, satisfied: hardIssueCount === 0 && allTrulySatisfied }
+  // Module slots are scored by *magnitude* rather than counted as one more
+  // binary issue, and this is load-bearing rather than a refinement. Every
+  // other validity rule is all-or-nothing, so counting works for them; being
+  // three modules over capacity is genuinely worse than being one over, and
+  // a count can't see that. Left as a plain issue the descent deadlocks: from
+  // a bare Cockpit, adding a Generator *resolves* Power Production but
+  // *creates* a slot violation, so the count stays at 2 and the move is
+  // never taken — while adding hull first improves nothing at all, because
+  // there's no shortfall yet. A greedy single-move repair sees a flat
+  // landscape in every direction and stops with an invalid ship.
+  //
+  // Scoring the shortfall below the per-issue weight breaks that: the
+  // Generator now trades 1000 for 500 and gets taken, and each hull piece
+  // after it is a further visible gain. `satisfied` is untouched and still
+  // demands validityIssues be empty — this only shapes the search's
+  // gradient, never the validity verdict.
+  const slotShortfall = Math.max(0, totals.moduleSlotsUsed - totals.moduleSlotCapacity)
+  const countedIssues = slotShortfall > 0 ? hardIssueCount - 1 : hardIssueCount
+  return {
+    totals,
+    violationScore: countedIssues * 1000 + slotShortfall * 500 + constraintGap,
+    satisfied: hardIssueCount === 0 && allTrulySatisfied
+  }
 }
 
 const EPSILON = 1e-6

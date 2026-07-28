@@ -2370,63 +2370,71 @@ Unbottling remains manually selectable throughout — it *is* a real action in
 game if you already hold full bottles. It just isn't a way to produce the
 fluid from raw materials, which is the only claim this guard makes.
 
+## Post-v2.0 refinements #26: internal module slots
+
+Implemented after the user confirmed the rule in game. **A hull part with
+System Support > 0 provides exactly one module slot; every other part
+provides none — including Cockpits and Wings, which can carry System Support
+themselves.** So the predicate is "hull part with SP > 0", not "any part with
+SP > 0". Solid frames have `sp: 0` and no slots, consistent either way.
+
+- **Internal vs external is read straight from the CDB's `itemType` tree**,
+  where `ShipModule` is literally named *"Internal Module"* and `ShipTool`
+  *"External Module"*. All 114 catalog parts resolve by name, and every one
+  of our categories falls entirely inside a single branch — none is mixed —
+  so `INTERNAL_MODULE_CATEGORIES` is a restatement of the game's own
+  classification rather than a hand-drawn line. Internal: Battery, Control
+  Module, FTL Module, Heat Module, Inventory Module, Module, Power
+  Generator, Shield.
+- `computeShipTotals` counts `moduleSlotCapacity` / `moduleSlotsUsed`,
+  detecting hull via `HULL_FRAMES_BY_KEY` rather than parsing resolvePart's
+  `"Hull (Material)"` label, so it can't drift if that string changes.
+  `checkModuleSlots` joins the other hard validity rules, and a
+  Module Slots row sits beside Decoration in the totals panel.
+
+**This is the bound that finally caps weightless accumulation, and it's now
+measured rather than predicted.** Maximizing Power Storage with no
+constraints used to run away forever (batteries weigh nothing). On the
+reported build it now settles at **114 batteries / 114 slots, 1496t against
+the locked Mid-weight FTL Engine's 1500t optimal** — every extra battery
+demands another hull piece, hull has weight, and the FTL cap (#22) bounds
+that. The two rules compose exactly as intended.
+
+### The subtle part: counted issues gave the search no gradient
+
+Every other validity rule is all-or-nothing, so scoring `issues.length *
+1000` works for them. Slots are a magnitude, and treating them the same way
+**deadlocked the descent**: from a bare Cockpit, adding a Generator resolves
+Power Production but creates a slot violation, leaving the count at 2 — no
+improvement, so never taken. Adding hull first improves nothing either,
+because there is no shortfall yet. A greedy single-move repair sees a flat
+landscape in every direction and stops with an invalid ship. Auto-fill from
+an empty build returned `{cockpit: 1}` and gave up after one iteration.
+
+`evaluate()` therefore scores the slot shortfall by magnitude *instead of*
+counting it as an issue: `countedIssues * 1000 + slotShortfall * 500`. The
+Generator now trades 1000 for 500 and gets taken, and each hull piece after
+it is a further visible gain. `satisfied` still demands `validityIssues` be
+empty, so this shapes only the search's gradient, never the verdict.
+
+**Test fixture, two corrections.** The synthetic fixture placed Generator +
+Battery on a single hull piece — a ship that can't exist under the real
+rule — so baseline builds went to 2 hull pieces, and the multi-repair test
+to 4 (it needs room for a Battery plus 2 Generators, with hull locked). The
+fixture's Heater/Cooler were also recategorised `Heat Module` → `Heat
+Tools`: they stand in for Radiators, which really are external and consume
+no slot, so tests placing 100 of them stay about heat rather than becoming
+about slots. Category only affects power splitting in `shipLogic`, so no
+heat behaviour changed.
+
+One genuine cross-rule interaction surfaced in the FTL tests and is worth
+recording rather than papering over: **a Small FTL Engine (optimal 100t)
+cannot support a ship large enough to house its own modules.** Generator,
+Battery and the engine are 3 internal modules needing 3 hull pieces at 50t
+each, so any valid ship already weighs 155t. Those tests moved to the Large
+engine (400t); the conflict is real, not a fixture artifact.
+
 ## Backlog (queued, not yet started)
-
-**Internal-module slots: the missing bound on weightless parts.** Raised by
-the user while reviewing the FTL weight cap above, and it's the real answer
-to "maximize Power Storage is unbounded". Internal modules must each occupy
-a **module slot**, and **every hull piece provides exactly 1 slot regardless
-of size — except Solid frames, which provide none.** So the true constraint
-is `count(internal modules) ≤ count(non-Solid hull pieces)`, and *that*
-closes the loop the weight cap can't: another Battery needs another hull
-piece, which has weight, which the FTL cap then bounds. Together they make
-even a weightless objective globally bounded.
-
-CDB grounding, verified before writing any of this down:
-
-- **The internal/external split is first-class data**, in the `itemType`
-  tree, not something we need to infer. `ShipModule` is literally named
-  *"Internal Module"*, `ShipTool` is *"External Module"*, and both sit under
-  `ShipElement` alongside `ShipPart` (hull/cockpit/engine/wing/deco):
-  - **Internal** (`ShipModule`): Storage Module, FTL Module, Shield, Power
-    Module, Battery, Heat Module, Control Mod — plus four items typed as
-    bare `ShipModule` (Kinetic Shield Projector, Thermal Shield, Stealth
-    Micro/Macro-Projector), which is our `Module` category.
-  - **External** (`ShipTool`): Gathering/Mining Tool, Radar, Solar Panel,
-    Heat Panel, Weapon, Booster, Light, Specialized Tools.
-  - Neither: Shuttle/Freighter type as `Shuttle` → `Automate` →
-    `AnyResource`, i.e. cargo, not a slotted module.
-  Our `shipParts.json` `category` values map 1:1 onto these, so tagging is a
-  derivation, not new data entry.
-- **The per-piece slot count is *not* in the CDB** — no `slots` attribute
-  exists on hull items (the `ModuleSlot` id in the CDB is just a UI
-  background icon). That's consistent with the count being a uniform
-  constant (1) rather than authored per row. The Solid exception *is*
-  visible in the data, though indirectly: comparing all seven materials at
-  the same 4x3x1 size, **`SystemSupport` is present on every one except
-  `ShipHull_Platinum` (Solid)**, which carries `Frame`, `ShipWeight`,
-  `Hull`, heat stats and `ShipDecoSupport` but no `SystemSupport` at all.
-  Our `hullFrames.json` already encodes that correctly as `sp: 0` for all
-  six Solid frames (`cdbVerified: true`).
-- **Refined predicate (user correction, pending in-game confirmation):**
-  slots don't come from "being a placed piece" — Wings are placed pieces and
-  have no slot either. The rule is **a hull piece with `SystemSupport > 0`
-  provides exactly one slot; everything else provides none.** That reduces
-  the whole thing to one derived count with no new data: across all 50 rows
-  in `hullFrames.json`, exactly the 6 Solid frames have `sp: 0` and the
-  other 44 (Steel, Titanium, Thermal Steel, Thermal Titanium, Levinium,
-  Alloy X) are all `sp > 0`, so the predicate cleanly separates them with
-  no per-row tagging. Note this makes SP do double duty — capacity *and*
-  slot provider — so implement it as one derived helper rather than two
-  parallel notions that can drift.
-- Caveat for whoever implements: SP and slots are **two different limits**
-  that happen to coincide on Solid frames. SP is a variable-size capacity
-  parts consume in differing amounts (`systemRequirements`); slots are a
-  plain integer count. Enforcing SP does not enforce slots, so this needs
-  its own validity check in `shipValidity.ts`, its own violation term in
-  `shipOptimizer.ts`'s `evaluate()`, and a counter in the totals panel. The
-  "1 per piece" figure is user-supplied game knowledge, not CDB-derived —
-  worth confirming in-game against a Solid-heavy build before relying on it.
 
 **Global "export/import everything" from the main title bar.** The user
 wants one action that exports *all* persisted app data at once — every

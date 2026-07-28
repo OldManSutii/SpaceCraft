@@ -68,13 +68,18 @@ const SHIP_PARTS: ShipPartDef[] = [
   {
     key: 'heat-module__heater',
     itemName: 'Heater Module',
-    category: 'Heat Module',
+    // 'Heat Tools' (external) rather than 'Heat Module' (internal) on
+    // purpose: real Radiators are external and consume no module slot, so
+    // the heat tests can place a hundred of them without the slot rule
+    // becoming the thing under test. Category only affects power splitting
+    // (see accumulateStatsGroup), so no heat behaviour changes.
+    category: 'Heat Tools',
     stats: { heatGeneration: { value: 20, unit: 'MW' }, systemRequirements: { value: 5, unit: 'SP' } }
   },
   {
     key: 'heat-module__cooler',
     itemName: 'Cooler Module',
-    category: 'Heat Module',
+    category: 'Heat Tools',
     stats: { heatDissipation: { value: 10, unit: 'MW' }, systemRequirements: { value: 5, unit: 'SP' } }
   },
   {
@@ -155,6 +160,7 @@ vi.mock('../data', () => ({ HULL_FRAMES, HULL_FRAMES_BY_KEY, SHIP_PARTS, SHIP_PA
 vi.mock('../../craftingCalculator/data', () => ({ ITEMS, RAW_INFO }))
 
 const { runAutoFill, runAutoFillSearch } = await import('../shipOptimizer')
+const { computeShipTotals } = await import('../shipLogic')
 const { useBlueprintOwnershipStore } = await import('../../craftingCalculator/blueprintStore')
 const { recipeKey } = await import('../../craftingCalculator/dataAccess')
 
@@ -178,7 +184,7 @@ describe('runAutoFill', () => {
 
   it('swaps an unlocked singleton part for a better one under the objective', () => {
     const build = {
-      parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 }
+      parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 }
     }
     const locked = { 'hull-a': true, 'generator__basic': true, 'battery__basic': true }
     const result = runAutoFill(build, locked, { objectiveKey: 'raw.weight', direction: 'maximize', constraints: [] })
@@ -187,14 +193,14 @@ describe('runAutoFill', () => {
     // and nothing else in this fixture contributes weight -- Engine has none.
     expect(result.parts['cockpit__big']).toBe(1)
     expect(result.parts['cockpit__small'] ?? 0).toBe(0)
-    expect(result.parts['hull-a']).toBe(1)
+    expect(result.parts['hull-a']).toBe(2)
     expect(result.parts['generator__basic']).toBe(1)
     expect(result.parts['battery__basic']).toBe(1)
   })
 
   it('adds engines to improve Top Speed while respecting a System Efficiency constraint, without touching locked parts', () => {
     const build = {
-      parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 }
+      parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 }
     }
     const locked = { 'hull-a': true, 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true }
     const baseline = runAutoFill(build, locked, { objectiveKey: 'maxSpeed', direction: 'maximize', constraints: [] }, 0).totals.maxSpeed
@@ -202,7 +208,7 @@ describe('runAutoFill', () => {
     expect(result.satisfied).toBe(true)
     expect(result.totals.systemRequirements).toBeLessThanOrEqual(result.totals.systemSupport)
     expect(result.totals.maxSpeed).toBeGreaterThan(baseline)
-    expect(result.parts['hull-a']).toBe(1)
+    expect(result.parts['hull-a']).toBe(2)
     expect(result.parts['cockpit__small']).toBe(1)
     expect(result.parts['generator__basic']).toBe(1)
     expect(result.parts['battery__basic']).toBe(1)
@@ -240,7 +246,7 @@ describe('runAutoFill', () => {
     // point (the engine alone breaks the constraint; the hull alone doesn't
     // improve Thrust). Only the *paired* move -- add an engine AND a hull
     // piece in the same step -- is both feasible and an improvement.
-    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }
+    const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }
     const locked = { 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true }
     const result = runAutoFill(build, locked, {
       objectiveKey: 'raw.thrust',
@@ -286,7 +292,7 @@ describe('runAutoFill', () => {
   })
 
   it('a ratio constraint keeps Power Production at least a set percentage of combined Engine+Boost Usage', () => {
-    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'battery__basic': 1 } }
+    const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'battery__basic': 1 } }
     const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
     const result = runAutoFill(build, locked, {
       objectiveKey: 'raw.thrust',
@@ -314,7 +320,10 @@ describe('runAutoFill', () => {
     // docs/V2-ROADMAP.md and shipOptimizer.ts's repairToConvergence()) --
     // it would see "add Strong Engine" as unfixably worse in one step and
     // never take it, staying stuck at zero engines/zero thrust forever.
-    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'battery__basic': 1 } }
+    // 4 hull pieces = 4 module slots, enough for the Battery plus the 2+
+    // Generators this trade needs -- hull is locked, so the search can't make
+    // room for them itself. Engines are ShipPart and consume no slot.
+    const build = { parts: { 'hull-a': 4, 'cockpit__small': 1, 'battery__basic': 1 } }
     const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
     const result = runAutoFill(build, locked, {
       objectiveKey: 'raw.thrust',
@@ -338,7 +347,7 @@ describe('runAutoFill', () => {
     // cheaply by reverting the very engine addition that caused it (a
     // bigger single-step violation reduction than incrementally adding
     // generators) -- see repairToConvergence()'s protectedKeys parameter.
-    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'battery__basic': 1 } }
+    const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'battery__basic': 1 } }
     const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
     const result = runAutoFill(build, locked, {
       objectiveKey: 'raw.thrust',
@@ -354,7 +363,7 @@ describe('runAutoFill', () => {
 
   it('a ratio constraint forces Heat Dissipation to keep pace with a fixed Heat Generation source', () => {
     const build = {
-      parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'heat-module__heater': 5 }
+      parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'heat-module__heater': 5 }
     }
     const locked = { 'hull-a': true, 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true, 'heat-module__heater': true }
     const result = runAutoFill(build, locked, {
@@ -387,7 +396,7 @@ describe('runAutoFill', () => {
 
   it('threads a build\'s environment through the search, changing Time to Overheat between Frozen and Very Hot', () => {
     const build = {
-      parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'heat-module__heater': 1 }
+      parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'heat-module__heater': 1 }
     }
     const locked = { 'hull-a': true, 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true, 'heat-module__heater': true }
     const goal = { objectiveKey: 'totalPieceCount', direction: 'minimize' as const, constraints: [] }
@@ -407,7 +416,7 @@ describe('runAutoFill', () => {
     // ship-level Heat Interface via heatInterfaceShip()'s concave power law)
     // doesn't already trivialize the search to "Never" with no coolers at all.
     const build = {
-      parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'heat-module__heater': 100 },
+      parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'heat-module__heater': 100 },
       environment: 'hot' as const
     }
     const locked = { 'hull-a': true, 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true, 'heat-module__heater': true }
@@ -420,7 +429,7 @@ describe('runAutoFill', () => {
 
   it('a Time to Overheat constraint forces adding coolers until the threshold is met', () => {
     const build = {
-      parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'heat-module__heater': 100 },
+      parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'heat-module__heater': 100 },
       environment: 'hot' as const
     }
     const locked = { 'hull-a': true, 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true, 'heat-module__heater': true }
@@ -437,7 +446,7 @@ describe('runAutoFill', () => {
 
   it('maximizes Time to Critical Heat by adding cooler modules, past the point Time to Overheat alone would stop', () => {
     const build = {
-      parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'heat-module__heater': 100 },
+      parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'heat-module__heater': 100 },
       environment: 'hot' as const
     }
     const locked = { 'hull-a': true, 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true, 'heat-module__heater': true }
@@ -449,7 +458,7 @@ describe('runAutoFill', () => {
   })
 
   it('threads environment through Time to Cold: Frozen is instantly Cold, every other environment in this fixture is never Cold', () => {
-    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }
+    const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }
     const locked = { 'hull-a': true, 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true }
     const goal = { objectiveKey: 'totalPieceCount', direction: 'minimize' as const, constraints: [] }
     const frozen = runAutoFill({ ...build, environment: 'frozen' as const }, locked, goal, 0)
@@ -463,7 +472,7 @@ describe('runAutoFill', () => {
   })
 
   it('a Time to Cold constraint is trivially satisfied outside Frozen, and satisfiable by locking the environment to Frozen', () => {
-    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }
+    const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }
     const result = runAutoFill({ ...build, environment: 'frozen' as const }, {}, {
       objectiveKey: 'totalPieceCount',
       direction: 'minimize',
@@ -474,7 +483,7 @@ describe('runAutoFill', () => {
   })
 
   it('objectiveMax caps a maximize goal, stopping once the real value reaches it instead of chasing more', () => {
-    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'battery__basic': 1 } }
+    const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'battery__basic': 1 } }
     const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
     const result = runAutoFill(build, locked, { objectiveKey: 'raw.thrust', direction: 'maximize', objectiveMax: 15, constraints: [] })
     const engineQty = (result.parts['engine__strong'] ?? 0) + (result.parts['engine__weak'] ?? 0)
@@ -485,7 +494,7 @@ describe('runAutoFill', () => {
   })
 
   it('objectiveMin is a required floor for a maximize goal -- satisfied once cleared', () => {
-    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'battery__basic': 1 } }
+    const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'battery__basic': 1 } }
     const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
     const result = runAutoFill(build, locked, { objectiveKey: 'raw.thrust', direction: 'maximize', objectiveMin: 25, constraints: [] }, TEST_MAX_ITERATIONS)
     expect(result.satisfied).toBe(true)
@@ -493,7 +502,7 @@ describe('runAutoFill', () => {
   })
 
   it('objectiveMin as a required floor for a maximize goal reports unsatisfied when out of reach', () => {
-    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'battery__basic': 1 } }
+    const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'battery__basic': 1 } }
     const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
     const result = runAutoFill(build, locked, { objectiveKey: 'raw.thrust', direction: 'maximize', objectiveMin: 999999, constraints: [] }, 20)
     expect(result.satisfied).toBe(false)
@@ -504,7 +513,7 @@ describe('runAutoFill', () => {
     // exist (force >= 50) -- both engines clear the force floor, but only
     // Weak Engine (thrust 10) respects a thrust <= 15 ceiling; Strong
     // Engine (thrust 30) would violate it.
-    const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'battery__basic': 1 } }
+    const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'battery__basic': 1 } }
     const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
     const result = runAutoFill(build, locked, {
       objectiveKey: 'raw.thrust',
@@ -520,7 +529,7 @@ describe('runAutoFill', () => {
 
   it('reports hitting the iteration limit without satisfying an out-of-reach constraint', () => {
     const build = {
-      parts: { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 }
+      parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 }
     }
     const result = runAutoFill(
       build,
@@ -533,25 +542,83 @@ describe('runAutoFill', () => {
   })
 })
 
+describe('internal module slots', () => {
+  const goal = { objectiveKey: 'totalPieceCount', direction: 'minimize' as const, constraints: [] }
+
+  it('flags a build with more internal modules than hull slots', () => {
+    // Generator + Battery are both internal (2 slots) against 1 hull piece.
+    const t = computeShipTotals({ 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 })
+    expect(t.moduleSlotsUsed).toBe(2)
+    expect(t.moduleSlotCapacity).toBe(1)
+    expect(t.validityIssues.map((i) => i.id)).toContain('module-slots')
+  })
+
+  it('is satisfied once there is a hull piece per internal module', () => {
+    const t = computeShipTotals({ 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 })
+    expect(t.moduleSlotsUsed).toBe(2)
+    expect(t.moduleSlotCapacity).toBe(2)
+    expect(t.validityIssues.map((i) => i.id)).not.toContain('module-slots')
+  })
+
+  it('counts only internal modules against slots -- Cockpits, Engines and external tools are free', () => {
+    // Cockpit and Engine are ShipPart; Heater/Cooler are Heat Tools (external).
+    const t = computeShipTotals({ 'hull-a': 1, 'cockpit__small': 1, 'engine__strong': 3, 'heat-module__cooler': 5, 'battery__basic': 1 })
+    expect(t.moduleSlotsUsed).toBe(1) // the Battery alone
+    expect(t.moduleSlotCapacity).toBe(1)
+    expect(t.validityIssues.map((i) => i.id)).not.toContain('module-slots')
+  })
+
+  it('gives each hull piece exactly one slot regardless of its size', () => {
+    expect(computeShipTotals({ 'hull-a': 5 }).moduleSlotCapacity).toBe(5)
+  })
+
+  it('auto-fill adds hull to make room, rather than stalling on an unsatisfiable build', () => {
+    // The deadlock case: from a bare Cockpit, adding a Generator resolves
+    // Power Production but creates a slot violation, so a count-only
+    // violation score sees no improvement in any direction.
+    const r = runAutoFill({ parts: {} }, {}, goal, TEST_MAX_ITERATIONS)
+    expect(r.satisfied).toBe(true)
+    expect(r.totals.validityIssues).toEqual([])
+    expect(r.totals.moduleSlotsUsed).toBeLessThanOrEqual(r.totals.moduleSlotCapacity)
+    expect(r.totals.moduleSlotCapacity).toBeGreaterThan(0)
+  })
+
+  it('never proposes a slot-invalid loadout when chasing a weightless objective', () => {
+    // Power Storage is unbounded on weight alone -- batteries cost nothing
+    // there. Slots are what actually bound it, since each extra Battery now
+    // demands another hull piece.
+    const r = runAutoFill({ parts: {} }, {}, { objectiveKey: 'powerStorage', direction: 'maximize', constraints: [] }, TEST_MAX_ITERATIONS)
+    expect(r.totals.moduleSlotsUsed).toBeLessThanOrEqual(r.totals.moduleSlotCapacity)
+    expect(r.totals.validityIssues).toEqual([])
+  })
+})
+
 describe('optimalFtlEngine option', () => {
   // Maximizing hull piles on weight (50/piece) without limit, so this goal
   // is exactly the runaway the option is meant to bound.
   const goal = { objectiveKey: 'effectiveHull', direction: 'maximize' as const, constraints: [] }
 
+  // Uses ftl__large (optimal 400), not ftl__small (100), because the module
+  // slot rule sets a floor on how small the ship can be: Generator, Battery
+  // and the FTL Engine are 3 internal modules needing 3 hull pieces at 50t
+  // each, so any valid ship here already weighs 155t. A Small FTL Engine
+  // genuinely cannot support a ship large enough to house its own modules --
+  // a real interaction between the two rules, not a fixture artifact.
   it('caps total weight at a LOCKED engine\'s published optimal weight, and never swaps the locked engine', () => {
-    const build = { parts: { 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'ftl__small': 1 } }
-    const locked = { 'ftl__small': true }
+    const build = { parts: { 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'ftl__large': 1 } }
+    const locked = { 'ftl__large': true }
     const r = runAutoFill(build, locked, goal, 400, false, true)
-    expect(r.parts['ftl__small']).toBe(1) // locked choice preserved
-    expect(r.totals.raw.weight ?? 0).toBeLessThanOrEqual(100) // ftl__small's optimalUpTo
+    expect(r.parts['ftl__large']).toBe(1) // locked choice preserved
+    expect(r.totals.raw.weight ?? 0).toBeLessThanOrEqual(400) // ftl__large's optimalUpTo
+    expect(r.totals.raw.weight ?? 0).toBeGreaterThan(100) // and it really did grow past the small engine's cap
     expect(r.satisfied).toBe(true)
   })
 
   it('without the option the same build blows straight past that weight', () => {
-    const build = { parts: { 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'ftl__small': 1 } }
-    const locked = { 'ftl__small': true }
+    const build = { parts: { 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'ftl__large': 1 } }
+    const locked = { 'ftl__large': true }
     const r = runAutoFill(build, locked, goal, 400, false, false)
-    expect(r.totals.raw.weight ?? 0).toBeGreaterThan(100)
+    expect(r.totals.raw.weight ?? 0).toBeGreaterThan(400)
   })
 
   it('never equips an engine that publishes no optimal weight while the option is on', () => {
@@ -585,7 +652,7 @@ describe('optimalFtlEngine option', () => {
 
 describe('free-rider pruning', () => {
   const goal = { objectiveKey: 'raw.thrust', direction: 'maximize' as const, constraints: [] }
-  const base = { 'hull-a': 1, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 }
+  const base = { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 }
 
   it('strips a zero-cost part the search was seeded with but the user never placed', () => {
     // Simulates exactly what perturb() does to a restart: hand the descent a
@@ -642,7 +709,7 @@ describe('free-rider pruning', () => {
 })
 
 describe('runAutoFillSearch (multi-restart)', () => {
-  const build = { parts: { 'hull-a': 1, 'cockpit__small': 1, 'battery__basic': 1 } }
+  const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'battery__basic': 1 } }
   const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
   const goal = { objectiveKey: 'raw.thrust', direction: 'maximize' as const, constraints: [] }
 
