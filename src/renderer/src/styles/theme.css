@@ -79,6 +79,11 @@ select {
   justify-content: center;
   z-index: 100;
 }
+/* DialogHost's own overlay -- a confirm/alert raised *from* another modal
+   must sit above it, and DOM order alone would put it underneath. */
+.dialog-host-overlay {
+  z-index: 200;
+}
 .prompt-dialog-panel {
   background: var(--panel);
   border: 1px solid var(--border);

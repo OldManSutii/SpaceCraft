@@ -2434,36 +2434,68 @@ Battery and the engine are 3 internal modules needing 3 hull pieces at 50t
 each, so any valid ship already weighs 155t. Those tests moved to the Large
 engine (400t); the conflict is real, not a fixture artifact.
 
+## Post-v2.0 refinements #27: back up and restore everything
+
+One action exporting *all* persisted data to a single file, and the inverse
+restore — distinct from Ship Planner's per-build export/import
+(refinements #7), which only ever handles one build.
+
+Every Zustand store already persists to its own JSON file via
+`createElectronStorage` (see `store/persist.ts` and `src/main/store.ts`), so
+an export is "read every one" and a restore is "write every one back". The
+pure build/parse halves live in `store/backup.ts` free of `window.store`, so
+they're unit-tested without Electron; the async wrappers around them are
+thin. UI sits in the Settings dialog, reached from the title bar cog.
+
+**7 of the 9 stores are included.** Two are deliberately left out, both
+machine-specific rather than user data: `windowState` (the main window's
+position and size — restoring it onto a different monitor layout would put
+the window somewhere unhelpful or offscreen) and `overlayWindow` (whether
+the overlay window is currently open, written by the main process — live
+window state, and a restore shouldn't reach out and open a window).
+
+Three decisions worth recording:
+
+- **A restore reloads the app.** Zustand's `persist` hydrates once at
+  startup, so the live stores would still hold pre-restore state and write
+  it straight back over the files on the next change. Reloading re-hydrates
+  everything from what was just written, and also clears derived caches
+  (`dataAccess`'s depth/self-reference caches, machine sync) that a
+  piecemeal `rehydrate()` would leave stale.
+- **An absent store key is left alone; an explicit `null` clears.** An older
+  backup simply predates a store, and wiping the user's current data for it
+  would be a silent loss they never asked for. `null` is different — that's
+  what "this store was empty when exported" round-trips as.
+- **Unrecognised store keys are reported, not dropped silently**, so
+  restoring a newer export tells the user which sections were skipped
+  rather than quietly losing data they believed was in the file.
+
+`parseBackup` guards the destructive path. The realistic mis-click is
+picking a single-build export, so that case is named explicitly in the
+error: *"it may be a single Ship Planner build, which imports from the Ship
+Planner's own Import button."*
+
+### A real bug this surfaced: confirm dialogs were unclickable from a modal
+
+`DialogHost` is mounted once at the app root, so it renders *before*
+`SettingsDialog` in the DOM — and both used `.prompt-dialog-overlay` at
+`z-index: 100`. At equal z-index the later element wins, so the restore
+confirmation appeared *underneath* the Settings dialog: visible, but its
+buttons could not be clicked. Anyone using Import all data would have hit
+it. Fixed with a `.dialog-host-overlay` class at `z-index: 200`, since a
+confirm/alert raised *from* another modal must always sit above it. Latent
+for any modal asking for confirmation — this feature was just the first to
+do it, and only driving the real UI caught it (the unit tests were green
+throughout).
+
+Verified end to end under Electron: export writes a 7-store file with
+window state excluded, wiping every data file on disk drops the app back to
+a default build, restoring returns the original build and rewrites all
+seven files, and a single-build file is rejected with the message above.
+
 ## Backlog (queued, not yet started)
 
-**Global "export/import everything" from the main title bar.** The user
-wants one action that exports *all* persisted app data at once — every
-Base Planner layout, every Crafting Calculator plan, every Ship Planner
-build, Settings, "everything" — and the inverse Import, distinct from
-Ship Planner's existing per-build export/import (refinements #7), which
-only ever handles one build at a time. Grounding for whoever picks this
-up: every store already persists to its own JSON file under one common
-directory (`src/main/store.ts`'s `STORE_FILES` — `base-planner.json`,
-`crafting-plans.json`, `corp-requests.json`, `blueprint-ownership.json`,
-`ship-planner.json`, `settings.json`, `overlay.json`,
-`overlay-window.json`, plus `window-state.json` which probably shouldn't
-be included in a *data* export/import), all under
-`app.getPath('userData')/spacecraft-data/`, already written atomically
-(temp file + rename). That makes a full export/import natural to build as
-a new main-process IPC handler (alongside the existing `readStore`/
-`writeStore` in `store.ts`) that reads every registered file, bundles them
-into one JSON (or a zip, if file-size ever becomes a concern — unlikely
-given these are small JSON files), and the reverse for import — exposed
-through `preload.ts`/`window.*` the same way `window.store`/`window.overlay`
-already are. UI: a new button in `App.tsx`'s `.app-tabbar-icon-group`
-(alongside Overlay/Blueprints/Settings), not per-tool. Needs explicit
-user confirmation before an import overwrites existing data (this is a
-genuinely destructive action per this project's own safety conventions),
-and some thought about version/shape compatibility if the export format
-ever needs to change later (a top-level `{ version: 1, stores: {...} }`
-envelope would keep that option open cheaply from day one).
-
----
+Nothing queued.
 
 ## Task Breakdown & Sequencing
 
