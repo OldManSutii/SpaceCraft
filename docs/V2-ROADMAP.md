@@ -2312,11 +2312,59 @@ up without a valid recipe. Effects:
   reason rather than by luck of the arithmetic.
 - Depths corrected where a circular route had been passing as the shortest
   path: Water 3 → 2, Water Bottle 3 → 4.
-- `Brine Water` is unchanged, and deliberately so: unbottling is its *only*
-  recipe, so there is no alternative to promote. Both filters in
-  `availableRecipeEntries` fall back to the wider set rather than returning
-  nothing, and `craftLogic`'s cycle detection already terminates that
-  branch. It is a gathered-only fluid, which is exactly what the data says.
+- `Brine Water` needed a second change — see below.
+
+### Follow-up: gathered-only items shouldn't be "craftable" at all
+
+The user pushed back on the Brine Water outcome, correctly: it's gatherable
+in game, from Brine Water Geysers. Which raised the question of whether
+geyser sourcing is recorded anywhere.
+
+**It is, and our data already had it.** The CDB carries an explicit
+`resource@props@geyser` sheet with a `fluid` field — 6 real geysers (Water,
+Brine Water, Vitriol→Sulphuric Acid, Mercury, Helium, Radon) plus 3 debug
+rows all pointing at Water. Every one of those that exists in `items.json`
+already carries a `minedFrom` entry with rarity `Geyser`; Helium and Radon
+are in `rawInfo.json` as pure raws. Nothing needed tagging. That existing
+data is exactly what `obtainableWithout()` keys off, which is why the
+Sulphuric Acid fix worked in the first place.
+
+But it exposed the other half of the problem. Brine Water's *only* recipe is
+self-referential, so `availableRecipeEntries` fell back to it, and
+`isCraftable()` — which was just "does an ITEMS entry exist" — kept it as a
+crafted node. A plan for it recursed into Brine Water Bottle, hit
+`craftLogic`'s cycle guard, and emerged demanding the very Brine Water it
+was supposed to be producing.
+
+`isCraftable()` now also requires at least one usable recipe
+(`hasUsableRecipe()`), so an item the data gives no way to *produce* is
+reported as something you acquire — which for Brine Water means "go gather
+it", the true answer. `depthOf()` likewise returns 1 for such items rather
+than a depth measured through a route no plan will ever take.
+
+Safe to change because `isCraftable` has exactly two call sites, both in
+`craftLogic`, both the craft-vs-acquire decision itself. And the blast
+radius is one item: a whole-catalog scan finds **Brine Water is the only
+one of 312 with no usable recipe**.
+
+That fixed the breakdown — `buildCraftsRequired` now returns no craft rows
+and `materials: { 'Brine Water': 10 }` — but live-checking the actual panel
+showed it *still* rendering "Brine Water via Brine Water Bottle" at the top.
+`planSummary.ts` builds the flagged-target rows straight from
+`bestOwnedRecipeIndex`, never consulting `isCraftable`, so the panel
+contradicted itself: a craft row citing the bottle sat directly above a
+breakdown correctly saying "acquire 10x Brine Water". That path now checks
+`hasUsableRecipe` too, rendering `via —` with zeroed recipe-derived cost and
+byproduct maths and no recursion into the bottle. Worth noting the unit
+tests all passed while this was still wrong — only driving the real UI
+caught it.
+
+One unintended change crept in and was reverted: the default target quantity
+had been reading `bestOwnedRecipeIndex`'s output even when a different
+recipe was selected, and restructuring briefly switched it to the selected
+recipe's. Harmless-looking, unrelated to this fix, and not something to
+change silently — restored exactly, with only the gathered case (which has
+no meaningful batch size, so defaults to 1) differing.
 
 Unbottling remains manually selectable throughout — it *is* a real action in
 game if you already hold full bottles. It just isn't a way to produce the

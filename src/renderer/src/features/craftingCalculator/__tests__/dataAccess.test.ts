@@ -108,7 +108,7 @@ vi.mock('../../../store/settings', () => ({
   }
 }))
 
-const { recipeKey, recipeFromKey, isItemVisible, isRecipeAvailable, isRecipeSelfReferential, bestRecipeIndex, depthOf } = await import('../dataAccess')
+const { recipeKey, recipeFromKey, isItemVisible, isRecipeAvailable, isRecipeSelfReferential, isCraftable, hasUsableRecipe, bestRecipeIndex, depthOf } = await import('../dataAccess')
 const { useSettingsStore } = await import('../../../store/settings')
 
 beforeEach(() => {
@@ -263,5 +263,34 @@ describe('self-referential recipe exclusion (unbottling)', () => {
     // Via unbottling, Brine would look 1 step from Brine Bottle. The real
     // route is Salt + Water, both raw -> depth 1.
     expect(depthOf('Brine')).toBe(1)
+  })
+})
+
+describe('gathered-only items are not treated as craftable', () => {
+  it('reports an item with no usable recipe as not craftable, so plans say "gather it"', () => {
+    // Sap's only recipe is unbottling, which needs Sap. It IS obtainable --
+    // from a node, per minedFrom -- just not producible.
+    expect(hasUsableRecipe('Sap')).toBe(false)
+    expect(isCraftable('Sap')).toBe(false)
+  })
+
+  it('still treats an item as craftable when a real route survives the filter', () => {
+    // Brine's unbottling recipe is excluded, but Salt + Water remains.
+    expect(hasUsableRecipe('Brine')).toBe(true)
+    expect(isCraftable('Brine')).toBe(true)
+  })
+
+  it('leaves ordinary items craftable', () => {
+    expect(isCraftable('Steel Ingot')).toBe(true)
+    expect(isCraftable('Iron Ingot')).toBe(true)
+  })
+
+  it('reports a non-item as not craftable, unchanged', () => {
+    expect(isCraftable('Salt')).toBe(false)
+    expect(isCraftable('No Such Thing')).toBe(false)
+  })
+
+  it('gives a gathered-only item depth 1 rather than a depth through a route no plan takes', () => {
+    expect(depthOf('Sap')).toBe(1)
   })
 })

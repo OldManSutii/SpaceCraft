@@ -1,5 +1,5 @@
 import { ITEMS, RAW_INFO } from './data'
-import { byCategoryThenName, materialInfo } from './dataAccess'
+import { byCategoryThenName, hasUsableRecipe, materialInfo } from './dataAccess'
 import { bestOwnedRecipeIndex } from './blueprintStore'
 import { buildCraftsRequired, getMachineCount, getStock, resolveCraftTree, type CraftContext } from './craftLogic'
 import type { BreakdownNode, CraftRequiredRow, CraftsRequiredResult, PlanState } from './types'
@@ -101,16 +101,29 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
     .filter((n) => planState.flagged.includes(n))
     .forEach((name) => {
       const item = ITEMS[name]
-      const qty = planState.qty[name] ?? item.recipes[bestOwnedRecipeIndex(name)].output
-      const have = getStock(ctx, name)
-      const toCraft = Math.max(0, qty - have)
+      // An item the data gives no way to *produce* (every recipe self-
+      // referential — see dataAccess.hasUsableRecipe) is acquired, not
+      // crafted, even when deliberately flagged as a plan target. Without
+      // this the row still rendered "via <recipe>" off bestOwnedRecipeIndex's
+      // fallback, contradicting the breakdown below it: buildCraftsRequired
+      // already routes the same item to plain materials, so the panel showed
+      // "Brine Water via Brine Water Bottle" above "acquire 10x Brine Water".
+      const gathered = !hasUsableRecipe(name)
       const idx = planState.selectedRecipe[name] ?? bestOwnedRecipeIndex(name)
       const recipe = item.recipes[idx]
-      const multTarget = recipe.output ? qty / recipe.output : 0
-      const multCraft = recipe.output ? Math.ceil(toCraft / recipe.output) : 0
-      const excessQty = recipe.output ? multCraft * recipe.output - toCraft : 0
-      const via = Object.keys(recipe.inputs).join(' + ') || '—'
-      const allowRecursion = planState.breakdownEnabled.includes(name)
+      // Default target deliberately keeps reading bestOwnedRecipeIndex rather
+      // than the selected recipe, unchanged from before — only the gathered
+      // case, which has no meaningful batch size, differs.
+      const qty = planState.qty[name] ?? (gathered ? 1 : item.recipes[bestOwnedRecipeIndex(name)].output)
+      const have = getStock(ctx, name)
+      const toCraft = Math.max(0, qty - have)
+      // Zero multipliers make the recipe-derived cost/byproduct sums below
+      // fall out to 0 without needing a second code path for them.
+      const multTarget = gathered || !recipe.output ? 0 : qty / recipe.output
+      const multCraft = gathered || !recipe.output ? 0 : Math.ceil(toCraft / recipe.output)
+      const excessQty = gathered || !recipe.output ? 0 : multCraft * recipe.output - toCraft
+      const via = gathered ? '—' : Object.keys(recipe.inputs).join(' + ') || '—'
+      const allowRecursion = !gathered && planState.breakdownEnabled.includes(name)
 
       const craftedValue = qty * item.value
       const craftedWeight = qty * item.weight

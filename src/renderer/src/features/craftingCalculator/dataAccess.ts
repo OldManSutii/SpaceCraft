@@ -11,8 +11,32 @@ export const TIER_COLORS: Record<number, string> = {
   5: 'var(--green)'
 }
 
+/**
+ * Whether a plan should break this item down into a recipe, rather than
+ * treating it as something you go and acquire.
+ *
+ * Having an ITEMS entry isn't sufficient: an item can carry recipe rows that
+ * are all self-referential (see selfReferentialRecipe), which means the data
+ * describes no way to actually *produce* it. Brine Water is the real case —
+ * its one and only recipe is unbottling a Brine Water Bottle, which itself
+ * takes 10x Brine Water. Left "craftable", a plan for it recursed into the
+ * bottle, hit craftLogic's cycle guard, and emerged demanding the very Brine
+ * Water it was supposed to be making.
+ *
+ * It is of course obtainable — from Brine Water Geysers and Brine Pools,
+ * which the data already records in `minedFrom`. Reporting it as
+ * not-craftable is what makes the plan say "go gather this", which is the
+ * true answer. Exactly one item in the current catalog is affected.
+ */
 export function isCraftable(name: string): boolean {
-  return !!ITEMS[name]
+  return !!ITEMS[name] && hasUsableRecipe(name)
+}
+
+/** True when at least one of an item's recipes can actually produce it (see selfReferentialRecipe). */
+export function hasUsableRecipe(name: string): boolean {
+  const item = ITEMS[name]
+  if (!item) return false
+  return item.recipes.some((r, i) => isRecipeAvailable(r) && !isRecipeSelfReferential(name, i))
 }
 
 /** Whether an item should currently be browsable/searchable — see ItemDef.hidden and store/settings.ts. */
@@ -153,6 +177,10 @@ useSettingsStore.subscribe((state, prevState) => {
 })
 
 export function depthOf(name: string): number {
+  // No usable recipe means it's gathered, not the end of a crafting chain —
+  // depth 1 alongside other acquired materials, rather than a depth measured
+  // through a route the plan will never take (see isCraftable).
+  if (ITEMS[name] && !hasUsableRecipe(name)) return 1
   if (ITEMS[name]) {
     if (depthCache[name] !== undefined) return depthCache[name]
     depthCache[name] = 1
