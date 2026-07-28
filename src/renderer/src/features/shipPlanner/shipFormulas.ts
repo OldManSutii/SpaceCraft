@@ -37,13 +37,19 @@ const C = {
   // not reverse-engineered from a UI — see docs/V2-ROADMAP.md Item 1's "Post-v2.0
   // refinements" for how each is applied. `minIntegrity` is a confirmed hard floor
   // (`ShipStatMinIntegrity`); `warnSystemSupport`/`warnIntegrity` are confirmed
-  // early-warning ratios (`ShipStat_WarnSystemSupport`/`ShipStat_WarnIntegrity`) — a
-  // third, `ShipStat_WarnManeuvrability: 0.6`, exists in the same sheet. Still not
-  // applied here (no consuming formula for it was recoverable from the data alone,
-  // same caveat as before), but see `maneuverability()` below for the ×100 display
-  // scale confirmed since it was written — if this is ever wired up, compare against
-  // the *scaled* value (60, i.e. `0.6 * 100`), matching `isIntegrityWarning`'s own
-  // convention of comparing against `warnIntegrity * 100`, not the raw ratio.
+  // early-warning ratios (`ShipStat_WarnSystemSupport`/`ShipStat_WarnIntegrity`).
+  //
+  // `warnManeuverability` (`ShipStat_WarnManeuvrability`) is now applied too. It was
+  // held back for two rounds because 0.6 looked meaningless against a stat this
+  // planner reports as ~25-34; the missing piece was the ×100 display scale found
+  // later (see `maneuverability()`), which makes the game's raw value 0.34, not 34.
+  // Compared against the *scaled* threshold (60), matching `isIntegrityWarning`'s
+  // own convention of comparing against `warnIntegrity * 100` rather than the raw
+  // ratio. Confirmed against a player screenshot of the in-game ship builder: a
+  // real ship reading Maneuverability 34.1 renders that stat coloured, and 34.1 < 60.
+  // Single-sided evidence — no screenshot of an *un*coloured maneuverability exists
+  // yet, so the exact cutoff rests on the constant's name and on its two siblings
+  // applying this way to their own stats, not on a bracketing observation.
   //
   // System Support has no confirmed hard-block threshold: the game's own ship-editor
   // validation text catalog (CDB `skill` sheet, id `StationEditShip`) splits every
@@ -57,7 +63,8 @@ const C = {
   // single confirmed `warnSystemSupport` state.
   minIntegrity: 0.2,
   warnSystemSupport: 1.1,
-  warnIntegrity: 0.5
+  warnIntegrity: 0.5,
+  warnManeuverability: 0.6
 }
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -161,6 +168,21 @@ export function isIntegrityCritical(integrityPercent: number): boolean {
 /** Below `ShipStat_WarnIntegrity` but not yet at the hard floor — an early warning, not yet a real functional loss. */
 export function isIntegrityWarning(integrityPercent: number): boolean {
   return integrityPercent < C.warnIntegrity * 100 && !isIntegrityCritical(integrityPercent)
+}
+
+/**
+ * Below the game's own `ShipStat_WarnManeuvrability` — the ship still flies, it
+ * just handles badly. Takes the ×100 display-scaled value this planner reports
+ * everywhere (so 34.1, not 0.341) and scales the threshold to match.
+ *
+ * Warning only, never critical: unlike Integrity, the data has no second,
+ * lower maneuverability constant to act as a hard floor, and the player
+ * confirms a ship below this stays fully operable — degraded like System
+ * Support rather than blocked. (The game itself appears to use one colour for
+ * all of these; the amber/red split is this planner's own refinement.)
+ */
+export function isManeuverabilityWarning(maneuverabilityValue: number): boolean {
+  return maneuverabilityValue < C.warnManeuverability * 100
 }
 
 /**

@@ -9,6 +9,7 @@ import { itemValue, itemCraftWeight } from '../../../data/itemInfo'
 import {
   isIntegrityCritical,
   isIntegrityWarning,
+  isManeuverabilityWarning,
   isSystemSupportWarning,
   SHIP_ENVIRONMENTS,
   DEFAULT_SHIP_ENVIRONMENT,
@@ -63,6 +64,10 @@ export default function ShipTotalsPanel(): React.JSX.Element {
     : isIntegrityWarning(t.integrityPercent)
       ? 'warning'
       : undefined
+  // Gated on the build being non-empty: maneuverability is 0 with nothing
+  // placed, which is below the threshold but isn't a finding about the ship.
+  const maneuverabilityStatus: StatStatus =
+    hasAddedParts && isManeuverabilityWarning(t.maneuverability) ? 'warning' : undefined
   const decorationStatus: StatStatus = t.decorationPointsUsed > t.decorationCapacity ? 'critical' : undefined
   const moduleSlotStatus: StatStatus = t.moduleSlotsUsed > t.moduleSlotCapacity ? 'critical' : undefined
   // Any of the 5 Mining Laser stats being present at all means a Mining Laser is in the
@@ -204,7 +209,7 @@ export default function ShipTotalsPanel(): React.JSX.Element {
         <Stat label="Boost Thrust (attenuated)" value={`${fmt(t.attenuatedBoostThrust)} / ${fmt(t.raw.boostThrust ?? 0)} raw`} />
         <Stat label="Speed" value={t.maxSpeed.toFixed(2)} />
         <Stat label="Boost Speed" value={t.maxBoostSpeed.toFixed(2)} />
-        <Stat label="Maneuverability" value={t.maneuverability.toFixed(2)} />
+        <Stat label="Maneuverability" value={t.maneuverability.toFixed(2)} status={maneuverabilityStatus} />
       </div>
 
       {hasMiningLasers && (

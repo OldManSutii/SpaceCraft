@@ -13,6 +13,7 @@ import {
   isUnderpowered,
   isIntegrityCritical,
   isIntegrityWarning,
+  isManeuverabilityWarning,
   isSystemSupportWarning,
   displayTemperature,
   internalTemperature,
@@ -158,6 +159,19 @@ describe('warning-threshold constants (from the game\'s own constant sheet)', ()
 
   it('system support has no warning state with zero requirement', () => {
     expect(isSystemSupportWarning(0, 0)).toBe(false)
+  })
+
+  it('maneuverability warns below 60, i.e. the raw 0.6 constant on this file\'s x100 display scale', () => {
+    // The scale is the whole reason this constant sat unapplied for two rounds:
+    // 0.6 is meaningless against a stat we report as ~34, and obvious against
+    // the game's own raw 0.34.
+    expect(isManeuverabilityWarning(59.9)).toBe(true)
+    expect(isManeuverabilityWarning(60)).toBe(false)
+    expect(isManeuverabilityWarning(60.1)).toBe(false)
+  })
+
+  it("matches the player's real ship, which reads 34.1 and renders coloured in game", () => {
+    expect(isManeuverabilityWarning(34.1)).toBe(true)
   })
 })
 

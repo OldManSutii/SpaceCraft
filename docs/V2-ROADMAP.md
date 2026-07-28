@@ -2677,6 +2677,56 @@ query → 0 groups, no headings, one message; setting a qty on a *filtered*
 row still adds it ("Levinium 4x3x2" appears in Added Parts); clearing
 restores all 26 groups, collapsed. Full suite 391 pass.
 
+## Post-v2.0 refinements #30: the last unapplied warning constant
+
+`ShipStat_WarnManeuvrability: 0.6` had been deliberately left unwired across
+two earlier rounds. The reason given each time was that this planner reports
+Maneuverability as an unbounded raw number (≈25 in the golden build), so
+comparing it to 0.6 would be a guess dressed up as a fact.
+
+**The blocker had already been removed and nobody noticed.** Refinements #16
+found the missing ×100 display scale — a real player build reading 32.8 in
+game computed 0.3284 here — which means the game's own raw value *is* a
+0–1-ish ratio after all, and 0.6 compares against it directly. The
+`maneuverability()` doc comment even recorded the implication ("if this is
+ever wired up, compare against the scaled value, 60") without the caveat
+above it being revisited. The lesson is about the caveat, not the formula:
+a documented "can't do this yet" needs re-checking when the thing blocking
+it changes, or it silently becomes false.
+
+- **Player screenshots settled it.** The in-game *ship detail* screen colours
+  nothing; the *ship builder*'s corner stats window does. A real ship reading
+  Maneuverability **34.1** renders that stat coloured there — and 34.1 < 60.
+- New `isManeuverabilityWarning()` in `shipFormulas.ts`, comparing against
+  `warnManeuverability * 100` to match `isIntegrityWarning`'s existing
+  convention of scaling the constant rather than un-scaling the stat.
+- **Warning, never critical.** The data has no second, lower maneuverability
+  constant to serve as a hard floor, and the player confirms a ship below
+  this stays fully operable — degraded like System Support rather than
+  blocked. (The game itself appears to use a single colour for all of these;
+  the amber/red split is this planner's own refinement.)
+- Gated on the build being non-empty, since maneuverability is 0 with nothing
+  placed — below the threshold, but not a finding about the ship.
+- **Evidence is single-sided** and the doc comment says so: there's no
+  screenshot yet of an *un*coloured maneuverability, so the exact cutoff
+  rests on the constant's name and on its two siblings applying this way to
+  their own stats, not on a bracketing observation.
+
+Two other constants surfaced in the same sweep and were already correct here:
+`ShipManeuvrabilityScale: 280` and `ShipManeuvrabilityWeightPower: 1.5` match
+`maneuverability()`'s own values exactly.
+
+**Verified** live under Electron: 6× Steel 4x3x2 with no thrusters reads 0.00
+and renders `hull-stat--warning` in amber (`rgb(255,182,39)`); adding 2
+"Grasshopper" Thrusters takes it to 347.83 and back to normal white; Engine
+Force and Speed alongside it stay unstyled throughout. Full suite 393 pass,
+2 new — including one anchored directly on the player's real 34.1 ship.
+
+**Known cosmetic divergence**: the game's own spelling is "Maneuvrability"
+(missing the second *e*) in its constants and "Maneuverability" (US) on
+screen, while the player uses "manoeuvrability" (British). This planner
+matches the game's on-screen label so the two can be read side by side.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.
