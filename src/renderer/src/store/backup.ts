@@ -40,6 +40,7 @@ export const BACKED_UP_STORES = [
   'corpRequests',
   'blueprintOwnership',
   'shipPlanner',
+  'patchLoadout',
   'settings',
   'overlay'
 ] as const

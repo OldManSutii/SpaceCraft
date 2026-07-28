@@ -12,6 +12,7 @@ const STORE_FILES = {
   windowState: 'window-state.json',
   blueprintOwnership: 'blueprint-ownership.json',
   shipPlanner: 'ship-planner.json',
+  patchLoadout: 'patch-loadout.json',
   settings: 'settings.json',
   overlay: 'overlay.json',
   overlayWindow: 'overlay-window.json'

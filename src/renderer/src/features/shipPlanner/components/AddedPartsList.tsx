@@ -3,8 +3,8 @@ import { HULL_FRAMES_BY_KEY, PATCHES_BY_KEY, SHIP_PARTS_BY_KEY } from '../data'
 import { useShipPlannerStore } from '../store'
 import { DEFAULT_DUAL_MODE } from '../shipLogic'
 import { compatiblePatchesForKey, familyMateOf, patchSlotsForKey, withPatchAssigned } from '../patchLogic'
-import { statLabel } from '../statLabels'
-import type { PatchAllocation, PatchEffect, ShipParts } from '../types'
+import { describeEffect } from '../patchEffects'
+import type { PatchAllocation, ShipParts } from '../types'
 
 export function displayNameFor(key: string): string {
   const frame = HULL_FRAMES_BY_KEY[key]
@@ -12,13 +12,6 @@ export function displayNameFor(key: string): string {
   const part = SHIP_PARTS_BY_KEY[key]
   if (part) return part.itemName
   return key
-}
-
-/** A null statKey means FTL fuel/jump range — the only remaining mechanic this planner doesn't model at all (mining loot-table odds now have real tracked stats — see statLabels.ts). */
-function describeEffect(e: PatchEffect): string {
-  if (e.statKey === null) return 'No effect on any stat this planner tracks (FTL fuel/jump range isn’t modeled here, not a bug)'
-  const sign = e.value > 0 ? '+' : ''
-  return `${statLabel(e.statKey)}: ${sign}${e.value}${e.unit}`
 }
 
 /**

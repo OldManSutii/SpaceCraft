@@ -18,6 +18,7 @@ import {
 } from '../shipFormulas'
 import AddedPartsList from './AddedPartsList'
 import AutoFillModal from './AutoFillModal'
+import PatchLoadoutManager from './PatchLoadoutManager'
 
 type StatStatus = 'critical' | 'warning' | undefined
 
@@ -37,6 +38,7 @@ export default function ShipTotalsPanel(): React.JSX.Element {
   const showUnobtainable = useSettingsStore((s) => s.showUnobtainable)
   const ownedRecipeKeys = useBlueprintOwnershipStore((s) => s.ownedRecipeKeys)
   const [showAutoFill, setShowAutoFill] = useState(false)
+  const [showPatchLoadout, setShowPatchLoadout] = useState(false)
 
   // showUnobtainable/ownedRecipeKeys feed computeShipTotals indirectly
   // (materialsNeeded -> bestRecipeInputs -> bestOwnedRecipeIndex reads both
@@ -86,11 +88,21 @@ export default function ShipTotalsPanel(): React.JSX.Element {
   ].some((v) => v !== undefined)
 
   const autoFillButton = (
-    <button type="button" className="btn" onClick={() => setShowAutoFill(true)}>
-      🎯 Auto-Fill
-    </button>
+    <>
+      <button type="button" className="btn" onClick={() => setShowAutoFill(true)}>
+        🎯 Auto-Fill
+      </button>
+      <button type="button" className="btn" onClick={() => setShowPatchLoadout(true)}>
+        🧩 Patch Loadout
+      </button>
+    </>
   )
-  const autoFillModal = showAutoFill && <AutoFillModal onClose={() => setShowAutoFill(false)} />
+  const autoFillModal = (
+    <>
+      {showAutoFill && <AutoFillModal onClose={() => setShowAutoFill(false)} />}
+      {showPatchLoadout && <PatchLoadoutManager onClose={() => setShowPatchLoadout(false)} />}
+    </>
+  )
 
   if (t.totalPieceCount === 0) {
     return (

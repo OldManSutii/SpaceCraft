@@ -451,3 +451,44 @@
   padding-left: 10px;
   white-space: nowrap;
 }
+
+/* Preferred Patch Loadout — one collapsible row per patch-slotted part.
+   Rendered inside a dialog, so it can't lean on .ship-planner-view scoping
+   the way .patch-panel does; these are self-contained. */
+.patch-loadout-part {
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+}
+.patch-loadout-part > summary {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.patch-loadout-summary {
+  font-size: 11px;
+}
+.patch-loadout-options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0 4px 16px;
+}
+.patch-loadout-options .patch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.patch-loadout-options .patch-row--disabled {
+  opacity: 0.45;
+}
+.patch-loadout-options .patch-effects,
+.patch-loadout-options .patch-replaces {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.patch-loadout-options .patch-replaces {
+  margin-left: auto;
+  white-space: nowrap;
+}
