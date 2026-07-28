@@ -104,6 +104,10 @@ export interface CraftingPlan {
 export interface PlansRegistry {
   activePlanId: string
   plans: Record<string, CraftingPlan>
+  /** Display order for the plan picker — `plans` is keyed by id, whose order can't be
+   *  rearranged. Optional so a registry persisted before this field reconciles cleanly;
+   *  see reconcileOrder in lib/registryOrder.ts. */
+  planOrder?: string[]
 }
 
 /** One node of the illustrative "full breakdown" tree (see craftLogic.ts). */

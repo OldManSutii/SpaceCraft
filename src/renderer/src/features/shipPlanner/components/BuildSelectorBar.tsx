@@ -3,80 +3,10 @@ import { useShipPlannerStore } from '../store'
 import { computeShipTotals } from '../shipLogic'
 import { DEFAULT_SHIP_ENVIRONMENT } from '../shipFormulas'
 import PromptDialog from '../../../components/PromptDialog'
+import ReorderModal from '../../../components/ReorderModal'
 import { alertDialog, confirmDialog } from '../../../lib/nativeDialogs'
-import type { ShipBuild } from '../types'
 
 type PromptAction = 'create' | 'duplicate' | 'rename'
-
-/**
- * Drag-or-arrows reorder list, mirroring the Base Planner's LayoutBar modal
- * (same `#reorderModal` chrome and `.reorder-row` classes) so the two
- * registries behave identically rather than each inventing their own.
- */
-function ReorderModal({
-  builds,
-  buildOrder,
-  activeBuildId,
-  onMove,
-  onClose
-}: {
-  builds: Record<string, ShipBuild>
-  buildOrder: string[]
-  activeBuildId: string
-  onMove: (from: number, to: number) => void
-  onClose: () => void
-}): React.JSX.Element {
-  const [draggingIdx, setDraggingIdx] = useState<number | null>(null)
-  return (
-    <div
-      id="reorderModal"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
-    >
-      <div className="reorder-panel">
-        <div className="reorder-header">
-          <span>Reorder ship builds</span>
-          <button type="button" onClick={onClose}>
-            ✕
-          </button>
-        </div>
-        <div id="reorderList">
-          {buildOrder.map((id, idx) => (
-            <div
-              key={id}
-              className={`reorder-row${id === activeBuildId ? ' active' : ''}${draggingIdx === idx ? ' dragging' : ''}`}
-              draggable
-              onDragStart={(e) => {
-                e.dataTransfer.setData('text/plain', String(idx))
-                e.dataTransfer.effectAllowed = 'move'
-                setDraggingIdx(idx)
-              }}
-              onDragEnd={() => setDraggingIdx(null)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault()
-                const from = parseInt(e.dataTransfer.getData('text/plain'), 10)
-                if (!Number.isNaN(from)) onMove(from, idx)
-                setDraggingIdx(null)
-              }}
-            >
-              <span className="nm">{builds[id]?.name}</span>
-              <div className="reorder-btns">
-                <button type="button" title="Move up" disabled={idx === 0} onClick={() => onMove(idx, idx - 1)}>
-                  ▲
-                </button>
-                <button type="button" title="Move down" disabled={idx === buildOrder.length - 1} onClick={() => onMove(idx, idx + 1)}>
-                  ▼
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
 
 export default function BuildSelectorBar(): React.JSX.Element {
   const builds = useShipPlannerStore((s) => s.builds)
@@ -147,6 +77,14 @@ export default function BuildSelectorBar(): React.JSX.Element {
     a.click()
   }
 
+  /** Steps through `buildOrder` — the order shown in the picker, not `builds`' key order. */
+  function cycleBuild(direction: 1 | -1): void {
+    const idx = buildOrder.indexOf(activeBuildId)
+    if (idx === -1 || buildOrder.length === 0) return
+    const nextIdx = (idx + direction + buildOrder.length) % buildOrder.length
+    switchBuild(buildOrder[nextIdx])
+  }
+
   function handleImportFile(e: React.ChangeEvent<HTMLInputElement>): void {
     const file = e.target.files?.[0]
     if (!file) return
@@ -165,6 +103,14 @@ export default function BuildSelectorBar(): React.JSX.Element {
 
   return (
     <div className="ship-selector-bar">
+      <div className="select-stepper">
+        <button type="button" title="Previous build" aria-label="Previous build" onClick={() => cycleBuild(-1)} disabled={buildOrder.length <= 1}>
+          ▲
+        </button>
+        <button type="button" title="Next build" aria-label="Next build" onClick={() => cycleBuild(1)} disabled={buildOrder.length <= 1}>
+          ▼
+        </button>
+      </div>
       <select value={activeBuildId} onChange={(e) => switchBuild(e.target.value)} aria-label="Active ship build">
         {buildOrder.map((id) => (
           <option key={id} value={id}>
@@ -178,17 +124,17 @@ export default function BuildSelectorBar(): React.JSX.Element {
       <button type="button" className="btn" onClick={() => setPromptAction('duplicate')}>
         Duplicate
       </button>
-      <button type="button" className="btn" onClick={() => setReordering(true)} disabled={buildOrder.length < 2}>
-        Reorder
-      </button>
       <button type="button" className="btn" onClick={() => setPromptAction('rename')}>
         Rename
       </button>
       <button type="button" className="btn" onClick={handleDelete}>
         Delete
       </button>
+      <button type="button" className="btn" onClick={() => setReordering(true)} disabled={buildOrder.length < 2}>
+        Reorder
+      </button>
       <button type="button" className="btn" onClick={handleClear}>
-        Clear build
+        Clear
       </button>
       <button type="button" className="btn" onClick={handleExport}>
         Export
@@ -200,9 +146,9 @@ export default function BuildSelectorBar(): React.JSX.Element {
 
       {reordering && (
         <ReorderModal
-          builds={builds}
-          buildOrder={buildOrder}
-          activeBuildId={activeBuildId}
+          title="Reorder ship builds"
+          items={buildOrder.map((id) => ({ id, name: builds[id]?.name ?? '' }))}
+          activeId={activeBuildId}
           onMove={moveBuildOrder}
           onClose={() => setReordering(false)}
         />

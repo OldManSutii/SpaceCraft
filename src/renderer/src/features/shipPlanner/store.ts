@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { createElectronStorage } from '../../store/persist'
+import { insertAfter, moveInOrder, reconcileOrder } from '../../lib/registryOrder'
 import { DEFAULT_DUAL_MODE } from './shipLogic'
 import { dedupePatchGroups, defaultAllocationsFor } from './patchLogic'
 import { usePatchLoadoutStore } from './patchLoadoutStore'
@@ -20,20 +21,9 @@ export function freshState(): ShipPlannerState {
   return { activeBuildId: build.id, builds: { [build.id]: build }, buildOrder: [build.id] }
 }
 
-/** Every build id exactly once, in `saved` order, with unknown ids dropped and any build missing from it appended. Keeps the picker honest whatever the persisted file says. */
+/** Every build id exactly once, in `saved` order, with unknown ids dropped and any build missing from it appended. See `reconcileOrder` — the same rules govern base layouts and crafting plans. */
 export function reconcileBuildOrder(saved: string[] | undefined, builds: Record<string, ShipBuild>): string[] {
-  const known = new Set(Object.keys(builds))
-  const seen = new Set<string>()
-  const out: string[] = []
-  for (const id of saved ?? []) {
-    // Dedupe as well as filter: a repeated id would render the same build
-    // twice in the picker, and React would warn on the duplicate key.
-    if (!known.has(id) || seen.has(id)) continue
-    seen.add(id)
-    out.push(id)
-  }
-  for (const id of Object.keys(builds)) if (!seen.has(id)) out.push(id)
-  return out
+  return reconcileOrder(saved, builds)
 }
 
 /**
@@ -278,26 +268,14 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
           id: makeBuildId(),
           name
         }
-        set((st) => {
-          const order = st.buildOrder.slice()
-          // Straight after its source rather than appended: a duplicate is a
-          // variant of the build it came from, and the picker should read that
-          // way without the user having to reorder it.
-          const at = order.indexOf(st.activeBuildId)
-          order.splice(at < 0 ? order.length : at + 1, 0, copy.id)
-          return { builds: { ...st.builds, [copy.id]: copy }, buildOrder: order }
-        })
+        set((st) => ({
+          builds: { ...st.builds, [copy.id]: copy },
+          buildOrder: insertAfter(st.buildOrder, copy.id, st.activeBuildId)
+        }))
         get().switchBuild(copy.id)
       },
 
-      moveBuildOrder: (from, to) =>
-        set((st) => {
-          const order = st.buildOrder.slice()
-          if (from < 0 || from >= order.length || to < 0 || to >= order.length || from === to) return st
-          const [id] = order.splice(from, 1)
-          order.splice(to, 0, id)
-          return { buildOrder: order }
-        }),
+      moveBuildOrder: (from, to) => set((st) => ({ buildOrder: moveInOrder(st.buildOrder, from, to) })),
 
       switchBuild: (id) =>
         set((st) => {

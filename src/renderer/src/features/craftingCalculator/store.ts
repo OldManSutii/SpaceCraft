@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { createElectronStorage } from '../../store/persist'
+import { insertAfter, moveInOrder, reconcileOrder } from '../../lib/registryOrder'
 import { ITEMS } from './data'
 import { bestOwnedRecipeIndex } from './blueprintStore'
 import type { CraftingPlan, PlanState, PlansRegistry } from './types'
@@ -15,7 +16,12 @@ function makePlanId(): string {
 
 function freshRegistry(): PlansRegistry {
   const id = makePlanId()
-  return { activePlanId: id, plans: { [id]: { name: 'My Plan', state: blankPlanState() } } }
+  return { activePlanId: id, plans: { [id]: { name: 'My Plan', state: blankPlanState() } }, planOrder: [id] }
+}
+
+/** The plan picker's display order, reconciled against the plans that exist — see lib/registryOrder.ts. */
+export function planOrderOf(registry: PlansRegistry): string[] {
+  return reconcileOrder(registry.planOrder, registry.plans)
 }
 
 interface CraftingPlansStore {
@@ -43,6 +49,10 @@ interface CraftingPlansStore {
   saveCurrentPlanAs: (name: string) => void
   renamePlan: (name: string) => void
   deletePlan: () => void
+  /** Reorders the plan picker — `from`/`to` index into the reconciled plan order. */
+  movePlanOrder: (from: number, to: number) => void
+  /** Overwrites the active plan's name and state from an imported file — see PlanSelectorBar.tsx. Keeps the plan's own id, so its place in the order and any hand-off pointing at it survive. */
+  importPlanData: (data: { name?: unknown; state?: unknown }) => void
   /**
    * Creates a brand-new plan from an externally-supplied materials list (the
    * receiving side of the cross-tool hand-off, see docs/TOOLS-HANDOVER.md
@@ -111,7 +121,11 @@ export const useCraftingPlansStore = create<CraftingPlansStore>()(
       createPlan: (name) => {
         const id = makePlanId()
         set((st) => ({
-          registry: { ...st.registry, plans: { ...st.registry.plans, [id]: { name, state: blankPlanState() } } }
+          registry: {
+            ...st.registry,
+            plans: { ...st.registry.plans, [id]: { name, state: blankPlanState() } },
+            planOrder: [...planOrderOf(st.registry), id]
+          }
         }))
         get().switchPlan(id)
       },
@@ -128,7 +142,9 @@ export const useCraftingPlansStore = create<CraftingPlansStore>()(
         set((st) => ({
           registry: {
             ...st.registry,
-            plans: { ...st.registry.plans, [id]: { name, state: JSON.parse(JSON.stringify(current.state)) } }
+            plans: { ...st.registry.plans, [id]: { name, state: JSON.parse(JSON.stringify(current.state)) } },
+            // Straight after its source, matching the Ship Planner's Duplicate.
+            planOrder: insertAfter(planOrderOf(st.registry), id, st.registry.activePlanId)
           }
         }))
         get().switchPlan(id)
@@ -152,7 +168,36 @@ export const useCraftingPlansStore = create<CraftingPlansStore>()(
             nextId = makePlanId()
             remainingPlans[nextId] = { name: 'My Plan', state: blankPlanState() }
           }
-          return { registry: { activePlanId: nextId, plans: remainingPlans } }
+          return {
+            registry: {
+              activePlanId: nextId,
+              plans: remainingPlans,
+              planOrder: reconcileOrder(st.registry.planOrder, remainingPlans)
+            }
+          }
+        }),
+
+      movePlanOrder: (from, to) =>
+        set((st) => ({
+          registry: { ...st.registry, planOrder: moveInOrder(planOrderOf(st.registry), from, to) }
+        })),
+
+      importPlanData: (data) =>
+        set((st) => {
+          const activeId = st.registry.activePlanId
+          const plan = st.registry.plans[activeId]
+          if (!plan) return st
+          // Spread over a blank state rather than trusting the file wholesale: an export
+          // written by an older version can be missing fields the UI reads unconditionally,
+          // and a half-populated PlanState crashes on render rather than degrading.
+          const incoming = (data?.state ?? {}) as Partial<PlanState>
+          const name = typeof data?.name === 'string' && data.name.trim() ? data.name : plan.name
+          return {
+            registry: {
+              ...st.registry,
+              plans: { ...st.registry.plans, [activeId]: { name, state: { ...blankPlanState(), ...incoming } } }
+            }
+          }
         }),
 
       importPlanFromMaterials: (name, qtyMap) => {
@@ -172,7 +217,11 @@ export const useCraftingPlansStore = create<CraftingPlansStore>()(
         })
         const state: PlanState = { ...blankPlanState(), flagged, breakdownEnabled, qty }
         set((st) => ({
-          registry: { ...st.registry, plans: { ...st.registry.plans, [id]: { name: name || 'Imported plan', state } } }
+          registry: {
+            ...st.registry,
+            plans: { ...st.registry.plans, [id]: { name: name || 'Imported plan', state } },
+            planOrder: [...planOrderOf(st.registry), id]
+          }
         }))
         get().switchPlan(id)
         return { skipped }

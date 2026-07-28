@@ -57,11 +57,22 @@
   gap: 10px;
   margin-bottom: 12px;
 }
+/* Two stacked rows: the plan itself, then the actions on its contents. The
+   whole set on one wrapping row overflowed the panel header, and flex-wrap
+   chose a different break point at every window width. */
 .crafting-calculator-view .plan-selector-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.crafting-calculator-view .plan-selector-row {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+.crafting-calculator-view .plan-selector-actions {
+  justify-content: flex-end;
 }
 .crafting-calculator-view .plan-selector-bar select {
   background: var(--panel-alt);

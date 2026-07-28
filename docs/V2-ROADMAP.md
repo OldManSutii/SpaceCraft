@@ -3273,6 +3273,53 @@ recorded `removed: ["magnetic"]`, and discarded the override with it. Full
 suite 469 pass across 25 files — 12 new, and 7 of the increase is the
 patchAvailability file running for the first time.
 
+## Post-v2.0 refinements #39: one toolbar idiom across the three planners
+
+The three registries — base layouts, ship builds, crafting plans — had drifted
+into three different toolbars. Button order differed, the Ship Planner had no
+stepper arrows, the Crafting Calculator had no Reorder/Export/Import at all,
+and "Clear build"/"Clear plan"/"Clear" were three labels for one action.
+
+All three now read: **New, Duplicate, Rename, Delete, Reorder**, then
+**Clear, Export, Import**. The Base Planner already split those two runs across
+its layout bar and grid toolbar; the Crafting Calculator now does the same with
+a second right-aligned row, because nine controls on one wrapping row broke at
+a different button at every window width. The Ship Planner keeps one row, which
+fits.
+
+**The reorder modal was duplicated, and that is how it broke.** #38's Ship
+Planner reorder shipped with markup copied from the Base Planner but no styles:
+the chrome lived in `basePlanner.css` under `.base-planner-view`, so an
+identical DOM rendered as an unstyled stack of rows. The live check at the time
+asserted row *text*, which passed either way. There is now one
+`components/ReorderModal.tsx` with its CSS unscoped in `theme.css`, used by all
+three — the only arrangement in which three call sites are actually identical
+rather than merely written to look alike.
+
+**Order handling is shared too.** `lib/registryOrder.ts` holds
+`reconcileOrder`/`moveInOrder`/`insertAfter`. `reconcileOrder` is the load-
+bearing one: it drops unknown ids, dedupes repeats, and appends anything the
+saved order never mentioned — that last clause is what lets an order array be
+added to an already-persisted store, since `undefined` reconciles to the
+`Record`'s own key order, exactly what was rendered before. `PlansRegistry`
+gained `planOrder` on those terms, and `reconcileBuildOrder` is now a one-line
+delegate so ship builds and crafting plans cannot diverge.
+
+**Per-plan Export/Import is new.** It writes `{ name, state }` and, on import,
+spreads the file over a blank `PlanState` rather than trusting it wholesale —
+an export from an older version can omit a field the UI reads unconditionally,
+and a half-populated state crashes on render instead of degrading. Import
+overwrites the active plan in place, keeping its id so its slot in the order
+survives.
+
+**Verified** live across all three views: Ship Planner reads New, Duplicate,
+Rename, Delete, Reorder, Clear, Export, Import with working ▲/▼ stepping; its
+reorder modal now computes `position: fixed`, the 75% scrim and a 360px
+bordered panel. Crafting Calculator renders two stacked rows whose right edges
+align to the same pixel (1172/1172), and a reorder there survives into the
+picker and the persisted `planOrder`. Full suite 489 pass across 27 files, 20
+new.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.

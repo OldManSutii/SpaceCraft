@@ -1,69 +1,8 @@
 import { useState } from 'react'
 import { useBasePlannerStore } from '../store'
 import PromptDialog from '../../../components/PromptDialog'
+import ReorderModal from '../../../components/ReorderModal'
 import { alertDialog, confirmDialog } from '../../../lib/nativeDialogs'
-
-function ReorderModal({ onClose }: { onClose: () => void }): React.JSX.Element {
-  const layouts = useBasePlannerStore((s) => s.layoutsState.layouts)
-  const activeLayoutId = useBasePlannerStore((s) => s.layoutsState.activeLayoutId)
-  const moveLayoutOrder = useBasePlannerStore((s) => s.moveLayoutOrder)
-  const [draggingIdx, setDraggingIdx] = useState<number | null>(null)
-
-  return (
-    <div
-      id="reorderModal"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
-    >
-      <div className="reorder-panel">
-        <div className="reorder-header">
-          <span>Reorder layouts</span>
-          <button type="button" onClick={onClose}>
-            ✕
-          </button>
-        </div>
-        <div id="reorderList">
-          {layouts.map((l, idx) => (
-            <div
-              key={l.id}
-              className={`reorder-row${l.id === activeLayoutId ? ' active' : ''}${draggingIdx === idx ? ' dragging' : ''}`}
-              draggable
-              onDragStart={(e) => {
-                e.dataTransfer.setData('text/plain', String(idx))
-                e.dataTransfer.effectAllowed = 'move'
-                setDraggingIdx(idx)
-              }}
-              onDragEnd={() => setDraggingIdx(null)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault()
-                const from = parseInt(e.dataTransfer.getData('text/plain'), 10)
-                if (!Number.isNaN(from)) moveLayoutOrder(from, idx)
-                setDraggingIdx(null)
-              }}
-            >
-              <span className="nm">{l.name}</span>
-              <div className="reorder-btns">
-                <button type="button" title="Move up" disabled={idx === 0} onClick={() => moveLayoutOrder(idx, idx - 1)}>
-                  ▲
-                </button>
-                <button
-                  type="button"
-                  title="Move down"
-                  disabled={idx === layouts.length - 1}
-                  onClick={() => moveLayoutOrder(idx, idx + 1)}
-                >
-                  ▼
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
 
 type PromptAction = 'new' | 'duplicate' | 'rename'
 
@@ -76,6 +15,7 @@ export default function LayoutBar(): React.JSX.Element {
   const renameLayout = useBasePlannerStore((s) => s.renameLayout)
   const deleteLayout = useBasePlannerStore((s) => s.deleteLayout)
   const toggleActive = useBasePlannerStore((s) => s.toggleActive)
+  const moveLayoutOrder = useBasePlannerStore((s) => s.moveLayoutOrder)
   const [reorderOpen, setReorderOpen] = useState(false)
   const [promptAction, setPromptAction] = useState<PromptAction | null>(null)
 
@@ -145,7 +85,15 @@ export default function LayoutBar(): React.JSX.Element {
       <button type="button" onClick={() => setReorderOpen(true)}>
         Reorder
       </button>
-      {reorderOpen && <ReorderModal onClose={() => setReorderOpen(false)} />}
+      {reorderOpen && (
+        <ReorderModal
+          title="Reorder layouts"
+          items={layouts.map((l) => ({ id: l.id, name: l.name }))}
+          activeId={activeLayoutId}
+          onMove={moveLayoutOrder}
+          onClose={() => setReorderOpen(false)}
+        />
+      )}
 
       {promptAction === 'new' && (
         <PromptDialog
