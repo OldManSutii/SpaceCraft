@@ -20,6 +20,14 @@ export interface Recipe {
    *   it's excluded entirely rather than tagged here).
    * - `'notImplemented'` — the item's own CDB description is prefixed
    *   `[NOT IMPL]`, marking a feature that was designed but never shipped.
+   * - `'noKnownSource'` — the craft's unlockType is 1: no permit grants it
+   *   and it isn't a blueprint drop either, so nothing in the data says how
+   *   a player would ever obtain it. All 16 are tier-III Patches, Barrier/
+   *   Heavy Shields or Thermite; three carry a `PH` (placeholder) craft id,
+   *   one already reads `[NOT IMPL]`, and Thermite's only input (Aluminum
+   *   Powder) is itself unimplemented with no recipe at all. Player-confirmed
+   *   as unobtainable — the same player holds four *other* tier-III patches,
+   *   all of which are ordinary unlockType-2 blueprints.
    *
    * Measured overlap, which is why one flag can't stand in for the other:
    * of the 51 items carrying NOT IMPL, only **12** have unlockType 3
@@ -29,7 +37,21 @@ export interface Recipe {
    * item does not exist in game. The description text is the only signal
    * that catches these.
    */
-  tier?: 'cannotUnlock' | 'notImplemented'
+  tier?: 'cannotUnlock' | 'notImplemented' | 'noKnownSource'
+  /**
+   * How a player obtains this recipe, from the game's own `unlockType` enum
+   * (see permits.ts and docs/V2-ROADMAP.md):
+   *  - `'permit'` — granted by one or more character Permits, managed in the
+   *    Permit Manager. 260 recipes.
+   *  - `'blueprint'` — an individual Blueprint item drop, managed in the
+   *    Blueprint Manager. 68 recipes.
+   *  - `'default'` — craftable from the start. 15 recipes that the game marks
+   *    permit-unlocked but which no obtainable permit actually grants; gating
+   *    them would make real items ("Long Haul Booster") permanently
+   *    uncraftable, so they're left ungated.
+   *  - `'cannotUnlock'` / `'noKnownSource'` — not obtainable; see `tier`.
+   */
+  unlockSource?: 'permit' | 'blueprint' | 'default' | 'cannotUnlock' | 'noKnownSource'
 }
 
 export interface MinedFrom {

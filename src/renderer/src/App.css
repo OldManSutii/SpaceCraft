@@ -106,6 +106,20 @@
   font-size: 13px;
   font-weight: 600;
 }
+.permit-row {
+  align-items: flex-start;
+}
+.permit-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.permit-row-prereqs,
+.permit-row-unlocks {
+  line-height: 1.4;
+}
 .settings-section {
   border-top: 1px solid var(--border);
   padding-top: 12px;

@@ -151,7 +151,7 @@ const PATCHES_BY_KEY = {}
 const ITEMS: ItemsMap = Object.fromEntries(
   [...HULL_FRAMES, ...SHIP_PARTS].map((p) => [
     p.itemName,
-    { category: 'Ship Parts', gameTier: null, value: 100, weight: 10, recipes: [{ inputs: {}, output: 1, byproducts: {}, machine: 'Assembler', machineTime: '1m', handTime: null, power: null }] }
+    { category: 'Ship Parts', gameTier: null, value: 100, weight: 10, recipes: [{ inputs: {}, output: 1, byproducts: {}, machine: 'Assembler', machineTime: '1m', handTime: null, power: null, unlockSource: 'blueprint' }] }
   ])
 )
 const RAW_INFO: RawInfoMap = {}

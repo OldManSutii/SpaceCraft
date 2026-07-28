@@ -8,7 +8,7 @@ const ITEMS: ItemsMap = {
     value: 5,
     weight: 1,
     recipes: [
-      { inputs: {}, output: 1, byproducts: {}, machine: 'Smelter', machineTime: '10s', handTime: null, power: null }
+      { inputs: {}, output: 1, byproducts: {}, machine: 'Smelter', machineTime: '10s', handTime: null, power: null, unlockSource: 'blueprint' }
     ]
   },
   'Steel Ingot': {
@@ -17,8 +17,8 @@ const ITEMS: ItemsMap = {
     value: 20,
     weight: 1,
     recipes: [
-      { inputs: {}, output: 1, byproducts: {}, machine: 'Smelter', machineTime: '20s', handTime: null, power: null },
-      { inputs: {}, output: 1, byproducts: {}, machine: 'Recycling Plant', machineTime: '30s', handTime: null, power: null }
+      { inputs: {}, output: 1, byproducts: {}, machine: 'Smelter', machineTime: '20s', handTime: null, power: null, unlockSource: 'blueprint' },
+      { inputs: {}, output: 1, byproducts: {}, machine: 'Recycling Plant', machineTime: '30s', handTime: null, power: null, unlockSource: 'blueprint' }
     ]
   },
   'Copper Ingot': {
@@ -30,8 +30,8 @@ const ITEMS: ItemsMap = {
       // Index 0: gain = 1 * 10 = 10. Index 1: gain = 5 * 10 = 50 -- clearly
       // the better recipe by cost alone, used to prove ownership actually
       // overrides the cost-based pick rather than just agreeing with it.
-      { inputs: {}, output: 1, byproducts: {}, machine: 'Smelter', machineTime: '10s', handTime: null, power: null },
-      { inputs: {}, output: 5, byproducts: {}, machine: 'Recycling Plant', machineTime: '10s', handTime: null, power: null }
+      { inputs: {}, output: 1, byproducts: {}, machine: 'Smelter', machineTime: '10s', handTime: null, power: null, unlockSource: 'blueprint' },
+      { inputs: {}, output: 5, byproducts: {}, machine: 'Recycling Plant', machineTime: '10s', handTime: null, power: null, unlockSource: 'blueprint' }
     ]
   }
 }

@@ -1,0 +1,1786 @@
+{
+  "permits": [
+    {
+      "id": "P_Combat4",
+      "name": "[NOT IMPL]",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Combat3"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Combat 4"
+      ],
+      "notImplemented": true,
+      "recipeKeys": []
+    },
+    {
+      "id": "P_Combat3",
+      "name": "[NOT IMPL]",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Combat2"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Combat 3"
+      ],
+      "notImplemented": true,
+      "recipeKeys": []
+    },
+    {
+      "id": "P_Combat2",
+      "name": "[NOT IMPL]",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Combat1"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Combat 2"
+      ],
+      "notImplemented": true,
+      "recipeKeys": []
+    },
+    {
+      "id": "P_Combat1",
+      "name": "[NOT IMPL]",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Combat 1"
+      ],
+      "notImplemented": true,
+      "recipeKeys": []
+    },
+    {
+      "id": "P_ShipCrafting3",
+      "name": "Advanced Frames",
+      "cost": 30000,
+      "derived": false,
+      "requiresPermits": [
+        "P_Modular3",
+        "P_ShipCrafting2"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Small Solid Frame Casing#0",
+        "Solid Frame 12x6x2#0",
+        "Solid Frame 16x6x2#0",
+        "Solid Frame 4x3x1#0",
+        "Solid Frame 6x3x1#0",
+        "Solid Frame 8x3x1#0",
+        "Solid Frame 8x6x2#0",
+        "Solid Frame Casing#0",
+        "Unbending Beam#0"
+      ]
+    },
+    {
+      "id": "P_Exploration2",
+      "name": "Advanced Spectrometry",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Exploration1"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Exploration 2"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "\"Pathfinder\" Cockpit#0",
+        "Cosmic Navigator#0",
+        "Diffraction Grating#0",
+        "Scanalyzer Beta#0",
+        "Spectral Resource Detector#0"
+      ]
+    },
+    {
+      "id": "P_Exploration6",
+      "name": "Aegir Experimental Sponsorship",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Exploration 6"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "\"Quiet Breeze\" Thruster#0",
+        "AE \"Skygazer\" Deck#0",
+        "Fusion Generator#0",
+        "Isotopic Generator#0",
+        "Paradoxical Battery#0",
+        "Stealth Micro-Projector#0"
+      ]
+    },
+    {
+      "id": "P_Asteroid",
+      "name": "Asteroid Mining",
+      "cost": 1000,
+      "derived": false,
+      "requiresPermits": [
+        "P_ElectricMotors"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Elmerium Engine#0",
+        "Reactive Shield#0",
+        "Small Reactive Shield#0"
+      ]
+    },
+    {
+      "id": "P_BaseFactory",
+      "name": "Automated Factories",
+      "cost": 450,
+      "derived": false,
+      "requiresPermits": [
+        "P_FirstBase"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Drone#0",
+        "Microchip#0",
+        "Steel Ingot#0",
+        "Structural Beam#1"
+      ]
+    },
+    {
+      "id": "P_ShipCrafting2",
+      "name": "Better Titanium",
+      "cost": 7000,
+      "derived": false,
+      "requiresPermits": [
+        "P_ShipCrafting"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "\"Condor\" Wing#0",
+        "B-Titanium Ingot#0",
+        "Heavy-Duty Beam#0",
+        "Inert Plate#0",
+        "Small Titanium Part Casing#0",
+        "Titanium 12x6x2#0",
+        "Titanium 16x6x2#0",
+        "Titanium 4x3x1#0",
+        "Titanium 4x3x2#0",
+        "Titanium 6x3x1#0",
+        "Titanium 6x3x2#0",
+        "Titanium 8x3x1#0",
+        "Titanium 8x3x2#0",
+        "Titanium 8x6x2#0",
+        "Titanium Part Casing#0"
+      ]
+    },
+    {
+      "id": "P_SheetAndCargo",
+      "name": "Cargo Accommodation",
+      "cost": 100,
+      "derived": false,
+      "requiresPermits": [
+        "P_Modular0"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Headlight#0",
+        "Light Strip#0",
+        "Metal Sheet#3",
+        "Small Cargo Hold#0",
+        "Spot Light#0"
+      ]
+    },
+    {
+      "id": "P_VanadiumBattery",
+      "name": "Chemical Battery",
+      "cost": 3000,
+      "derived": false,
+      "requiresPermits": [
+        "P_Plumbing"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Battery Module#0",
+        "Chemical Battery#0"
+      ]
+    },
+    {
+      "id": "P_Explosives",
+      "name": "Chemical Explosives",
+      "cost": 800,
+      "derived": false,
+      "requiresPermits": [
+        "P_ElectricMotors"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Blasting Missile#0",
+        "Single-Tube Missile Launcher#0",
+        "Small Cartridge#0",
+        "Small Missile Airframe#0",
+        "Solid Explosive#0"
+      ]
+    },
+    {
+      "id": "P_Technology3",
+      "name": "Combustion Engine",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Technology2"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Technology 3"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "\"Grasshopper\" Thruster#0",
+        "Construction Tool 3.0#0",
+        "Small Fuel Generator#0"
+      ]
+    },
+    {
+      "id": "P_Science3",
+      "name": "Crystal Structuring",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Science2"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Science 3"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "\"Voidseeker\" Thruster#0",
+        "Hyper Lens#0",
+        "Quantic Graphenoid#0"
+      ]
+    },
+    {
+      "id": "P_AutoControl",
+      "name": "Customized Controls",
+      "cost": 400,
+      "derived": false,
+      "requiresPermits": [
+        "P_BaseFactory"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Booster Control Mod#0",
+        "Mining Laser Control Mod#0"
+      ]
+    },
+    {
+      "id": "P_Technology2",
+      "name": "Economic Expansion",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Technology1"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Technology 2"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "\"Beaver\" Cockpit#0",
+        "Construction Tool 2.0#0"
+      ]
+    },
+    {
+      "id": "P_ElectricMotors",
+      "name": "Electric Motors",
+      "cost": 150,
+      "derived": false,
+      "requiresPermits": [
+        "P_CrystalOptic",
+        "P_SheetAndCargo"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Concrete#1",
+        "Flywheel Battery#0",
+        "Motor#0"
+      ]
+    },
+    {
+      "id": "P_CrystalOptic",
+      "name": "Electromagnetism",
+      "cost": 100,
+      "derived": false,
+      "requiresPermits": [
+        "P_Modular0"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Crystalline Focuser#0",
+        "Magnetic Coil#1",
+        "Overclocked Mining Laser#0",
+        "Simple Mining Laser#0",
+        "Simple Resource Detector#0"
+      ]
+    },
+    {
+      "id": "P_Technology8",
+      "name": "Energy Support",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Technology7"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Technology 8"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Power Projector#0"
+      ]
+    },
+    {
+      "id": "P_Technology1",
+      "name": "Footprint Management",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Technology 1"
+      ],
+      "notImplemented": false,
+      "recipeKeys": []
+    },
+    {
+      "id": "P_Science5",
+      "name": "Heat Management",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Science4"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Science 5"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Boiler Heater#0",
+        "Ciliary Lens#0",
+        "Electric Heater#0"
+      ]
+    },
+    {
+      "id": "P_Technology4",
+      "name": "Interplanetary Commuting",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Technology3"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Technology 4"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "\"Anvil\" Cockpit#0",
+        "Shuttle#0"
+      ]
+    },
+    {
+      "id": "P_Bottling",
+      "name": "Liquid Logistics",
+      "cost": 800,
+      "derived": false,
+      "requiresPermits": [
+        "P_Plumbing"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Stainless Bottle#7"
+      ]
+    },
+    {
+      "id": "P_Technology7",
+      "name": "Logistical Scaling",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Technology6"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Technology 7"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Freighter#0"
+      ]
+    },
+    {
+      "id": "P_Combat5",
+      "name": "Luo Ri Experimental Sponsorship",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Combat4"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Combat 5"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "LR \"Interceptor\" Cockpit#0",
+        "LR \"Marauder\" Deck#0",
+        "LR \"Raptor\" Cockpit#0"
+      ]
+    },
+    {
+      "id": "P_Technology6",
+      "name": "Meitner&Karls Experimental Sponsorship",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Technology 6"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "\"Grasshopper\" Thruster#0",
+        "M&K \"Foreman\" Deck#0",
+        "Personal Capsule#0",
+        "Power Shuttle#0"
+      ]
+    },
+    {
+      "id": "P_Science1",
+      "name": "Metalloid Gelling",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Science 1"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Silicone Gel#0"
+      ]
+    },
+    {
+      "id": "P_Exploration8",
+      "name": "Moderation Fields",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Exploration7"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Exploration 8"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Big Mag-Plasma Tank#0",
+        "Stealth Macro-Projector#0"
+      ]
+    },
+    {
+      "id": "P_EngineCrafting",
+      "name": "Modular Structures",
+      "cost": 300,
+      "derived": false,
+      "requiresPermits": [
+        "P_FirstBase"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "\"Brick\" Cockpit#0",
+        "\"Cart Pusher\" Thruster#0",
+        "Hall Alternator#0"
+      ]
+    },
+    {
+      "id": "P_Modular0",
+      "name": "Modular Systems",
+      "cost": 40,
+      "derived": false,
+      "requiresPermits": [],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Nut and Bolt#0",
+        "Scanalyzer Alpha#0",
+        "Small Module Kit#0",
+        "Wire#0"
+      ]
+    },
+    {
+      "id": "P_Modular2",
+      "name": "Modular Systems 2",
+      "cost": 2000,
+      "derived": false,
+      "requiresPermits": [
+        "P_ElectricMotors"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Cargo Hold#0",
+        "Hi-Pi Laser#0",
+        "Module Kit#0",
+        "Overclocked Hi-Pi Laser#0",
+        "Strong Metal Sheet#2"
+      ]
+    },
+    {
+      "id": "P_Modular3",
+      "name": "Modular Systems 3",
+      "cost": 18000,
+      "derived": false,
+      "requiresPermits": [
+        "P_Plumbing"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "High-Grade Metal Sheet#0",
+        "Hydraulic Actuator#0",
+        "Large Cargo Hold#0",
+        "Large Module Kit#0",
+        "Unbendinium Ingot#0"
+      ]
+    },
+    {
+      "id": "P_Science2",
+      "name": "Molecular Materials",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Science1"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Science 2"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "\"Cocoon\" Cockpit#0",
+        "Alu-K Ingot#0",
+        "Graphene#0",
+        "Semiconductor Substrate#0",
+        "Small Radiator#0",
+        "Thermal Sheet#0"
+      ]
+    },
+    {
+      "id": "P_Exploration7",
+      "name": "Optimal FTL Experience",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Exploration6"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Exploration 7"
+      ],
+      "notImplemented": false,
+      "recipeKeys": []
+    },
+    {
+      "id": "P_FirstBase",
+      "name": "Personal Factory",
+      "cost": 300,
+      "derived": false,
+      "requiresPermits": [
+        "P_ElectricMotors"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Base Deploy Kit#0",
+        "Construction Tool#0",
+        "Stainless Plate#0"
+      ]
+    },
+    {
+      "id": "P_Exploration3",
+      "name": "Plasma Containment",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Exploration2"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Exploration 3"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "\"Quiet Breeze\" Thruster#0",
+        "Confinement Bottle#0",
+        "Confinement Bottle#1",
+        "Confinement Chamber#0",
+        "Mag-Plasma Bottle#0",
+        "Mag-Plasma Tank#0",
+        "Monomagnetic Sheet#0",
+        "Small Mag-Plasma Tank#0"
+      ]
+    },
+    {
+      "id": "P_Plumbing",
+      "name": "Plumbing",
+      "cost": 2500,
+      "derived": false,
+      "requiresPermits": [
+        "P_BaseFactory",
+        "P_Modular2"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Pump#0",
+        "Simple Hose Pump#0",
+        "Small Liquid Tank#0",
+        "Watertight Pipe#2"
+      ]
+    },
+    {
+      "id": "P_Exploration4",
+      "name": "Refined Superluminal Travel",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Exploration3"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Exploration 4"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "\"Wanderback\" Cockpit#0",
+        "FTL Engine - Heavy#0",
+        "FTL Engine - Light#0",
+        "FTL Engine - Mid-weight#0",
+        "Mimetic Detector#0"
+      ]
+    },
+    {
+      "id": "P_ShipCrafting",
+      "name": "Ship of Steel",
+      "cost": 3000,
+      "derived": false,
+      "requiresPermits": [
+        "P_BaseFactory",
+        "P_EngineCrafting"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "\"Catfin\" Spoiler#0",
+        "\"Nimbus\" Spoiler#0",
+        "\"Warden\" Wing#0",
+        "Small Steel Part Casing#0",
+        "Steel 4x3x1#0",
+        "Steel 4x3x2#0",
+        "Steel 6x3x1#0",
+        "Steel 6x3x2#0",
+        "Steel 8x3x1#0",
+        "Steel 8x3x2#0",
+        "Support Hardware#0"
+      ]
+    },
+    {
+      "id": "P_PowerBasic",
+      "name": "Solar Panel",
+      "cost": 300,
+      "derived": false,
+      "requiresPermits": [
+        "P_FirstBase"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Medium Solar Panel#0",
+        "Small Solar Panel#0",
+        "Solar Cell#0"
+      ]
+    },
+    {
+      "id": "P_Exploration5",
+      "name": "Spacetime Hole-Punching",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Exploration4"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Exploration 5"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Pathway Kernel#0",
+        "Spacetime Puncher#0"
+      ]
+    },
+    {
+      "id": "P_Exploration1",
+      "name": "Superluminal Travel",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Exploration 1"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "FTL Engine - Eco#0"
+      ]
+    },
+    {
+      "id": "P_Levinium",
+      "name": "Very Light Alloys",
+      "cost": 30000,
+      "derived": false,
+      "requiresPermits": [
+        "P_ShipCrafting2"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Levinium 4x3x2#0",
+        "Levinium 6x3x2#0",
+        "Levinium 8x3x2#0",
+        "Levinium Ingot#0",
+        "Mercury#1",
+        "Small Levinium Part Casing#0",
+        "Very Light Plate#0"
+      ]
+    },
+    {
+      "id": "P_Science4",
+      "name": "Xenic Adaptation",
+      "cost": 0,
+      "derived": false,
+      "requiresPermits": [
+        "P_Science3"
+      ],
+      "requiresItems": [],
+      "requiresAttributes": [
+        "Science 4"
+      ],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Farming Tool#0",
+        "Metallic Fertilizer#0",
+        "Neutral Fertilizer#0"
+      ]
+    },
+    {
+      "id": "P_Aluminium",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Aluminum Ore"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Aluminum Ingot#0"
+      ]
+    },
+    {
+      "id": "P_Aluminium_Nugget",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Aluminum Nugget"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Aluminum Ingot#2"
+      ]
+    },
+    {
+      "id": "P_AquamarineCrystal1",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Aquamarine"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Aluminum Ingot#3",
+        "Silicon Ingot#1"
+      ]
+    },
+    {
+      "id": "P_AquamarineCrystal2",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_AquamarineCrystal1"
+      ],
+      "requiresItems": [
+        "Aquamarine"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Aquamarine#0",
+        "h-Crystal Matrix#0"
+      ]
+    },
+    {
+      "id": "P_AzuriteCrystal1",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Azurite Stone"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Copper Ingot#1"
+      ]
+    },
+    {
+      "id": "P_AzuriteMalachiteCrystal2",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_AzuriteCrystal1"
+      ],
+      "requiresItems": [
+        "Azurite Stone"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Azurite Stone#0",
+        "Malachite Stone#0",
+        "m-Crystal Matrix#0"
+      ]
+    },
+    {
+      "id": "P_Brine",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Brine Water"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Water#1"
+      ]
+    },
+    {
+      "id": "P_BrineBottling",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_Bottling"
+      ],
+      "requiresItems": [
+        "Brine Water"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Brine Water Bottle#0",
+        "Brine Water#0",
+        "Stainless Bottle#0"
+      ]
+    },
+    {
+      "id": "P_CalcifiedInvariant",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Calcified Invariant"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Quantum Beacon#0"
+      ]
+    },
+    {
+      "id": "P_Calcite",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Calcite"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Lime#0"
+      ]
+    },
+    {
+      "id": "P_Cinnabar",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Cinnabar"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Mercury#2"
+      ]
+    },
+    {
+      "id": "P_Copper",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Copper Nugget"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Copper Ingot#3"
+      ]
+    },
+    {
+      "id": "P_Copper2",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Copper Ore"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Copper Ingot#0"
+      ]
+    },
+    {
+      "id": "P_DiamondCrystal1",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Diamond"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": []
+    },
+    {
+      "id": "P_DiamondCrystal2",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_DiamondCrystal1"
+      ],
+      "requiresItems": [
+        "Diamond"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Diamond#0",
+        "c-Crystal Matrix#0"
+      ]
+    },
+    {
+      "id": "P_DreamSporule",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Dream Sporule"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Elmerium Dust#0"
+      ]
+    },
+    {
+      "id": "P_Elmerium",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Elmerium Nugget"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Elmerium Core#0",
+        "Elmerium Core#1"
+      ]
+    },
+    {
+      "id": "P_EmeraldCrystal1",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Emerald"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": []
+    },
+    {
+      "id": "P_EmeraldCrystal2",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_EmeraldCrystal1"
+      ],
+      "requiresItems": [
+        "Emerald"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Emerald#0",
+        "h-Crystal Matrix#1"
+      ]
+    },
+    {
+      "id": "P_EthanolBottling",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_Bottling"
+      ],
+      "requiresItems": [
+        "Ethanol"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Ethanol Bottle#0",
+        "Ethanol#0",
+        "Stainless Bottle#1"
+      ]
+    },
+    {
+      "id": "P_GraphiteCrystal1",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Graphite Crystal"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Carbonic Superfuel#0",
+        "Carbonic Superfuel#1"
+      ]
+    },
+    {
+      "id": "P_GraphiteCrystal2",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_GraphiteCrystal1"
+      ],
+      "requiresItems": [
+        "Graphite Crystal"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Graphite Crystal#0",
+        "h-Crystal Matrix#2"
+      ]
+    },
+    {
+      "id": "P_HematiteCrystal1",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Hematite"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Iron Ingot#2"
+      ]
+    },
+    {
+      "id": "P_HematiteCrystal2",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_HematiteCrystal1"
+      ],
+      "requiresItems": [
+        "Hematite"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Hematite#0",
+        "h-Crystal Matrix#3"
+      ]
+    },
+    {
+      "id": "P_Iron",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Iron Nugget"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Iron Ingot#1"
+      ]
+    },
+    {
+      "id": "P_Iron2",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Iron Ore"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Iron Ingot#0"
+      ]
+    },
+    {
+      "id": "P_Kaolinite",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Kaolinite"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Thermal Wool#0",
+        "Thermo Suit Chip#0"
+      ]
+    },
+    {
+      "id": "P_MalachiteCrystal1",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Malachite Stone"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Copper Ingot#2"
+      ]
+    },
+    {
+      "id": "P_MalachiteCrystal2",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_MalachiteCrystal1"
+      ],
+      "requiresItems": [
+        "Malachite Stone"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Azurite Stone#0",
+        "Malachite Stone#0",
+        "m-Crystal Matrix#1"
+      ]
+    },
+    {
+      "id": "P_MercuryBottling",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_Bottling"
+      ],
+      "requiresItems": [
+        "Mercury"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Mercury Bottle#0",
+        "Mercury#0",
+        "Stainless Bottle#2"
+      ]
+    },
+    {
+      "id": "P_Platinum",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Platinum Ore"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Platinum Ingot#0"
+      ]
+    },
+    {
+      "id": "P_Platinum_Nugget",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Platinum Nugget"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Platinum Ingot#1"
+      ]
+    },
+    {
+      "id": "P_Pyrite1",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Pyrite"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Iron Ingot#3"
+      ]
+    },
+    {
+      "id": "P_Pyrite2",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_Pyrite1"
+      ],
+      "requiresItems": [
+        "Pyrite"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Pyrite#0",
+        "c-Crystal Matrix#1"
+      ]
+    },
+    {
+      "id": "P_QuartzCrystal1",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Quartz"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Silicon Ingot#2",
+        "Silicon Ingot#4"
+      ]
+    },
+    {
+      "id": "P_QuartzCrystal2",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_QuartzCrystal1"
+      ],
+      "requiresItems": [
+        "Quartz"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Quartz#0",
+        "h-Crystal Matrix#4"
+      ]
+    },
+    {
+      "id": "P_Silicium",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Silicate"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Silicon Ingot#3"
+      ]
+    },
+    {
+      "id": "P_Silver",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Silver Nugget"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Silver Ingot#0"
+      ]
+    },
+    {
+      "id": "P_ThermalPasteBottling",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_Bottling"
+      ],
+      "requiresItems": [
+        "Thermal Paste"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Stainless Bottle#4",
+        "Thermal Paste Bottle#0",
+        "Thermal Paste#0"
+      ]
+    },
+    {
+      "id": "P_ThermalPlating",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_ShipCrafting"
+      ],
+      "requiresItems": [
+        "Thermal Sheet"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Thermal \"Catfin\" Spoiler#0",
+        "Thermal \"Nimbus\" Spoiler#0",
+        "Thermal \"Warden\" Spoiler#0",
+        "Thermal Steel 4x3x1#0",
+        "Thermal Steel 4x3x2#0",
+        "Thermal Steel 6x3x1#0",
+        "Thermal Steel 6x3x2#0",
+        "Thermal Steel 8x3x1#0",
+        "Thermal Steel 8x3x2#0"
+      ]
+    },
+    {
+      "id": "P_ThermalPlating2",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_ShipCrafting2"
+      ],
+      "requiresItems": [
+        "Thermal Sheet"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Thermal \"Condor\" Wing#0",
+        "Thermal Titanium 12x6x2#0",
+        "Thermal Titanium 16x6x2#0",
+        "Thermal Titanium 4x3x1#0",
+        "Thermal Titanium 4x3x2#0",
+        "Thermal Titanium 6x3x1#0",
+        "Thermal Titanium 6x3x2#0",
+        "Thermal Titanium 8x3x1#0",
+        "Thermal Titanium 8x3x2#0",
+        "Thermal Titanium 8x6x2#0"
+      ]
+    },
+    {
+      "id": "P_Titanium",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Titanium Ore"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Titanium Ingot#0"
+      ]
+    },
+    {
+      "id": "P_Titanium2",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Titanium Nugget"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Titanium Ingot#1"
+      ]
+    },
+    {
+      "id": "P_Tungsten",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Tungsten Ore"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Tungsten Ingot#0"
+      ]
+    },
+    {
+      "id": "P_Tungsten_Nugget",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Tungsten Nugget"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Tungsten Ingot#1"
+      ]
+    },
+    {
+      "id": "P_Vanadium",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Vanadium Ore"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Vanadium Ingot#0"
+      ]
+    },
+    {
+      "id": "P_Vitriol",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Sulphuric Acid"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Sulphuric Acid#1",
+        "Water#2"
+      ]
+    },
+    {
+      "id": "P_VitriolBottling",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_Bottling"
+      ],
+      "requiresItems": [
+        "Sulphuric Acid"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Stainless Bottle#3",
+        "Sulphuric Acid Bottle#0",
+        "Sulphuric Acid#0"
+      ]
+    },
+    {
+      "id": "P_WaterBottling",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_Bottling"
+      ],
+      "requiresItems": [
+        "Water"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Stainless Bottle#5",
+        "Water Bottle#0",
+        "Water#0"
+      ]
+    },
+    {
+      "id": "P_WheatFarming",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Spacekorn Seed"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": []
+    },
+    {
+      "id": "P_WheatFarmingFrost",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_WheatFarming"
+      ],
+      "requiresItems": [
+        "Frost Pulp"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Thermal Paste#1"
+      ]
+    },
+    {
+      "id": "P_WheatFarmingPlain",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_WheatFarming"
+      ],
+      "requiresItems": [
+        "Plain Pulp"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Acidic Fertilizer#0",
+        "Carbonic Fertilizer#0",
+        "Xenic Protein#0"
+      ]
+    },
+    {
+      "id": "P_WheatFarmingSeed2",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_WheatFarming"
+      ],
+      "requiresItems": [
+        "Spacekorn Seed"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Xenic Oil#1"
+      ]
+    },
+    {
+      "id": "P_WheatFarmingSour",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_WheatFarming"
+      ],
+      "requiresItems": [
+        "Sour Pulp"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Ethanol#1"
+      ]
+    },
+    {
+      "id": "P_WoolyKorn",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Wooly Korn"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Spacekorn Seed#0"
+      ]
+    },
+    {
+      "id": "P_XenoticOilBottling",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [
+        "P_Bottling"
+      ],
+      "requiresItems": [
+        "Xenic Oil"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Stainless Bottle#6",
+        "Xenic Oil Bottle#0",
+        "Xenic Oil#0"
+      ]
+    },
+    {
+      "id": "P_Zirco",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Zirconium Nugget"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Zirconium Ingot#1"
+      ]
+    },
+    {
+      "id": "P_Zirco2",
+      "name": null,
+      "cost": 0,
+      "derived": true,
+      "requiresPermits": [],
+      "requiresItems": [
+        "Zirconium Ore"
+      ],
+      "requiresAttributes": [],
+      "notImplemented": false,
+      "recipeKeys": [
+        "Zirconium Ingot#0"
+      ]
+    }
+  ]
+}

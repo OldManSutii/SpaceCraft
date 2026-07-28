@@ -6,10 +6,17 @@ import { useSettingsStore } from '../store/settings'
 import OwnershipBadge from './OwnershipBadge'
 
 /**
- * Blueprint ownership management panel (roadmap Item 4) — lets the player
- * mark which recipes they actually own in-game, individually or in bulk.
- * Mirrors DialogHost/SettingsDialog's overlay/panel structure and CSS
- * classes rather than introducing new modal chrome.
+ * Blueprint ownership panel — the recipes granted by an individual Blueprint
+ * item drop, which the player owns one at a time.
+ *
+ * Scoped to `unlockSource: 'blueprint'` only (68 of 376 recipes). Everything
+ * granted by a character Permit lives in the Permit Manager instead, because
+ * a permit grants its whole group at once: listing those here let a player
+ * mark one Levinium hull piece unowned while its siblings stayed owned, which
+ * the game makes impossible. See permits.ts.
+ *
+ * Mirrors DialogHost/SettingsDialog's overlay/panel structure and CSS classes
+ * rather than introducing new modal chrome.
  */
 export default function BlueprintManager({ onClose }: { onClose: () => void }): React.JSX.Element {
   const [query, setQuery] = useState('')
@@ -23,6 +30,7 @@ export default function BlueprintManager({ onClose }: { onClose: () => void }): 
     const q = query.trim().toLowerCase()
     return Object.keys(ITEMS)
       .filter(isItemVisible)
+      .filter((name) => ITEMS[name].recipes.some((r) => r.unlockSource === 'blueprint'))
       .filter((name) => name.toLowerCase().includes(q))
       .sort()
   }, [query, showUnobtainable])
@@ -40,8 +48,9 @@ export default function BlueprintManager({ onClose }: { onClose: () => void }): 
       <div className="prompt-dialog-panel blueprint-manager-panel">
         <div className="prompt-dialog-title">Blueprint Manager</div>
         <div className="prompt-dialog-message">
-          Mark which recipes you actually own in-game — unowned recipes stay visible (flagged, not hidden) but
-          auto-selection/auto-plans prefer an owned recipe when one exists.
+          Recipes from Blueprint item drops — mark which you actually own in-game. Unowned recipes stay visible
+          (flagged, not hidden) but auto-selection/auto-plans prefer an owned one when it exists. Recipes granted by a
+          character Permit are managed in the Permit Manager.
         </div>
 
         <div className="blueprint-manager-bulk-row">
@@ -65,7 +74,9 @@ export default function BlueprintManager({ onClose }: { onClose: () => void }): 
           {itemNames.length === 0 && <div className="no-results">No items match your filter.</div>}
           {itemNames.map((name) => {
             const item = ITEMS[name]
-            const recipes = item.recipes.map((r, i) => ({ recipe: r, index: i })).filter(({ recipe }) => isRecipeAvailable(recipe))
+            const recipes = item.recipes
+              .map((r, i) => ({ recipe: r, index: i }))
+              .filter(({ recipe }) => recipe.unlockSource === 'blueprint' && isRecipeAvailable(recipe))
             if (recipes.length === 0) return null
             return (
               <div className="blueprint-manager-item" key={name}>

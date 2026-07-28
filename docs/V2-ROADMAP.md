@@ -2493,6 +2493,121 @@ window state excluded, wiping every data file on disk drops the app back to
 a default build, restoring returns the original build and rewrites all
 seven files, and a single-build file is rejected with the message above.
 
+## Post-v2.0 refinements #28: Permit Manager, and splitting recipe availability
+
+Reported problem: a player could mark Levinium 4x3x2 unowned while leaving
+the other two Levinium hull pieces owned — impossible in game, where the one
+"Very Light Alloys" permit grants all of them. Recipe availability actually
+works two ways, and the Blueprint Manager was modelling only one.
+
+### What the CDB turned out to support
+
+`permit.unlocks.craft[]` is an explicit permit → recipe mapping, and
+`craft.unlockType` is the game's own "how do you obtain this" enum:
+
+| unlockType | meaning | our recipes |
+|---|---|---|
+| 0 | Permit | 260 (+15 downgraded, below) |
+| 2 | Blueprint drop | 68 |
+| 1 | no known source | 16 |
+| 3 | Cannot_Unlock | 17 |
+| 4/5/6 | study actions, dismantle, base decor | not modelled |
+
+**All 376 of our recipe rows matched a CDB craft uniquely** (on output name +
+input set, matching against every output so byproduct-shaped unbottling rows
+resolve too), with zero ambiguity — so the split is exact rather than
+heuristic. The user's own example confirms the reading: `Wire` (1x Copper) is
+unlockType 0 from "Modular Systems", while `BP_IronWire` and
+`BP_AluminiumWire` are unlockType 2 with no permit.
+
+There are **no per-recipe "Blueprint: X" items** in the CDB — one generic
+`Blueprint` item exists and the game names instances at runtime from the
+craft. So blueprint-ness comes from unlockType, not an item list.
+
+### The naming problem, and the field that dissolved it
+
+55 of the 107 craft-granting permits have an empty `name`, including
+`P_ThermalPlating`/`P_ThermalPlating2` which grant 19 hull pieces between
+them. No second source has names — the Drive `permit.csv` is the same export.
+
+`permit@requires` resolved it. Requirements come in three kinds — another
+permit, an **item**, or a character attribute — and the discriminator is
+exact:
+
+| | requires permits/attributes | requires an item |
+|---|---|---|
+| **Named** (52) | all 52 | none |
+| **Nameless** (55) | 22 (also item) | all 55 |
+
+Nameless ⟺ item-triggered. Those are the permits the game auto-grants on
+discovering a material (`P_Iron` ← Iron Nugget) and never shows as permits,
+exactly as the player described. So they are **computed, not listed**: the
+Permit Manager shows only the earnable ones, and a derived permit resolves
+from its prerequisites. Owning "Ship of Steel" turns on the Thermal Steel
+hulls with no `P_ThermalPlating` row for anyone to find.
+
+The player's recollection that Thermal Steel needs *both* "Molecular
+Materials" and "Ship of Steel" is right, and the data has it — as two
+separate permits: Molecular Materials grants the **Thermal Sheet** input,
+Ship of Steel grants the **hull pieces**. Nothing needed hand-tagging.
+
+### Design
+
+- `permits.json` is generated from the CDB and committed (the export isn't).
+  Each recipe in `items.json` gains an `unlockSource`.
+- Ownership splits into `ownedPermits` + `ownedBlueprints`, with
+  `ownedRecipeKeys` **derived** from both. That keeps the ~20 existing call
+  sites unchanged, and makes the invariant structural: partial ownership of a
+  permit group has nowhere to live in the model, rather than merely being
+  unreachable through the UI.
+- The Permit Manager enforces the tech tree — checking a permit checks its
+  prerequisites, unchecking one cascades to its dependents — so "Better
+  Titanium without Ship of Steel" is equally unrepresentable.
+- Migration from the old flat set: blueprint recipes carry across directly; a
+  permit is taken as owned only if *every* recipe it granted was marked
+  owned, since anything less was expressing a state the new model rejects.
+
+### Four data traps found while building
+
+1. **11 unlockType-0 crafts are referenced by no permit at all**, plus a few
+   more only by `[NOT IMPL]` permits. Gating those would have made real items
+   ("Long Haul Booster", "Silent Thruster") permanently uncraftable, so they
+   are tagged `'default'` — available from the start. 15 recipes.
+2. **`Locked` is a sentinel, not a permit.** The four faction "Experimental
+   Sponsorship" permits pair it with an attribute requirement
+   (Exploration ≥ 6), meaning "earned by rank, not bought from the tree".
+   Treating it as a real prerequisite made all four unsatisfiable.
+3. **Emitting only craft-granting permits left holes in the tree** —
+   `P_Technology1` grants nothing we model but sits between two nodes that
+   do, so prerequisite resolution silently failed there. Structural permits
+   are now back-filled transitively.
+4. **`[NOT IMPL]` permits leaked into the UI** via that back-fill, showing
+   three rows literally titled "[NOT IMPL]". Flagged in the data and excluded
+   from selection — a permit that doesn't exist isn't one you can have
+   earned. Caught only by driving the real UI.
+
+### unlockType 1 treated as unobtainable
+
+16 recipes, player-confirmed: all tier-III Patches, the Barrier/Heavy
+Shields, and Thermite. Three carry `PH` (placeholder) craft ids, Heavy Shield
+already reads `[NOT IMPL]`, and Thermite's only input — Aluminum Powder — is
+itself unimplemented with no recipe at all, so it is literally unmakeable.
+Decisive check: the four tier-III patches the player *does* own (Mag-Plasma
+III, Light Dodging III, Charted Skies III, Radar Range III) are all ordinary
+unlockType-2 blueprints, so tier alone was never the signal. Tagged
+`tier: 'noKnownSource'`, gated behind "Show unobtainable items".
+
+### Verified
+
+Live under Electron: Permit Manager lists 41 rows with real names and XP
+costs, no nameless ids and no `[NOT IMPL]`; searching "Levinium" finds "Very
+Light Alloys · 30,000 XP" (search covers what a permit unlocks, not just its
+name). Unchecking it flips **all three** Levinium hull pieces to Unowned
+together and re-checking restores all three — the reported bug is now
+unrepresentable. Blueprint Manager drops from 376 recipes to 58 items,
+contains no Levinium hull, and shows Wire with exactly its two blueprint
+recipes (Iron Ingot, Aluminium Ingot). Full suite 391 pass, 14 new.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.

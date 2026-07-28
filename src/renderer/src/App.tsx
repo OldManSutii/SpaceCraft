@@ -7,6 +7,7 @@ import ShipPlannerView from './views/ShipPlannerView'
 import DialogHost from './components/DialogHost'
 import SettingsDialog from './components/SettingsDialog'
 import BlueprintManager from './components/BlueprintManager'
+import PermitManager from './components/PermitManager'
 import './App.css'
 
 const TABS: { id: TabId; label: string }[] = [
@@ -21,6 +22,7 @@ export default function App(): React.JSX.Element {
   const setActiveTab = useAppShell((s) => s.setActiveTab)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [blueprintManagerOpen, setBlueprintManagerOpen] = useState(false)
+  const [permitManagerOpen, setPermitManagerOpen] = useState(false)
   const [overlayVisible, setOverlayVisibleState] = useState(false)
 
   useEffect(() => {
@@ -62,7 +64,16 @@ export default function App(): React.JSX.Element {
           <button
             type="button"
             className="app-tabbar-settings-btn app-tabbar-labeled-btn"
-            title="Manage which recipes/blueprints you actually own in-game"
+            title="Manage which character Permits you've earned in-game"
+            aria-label="Manage permits"
+            onClick={() => setPermitManagerOpen(true)}
+          >
+            <span aria-hidden="true">🎫</span> Permits
+          </button>
+          <button
+            type="button"
+            className="app-tabbar-settings-btn app-tabbar-labeled-btn"
+            title="Manage which Blueprint drops you actually own in-game"
             aria-label="Manage blueprints"
             onClick={() => setBlueprintManagerOpen(true)}
           >
@@ -97,6 +108,7 @@ export default function App(): React.JSX.Element {
       <DialogHost />
       {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
       {blueprintManagerOpen && <BlueprintManager onClose={() => setBlueprintManagerOpen(false)} />}
+      {permitManagerOpen && <PermitManager onClose={() => setPermitManagerOpen(false)} />}
     </div>
   )
 }
