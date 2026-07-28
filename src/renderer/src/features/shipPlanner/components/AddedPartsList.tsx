@@ -223,14 +223,17 @@ export default function AddedPartsList({ parts }: { parts: ShipParts }): React.J
             </span>
             <span className="plan-cell mode">
               {dualMode && (
-                <label className="toggle-label" title="Combat isn't implemented in the game yet -- non-combat mode is the accurate default. Switch this on only to see this part's stats in its combat mode.">
-                  <input
-                    type="checkbox"
-                    checked={(modeOverrides[key] ?? DEFAULT_DUAL_MODE) === 'attack'}
-                    onChange={(e) => setPartMode(key, e.target.checked ? 'attack' : DEFAULT_DUAL_MODE)}
-                  />
-                  <span>Combat mode</span>
-                </label>
+                <button
+                  type="button"
+                  className={`toggle-btn${(modeOverrides[key] ?? DEFAULT_DUAL_MODE) === 'attack' ? ' active' : ''}`}
+                  aria-pressed={(modeOverrides[key] ?? DEFAULT_DUAL_MODE) === 'attack'}
+                  title="Combat isn't implemented in the game yet -- non-combat mode is the accurate default. Switch this on only to see this part's stats in its combat mode."
+                  onClick={() =>
+                    setPartMode(key, (modeOverrides[key] ?? DEFAULT_DUAL_MODE) === 'attack' ? DEFAULT_DUAL_MODE : 'attack')
+                  }
+                >
+                  Combat mode
+                </button>
               )}
             </span>
             <span className="plan-cell active">

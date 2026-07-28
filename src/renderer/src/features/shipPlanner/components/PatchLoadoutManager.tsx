@@ -72,7 +72,7 @@ export default function PatchLoadoutManager({ onClose }: { onClose: () => void }
           <button type="button" className="btn" onClick={clearAll} disabled={configured === 0}>
             Clear all defaults
           </button>
-          <span className="sub">
+          <span className="settings-toggle-desc">
             {configured === 0 ? 'No defaults set' : `${configured} part${configured === 1 ? '' : 's'} configured`}
           </span>
         </div>

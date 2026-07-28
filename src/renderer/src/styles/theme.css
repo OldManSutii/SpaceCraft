@@ -287,6 +287,29 @@ select {
 }
 
 /* Shared recipe-selection popup — see RecipePickerModal.tsx (basePlanner). */
+/* The filter sits inside the actions row, left of Cancel: the list can be
+   hundreds of rows (255 for the Assembler) and a field at the top would
+   scroll away with it. `justify-content: flex-end` on the row already pushes
+   Cancel right, so the input only needs to claim the remaining space. */
+.recipe-picker-actions {
+  align-items: center;
+}
+.recipe-picker-filter {
+  flex: 1;
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.recipe-picker-filter:focus {
+  outline: 1.5px solid var(--teal);
+  border-color: var(--teal);
+}
+
 .recipe-picker-panel {
   width: 480px;
   max-height: 80vh;

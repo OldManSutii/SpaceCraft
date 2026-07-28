@@ -211,32 +211,16 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
               />
               <span>Use my preferred patches</span>
             </label>
-            <div className="autofill-note">
-              Fits the defaults from Patch Loadout while searching, so quantities are chosen against the patched
-              numbers — a Large Solar Panel with Generator Patch: Power III counts as 1,200 power, not 1,000, and the
-              build needs fewer of them. Parts you&apos;ve patched by hand, and locked parts, keep what they have.
-            </div>
 
             <label className="autofill-owned-toggle">
               <input type="checkbox" checked={requireFtlEngine} onChange={(e) => setRequireFtlEngine(e.target.checked)} />
               <span>Always fit an FTL Engine</span>
             </label>
-            <div className="autofill-note">
-              The game doesn&apos;t require one, so without this the search will strip a drive it sees no objective value
-              in. A ship with no FTL Engine can never leave the system it&apos;s in, which is rarely what you want — turn
-              this off only for a deliberately system-bound build. Locking the engine you want also protects it.
-            </div>
 
             <label className="autofill-owned-toggle">
               <input type="checkbox" checked={optimalFtlEngine} onChange={(e) => setOptimalFtlEngine(e.target.checked)} />
-              <span>Optimal FTL Engine (keep ship weight within the engine&apos;s rating)</span>
+              <span>Optimal FTL Engine</span>
             </label>
-            <div className="autofill-note">
-              Keeps total weight inside the equipped FTL Engine&apos;s &quot;Optimal up to&quot; rating, so jumps don&apos;t cost
-              extra mag-plasma — fitting a bigger engine (up to the Heavy&apos;s 5,000t) when the build needs one. Only
-              Light/Mid-weight/Heavy publish an optimal weight, so while this is on the Eco and Advanced engines aren&apos;t
-              used. A locked FTL Engine is never swapped — its own rating becomes the cap.
-            </div>
 
             <div className="autofill-effort-row">
               <span className="autofill-effort-label">Search effort</span>

@@ -262,7 +262,7 @@ export default function ShipTotalsPanel(): React.JSX.Element {
             ₵{fmt(t.totalCraftValue)} value · {fmt(t.totalCraftWeight)} SU
           </span>
           <button type="button" className="btn" onClick={sendToCraftingPlan}>
-            📦 Send to Crafting Plan
+            📦 Crafting Plan
           </button>
         </div>
         <div className="plan-mats-table">

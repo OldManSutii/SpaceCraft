@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react'
 import { recipeOptionsForMachine, outputPerHour, recipePower, type RecipeOption } from '../../../data/machineRecipes'
 import { fmt } from '../../craftingCalculator/format'
 import { useOwnedRecipes } from '../../../components/useOwnedRecipes'
@@ -12,6 +13,12 @@ import OwnershipBadge from '../../../components/OwnershipBadge'
  * fields, with an explicit "not modeled" for power rather than omitting it
  * silently. Mirrors DialogHost.tsx/BlueprintManager.tsx's overlay/panel
  * convention rather than introducing new modal chrome.
+ *
+ * Honours "Hide unowned recipes" like every other recipe list — it read
+ * ownership only to draw the badge, and never filtered, so the setting had
+ * no effect here. Options are sorted by output item name (then by inputs, so
+ * several recipes for the same item keep a stable order), and filterable:
+ * the Assembler alone offers 255, where scanning for one by eye is slow.
  */
 export default function RecipePickerModal({
   machineName,
@@ -24,8 +31,16 @@ export default function RecipePickerModal({
   onSelect: (key: string) => void
   onClose: () => void
 }): React.JSX.Element {
-  const { isOwned } = useOwnedRecipes()
-  const options = recipeOptionsForMachine(machineName)
+  const { isOwned, isVisible } = useOwnedRecipes()
+  const [query, setQuery] = useState('')
+
+  const options = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return recipeOptionsForMachine(machineName)
+      .filter((o) => isVisible(o.key))
+      .filter((o) => !q || o.itemName.toLowerCase().includes(q) || Object.keys(o.recipe.inputs).some((n) => n.toLowerCase().includes(q)))
+      .sort((a, b) => a.itemName.localeCompare(b.itemName) || Object.keys(a.recipe.inputs).join().localeCompare(Object.keys(b.recipe.inputs).join()))
+  }, [machineName, query, isVisible])
 
   function describeInputs(o: RecipeOption): string {
     const entries = Object.entries(o.recipe.inputs)
@@ -51,7 +66,11 @@ export default function RecipePickerModal({
       <div className="prompt-dialog-panel recipe-picker-panel">
         <div className="prompt-dialog-title">Choose a recipe</div>
         <div className="recipe-picker-list">
-          {options.length === 0 && <div className="text-muted">No recipes available for {machineName}.</div>}
+          {options.length === 0 && (
+            <div className="text-muted">
+              {query.trim() ? `No ${machineName} recipes match “${query.trim()}”.` : `No recipes available for ${machineName}.`}
+            </div>
+          )}
           {options.map((o) => (
             <button
               type="button"
@@ -71,7 +90,14 @@ export default function RecipePickerModal({
             </button>
           ))}
         </div>
-        <div className="prompt-dialog-actions">
+        <div className="prompt-dialog-actions recipe-picker-actions">
+          <input
+            type="text"
+            className="search-input recipe-picker-filter"
+            placeholder="Filter by output or ingredient…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
           <button type="button" className="prompt-dialog-btn" onClick={onClose}>
             Cancel
           </button>
