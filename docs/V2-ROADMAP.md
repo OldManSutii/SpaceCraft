@@ -2788,7 +2788,31 @@ start-available recipe is a coherent thing for a future data pull to hold.
 
 Aluminum Ingot and Silicon Ingot are the two that matter for blast radius:
 both keep 3–4 other permit-sourced recipes, so only the dead route is
-flagged and the items stay fully craftable. The six affected **ship parts**
+flagged and the items stay fully craftable.
+
+**Their shared recipe is a hole in the game's own permit tree — confirmed in
+game, not inferred.** Both flags are one craft: `AluminiumIngot_Emerald`,
+3× Emerald → 1 Aluminum Ingot + 2 Silicon Ingot at the Smelter. The
+crystal-smelting permits follow a strict `P_<Crystal>Crystal1` naming
+pattern and each grants its own crystal's ingot craft — `P_QuartzCrystal1`,
+`P_HematiteCrystal1`, `P_AzuriteCrystal1`, `P_MalachiteCrystal1`, and
+`P_AquamarineCrystal1` → `AluminiumIngot_Aquamarine`, an exact structural
+twin of the Emerald craft (same machine, same 3-in, same 1+2 out).
+`P_EmeraldCrystal1` **exists, sits in the right place in the tree, and
+unlocks nothing at all.** `P_EmeraldCrystal2` does correctly grant Emerald
+gathering, so the crystal itself is obtainable — there is simply no way to
+smelt it. The player checked directly: the Smelter will not accept Emeralds.
+So this stays flagged, and the flag is a faithful model of the game rather
+than a workaround. `P_Turquoise` has the same empty-unlocks shape, which is
+consistent with Turquoise Bead having no usable recipe either.
+
+Turquoise Bead and Pressure-tight Pipe are **items the player does hold** —
+looted from shipwrecks — with no craft route. Only their recipes are
+flagged; neither item carries `hidden`, so both stay visible and usable as
+inputs everywhere. That is the intended shape for "real item, dead recipe",
+and Pressure-tight Pipe already carried `minedFrom` data besides.
+
+The six affected **ship parts**
 also needed `hidden: true` in `shipParts.json` — that is the flag
 `buildCandidatePool()` reads, and without it Auto-Fill would keep proposing
 them however they were tiered in `items.json`. That was the player's actual
