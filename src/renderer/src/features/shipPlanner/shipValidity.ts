@@ -61,6 +61,32 @@ export function checkPowerStorage(powerStorage: number): ShipValidityIssue | nul
 }
 
 /**
+ * `'The engine force is insufficient. Increase the engine's Force or decrease
+ * Weight.'` — the game's own ship-editor message, sitting in the blocking
+ * group of that catalog alongside the cockpit and power rules, not in the
+ * `<warn>`-markup group with the three advisory ones.
+ *
+ * `shipFormulas.isUnderpowered()` has computed this since the first Ship
+ * Planner round, but only ever to *colour* the Engine Force stat — it never
+ * entered `validityIssues`, so Auto-Fill's repair phase could not see it and
+ * had no reason to fit an engine at all. A player asking why a default
+ * Auto-Fill run came back with zero power draw is what surfaced that: the
+ * answer was an engineless ship, which the game would refuse to build.
+ *
+ * Effectively "a ship needs at least one engine", since any ship with weight
+ * needs force to match it — but stated as the game states it, against
+ * weight rather than as a part count, because that is the rule that actually
+ * has to hold.
+ */
+export function checkEngineForce(shipWeight: number, engineForce: number): ShipValidityIssue | null {
+  if (shipWeight <= 0 || engineForce >= shipWeight) return null
+  return {
+    id: 'engine-force',
+    message: `Engine Force ${Math.round(engineForce).toLocaleString()} t is below the ship's ${Math.round(shipWeight).toLocaleString()} t weight — the ship can't move. Add engine Force or cut weight.`
+  }
+}
+
+/**
  * Total Power Storage must cover total Power Usage, because the game routes
  * *all* draw through the batteries — generation only refills them, it never
  * feeds a module directly. So generation exceeding usage is not sufficient,

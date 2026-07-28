@@ -2854,6 +2854,71 @@ the storage rule — that is covered by the unit tests, where a
 thrust-maximizing build holds storage >= usage throughout. Full suite 403
 pass, 7 new.
 
+## Post-v2.0 refinements #32: Engine Force was never a validity rule
+
+Came from a player question about #31's own verification run: *"how did that
+result in no power draw? 1 engine is required for a ship to be valid, which
+would automatically have some power draw."* Correct, and the run had produced
+an engineless ship.
+
+**The rule existed and was half-wired.** `shipFormulas.isUnderpowered()`
+(weight > 0 && engineForce < weight) has been computed since the first Ship
+Planner round — but only ever to *colour* the Engine Force stat red. It never
+entered `validityIssues`, so Auto-Fill's repair phase could not see it and had
+no reason to fit an engine at all. The game's own catalog lists *"The engine
+force is insufficient. Increase the engine's Force or decrease Weight."* in
+the blocking group, alongside the cockpit and power rules — not in the
+`<warn>`-markup group with the three advisory ones. New
+`checkEngineForce()`, stated against weight as the game states it rather than
+as a part count, since that is the rule that actually has to hold.
+
+### The weighting band, now with a principled shape
+
+This made three graded terms competing in one score, and getting the bands
+right took three deadlocks — each one caught by a fixture, none by reasoning.
+The resolution is that **the band depends on what fixes a rule and what
+creates it**:
+
+| Term | Band | Why |
+|---|---|---|
+| Binary validity issue | 1000 | baseline |
+| Module slot overflow | 500/slot | baseline |
+| Power Storage deficit | 550 + 300·severity | fixed by a **Battery**, an *internal module* — must **exceed 500** or the slot it costs cancels it out |
+| Engine Force deficit | 300 + 150·severity | fixed by an **Engine**, a `ShipPart` costing no slot — must stay **under 500**, because a deficit is typically *created* by adding hull, the very move that fixes a slot overflow |
+| Require FTL Engine | 800 | binary; FTL Engine is an internal module, so must exceed 500 |
+
+And **every graded term must stay under 1000**, because a move can fix a
+binary rule while creating a graded deficit: adding the cockpit to an empty
+build resolves `cockpit-count` but gives the ship weight it has no force for.
+At a 1000 ceiling that trade nets exactly zero and the cockpit is never
+added — the search stalled two moves in with no cockpit at all.
+
+The first attempt priced power and force identically at 550+300. That
+stranded hull: the fixture's Hull A weighs 50 and its Weak Engine lifted
+exactly 50, so every hull piece opened a deficit costing more than the slot
+it resolved, and the search stopped with no hull. Which exposed a second
+thing —
+
+### The fixture was unrealistic, and had been hiding behind a missing rule
+
+Fixture engines were rated force 50 against a 50t hull piece: one engine per
+hull piece, where the real catalog's Heavy FTL Engine is rated to 5,000t.
+That was invisible while Engine Force wasn't enforced. Rescaled to 500/1000
+so one engine carries ~10 hull, matching real proportions. 17 failures went
+to 1.
+
+The last one was a genuine premise change rather than a scale problem:
+`objectiveMax caps a maximize goal` assumed the optimize phase started from
+zero engines, which is no longer true now that repair fits one for force. Its
+build now carries a locked Weak Engine so the optimize phase is measured on
+its own.
+
+**Verified** live under Electron: a default Auto-Fill run now returns Engine
+Force 300t against Weight 300t (previously 0 against a ship with weight),
+Usage 135 MA against 1,000 MAs storage, a `"Cart Pusher"` Thruster and an
+`FTL Engine - Light` in the build, and zero validity issues. Full suite 408
+pass, 5 new.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.

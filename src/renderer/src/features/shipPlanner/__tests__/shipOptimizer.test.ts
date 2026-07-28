@@ -48,7 +48,11 @@ const SHIP_PARTS: ShipPartDef[] = [
     itemName: 'Weak Engine',
     category: 'Engine',
     stats: {
-      force: { value: 50, unit: 't' },
+      // Force is what a single engine can lift. Sized so one engine carries
+      // ~10 Hull A (weight 50 each), matching the real catalog's proportions
+      // -- at the original 50 an engine lifted exactly one hull piece, which
+      // made every build unliftable once Engine Force became a hard rule.
+      force: { value: 500, unit: 't' },
       thrust: { value: 10, unit: 'np/s' },
       systemRequirements: { value: 30, unit: 'SP' },
       powerConsumption: { value: 5, unit: 'MA' }
@@ -59,7 +63,7 @@ const SHIP_PARTS: ShipPartDef[] = [
     itemName: 'Strong Engine',
     category: 'Engine',
     stats: {
-      force: { value: 100, unit: 't' },
+      force: { value: 1000, unit: 't' },
       thrust: { value: 30, unit: 'np/s' },
       systemRequirements: { value: 60, unit: 'SP' },
       powerConsumption: { value: 15, unit: 'MA' }
@@ -295,6 +299,17 @@ describe('runAutoFill', () => {
     expect((result.parts['ftl__small'] ?? 0) + (result.parts['ftl__large'] ?? 0) + (result.parts['ftl__uncapped'] ?? 0)).toBe(1)
   })
 
+  it('fits engines to carry the ship, rather than returning a hull that cannot move', () => {
+    // The reported symptom was a default Auto-Fill run coming back with zero
+    // power draw -- i.e. no engines -- because Engine Force was only ever a
+    // stat colour, never a validity issue the repair phase could see.
+    const result = runAutoFill({ parts: {} }, {}, { objectiveKey: 'totalPieceCount', direction: 'minimize', constraints: [] })
+    expect(result.satisfied).toBe(true)
+    expect(result.totals.validityIssues).toEqual([])
+    expect(result.totals.engineForce).toBeGreaterThanOrEqual(result.totals.raw.weight ?? 0)
+    expect((result.parts['engine__weak'] ?? 0) + (result.parts['engine__strong'] ?? 0)).toBeGreaterThan(0)
+  })
+
   it('keeps Power Storage above total Power Usage, since all draw routes through the batteries', () => {
     // Generation is deliberately ample (the fixture generator makes 10 per
     // unit and the search may add as many as it likes); what must hold is
@@ -528,13 +543,17 @@ describe('runAutoFill', () => {
   })
 
   it('objectiveMax caps a maximize goal, stopping once the real value reaches it instead of chasing more', () => {
-    const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'battery__basic': 1 } }
-    const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }
+    // A locked Weak Engine carries the hull's weight from the start, so the
+    // repair phase has no Engine Force gap of its own to close and the
+    // optimize phase is measured on its own -- without it, repair fits an
+    // engine for force and the count below stops being about objectiveMax
+    // at all.
+    const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'battery__basic': 1, 'engine__weak': 1 } }
+    const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true, 'engine__weak': true }
     const result = runAutoFill(build, locked, { objectiveKey: 'raw.thrust', direction: 'maximize', objectiveMax: 15, constraints: [] })
-    const engineQty = (result.parts['engine__strong'] ?? 0) + (result.parts['engine__weak'] ?? 0)
     // Strong Engine alone (thrust 30) already clears the cap in one move --
     // a search that kept chasing the uncapped maximum would add more.
-    expect(engineQty).toBe(1)
+    expect(result.parts['engine__strong'] ?? 0).toBe(1)
     expect(result.totals.raw.thrust).toBeGreaterThanOrEqual(15)
   })
 

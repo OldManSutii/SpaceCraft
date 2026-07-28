@@ -20,6 +20,7 @@ import {
   checkCockpitCount,
   checkInstallOnceCounts,
   checkPowerProduction,
+  checkEngineForce,
   checkPowerStorage,
   checkPowerStorageCoversUsage,
   checkDecorationCap,
@@ -491,6 +492,7 @@ export function computeShipTotals(
     checkPowerProduction(totalPowerGeneration),
     checkPowerStorage(powerStorage),
     checkPowerStorageCoversUsage(powerStorage, totalPowerUsage),
+    checkEngineForce(weight, engineForce),
     checkDecorationCap(decorationPointsUsed, decorationCapacity),
     checkModuleSlots(moduleSlotsUsed, moduleSlotCapacity)
   ].filter((issue): issue is ShipValidityIssue => issue !== null)

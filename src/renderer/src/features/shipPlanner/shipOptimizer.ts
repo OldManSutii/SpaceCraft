@@ -405,16 +405,56 @@ function evaluate(
   // then clears the slot, and a move that only *narrows* the deficit is still
   // visible through the tail. Capped at 1000 so a graded issue never
   // outweighs a plain binary one.
+  // Engine Force vs Weight is the third rule needing grading, and the most
+  // obviously so: adding an engine also adds weight, so a binary issue would
+  // let a heavier engine look identical to a lighter one that actually
+  // closes the gap. Normalized against weight, same shape as the power term
+  // and for the same reason.
+  const forceDeficit = Math.max(0, (totals.raw.weight ?? 0) - totals.engineForce)
+  const forceShortfall = (totals.raw.weight ?? 0) > 0 ? forceDeficit / (totals.raw.weight ?? 1) : 0
+  const forcePenalty = forceDeficit > 0 ? FORCE_FLOOR + forceShortfall * FORCE_TAIL : 0
   const powerDeficit = Math.max(0, totals.powerUsage - totals.powerStorage)
   const powerShortfall = totals.powerUsage > 0 ? powerDeficit / totals.powerUsage : 0
-  const powerPenalty = powerDeficit > 0 ? 600 + powerShortfall * 400 : 0
-  const gradedIssues = (slotShortfall > 0 ? 1 : 0) + (powerDeficit > 0 ? 1 : 0)
+  const powerPenalty = powerDeficit > 0 ? POWER_FLOOR + powerShortfall * POWER_TAIL : 0
+  const gradedIssues = (slotShortfall > 0 ? 1 : 0) + (powerDeficit > 0 ? 1 : 0) + (forceDeficit > 0 ? 1 : 0)
   return {
     totals,
-    violationScore: (hardIssueCount - gradedIssues) * 1000 + slotShortfall * 500 + powerPenalty + (missingRequiredFtl ? 800 : 0) + constraintGap,
+    violationScore: (hardIssueCount - gradedIssues) * 1000 + slotShortfall * 500 + powerPenalty + forcePenalty + (missingRequiredFtl ? 800 : 0) + constraintGap,
     satisfied: hardIssueCount === 0 && allTrulySatisfied
   }
 }
+
+/**
+ * Weights for the graded violation terms, which must sit in *different*
+ * bands depending on what fixes them and what creates them. Each edge below
+ * was learned by deadlocking the search; none is a tuning preference.
+ *
+ * A binary validity issue scores 1000, and a module-slot overflow 500 per
+ * slot.
+ *
+ * **Power Storage: floor above 500.** It is fixed by adding a Battery, and a
+ * Battery is an *internal module* — it costs a slot. If closing the deficit
+ * scored less than the slot it creates, the Battery is never added and
+ * adding hull first gains nothing.
+ *
+ * **Engine Force: total below 500.** The asymmetry is the point. Force is
+ * fixed by adding an Engine, which is a `ShipPart` and costs *no* slot, so
+ * there is no slot to outweigh — but a force deficit is typically *created*
+ * by adding hull, which is the very move that fixes a slot overflow. Price
+ * it above 500 and hull becomes unattractive, stranding the slot violation
+ * forever: the fixture has hull weighing exactly one engine's force, so
+ * every hull piece opens a deficit, and at a 550 floor the search stalled
+ * with no hull at all.
+ *
+ * **Both strictly below 1000.** A move can fix a binary rule while creating
+ * a graded deficit — adding the cockpit to an empty build resolves
+ * `cockpit-count` but gives the ship weight it has no engine force for. At a
+ * 1000 ceiling that trade nets exactly zero and the cockpit is never added.
+ */
+const POWER_FLOOR = 550
+const POWER_TAIL = 300
+const FORCE_FLOOR = 300
+const FORCE_TAIL = 150
 
 const EPSILON = 1e-6
 

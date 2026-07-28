@@ -4,6 +4,7 @@ import {
   checkInstallOnceCounts,
   checkPowerProduction,
   checkPowerStorage,
+  checkEngineForce,
   checkPowerStorageCoversUsage,
   checkDecorationCap
 } from '../shipValidity'
@@ -80,5 +81,29 @@ describe('checkPowerStorageCoversUsage', () => {
 
   it('says nothing about a ship that draws no power', () => {
     expect(checkPowerStorageCoversUsage(0, 0)).toBeNull()
+  })
+})
+
+describe('checkEngineForce', () => {
+  // The game's own blocking message: "The engine force is insufficient."
+  // isUnderpowered() computed this from the first Ship Planner round but only
+  // ever coloured a stat with it -- it never reached validityIssues, so
+  // Auto-Fill had no reason to fit an engine and could return a ship the game
+  // would refuse to build.
+  it('flags a ship whose engines cannot lift it', () => {
+    expect(checkEngineForce(500, 300)?.id).toBe('engine-force')
+  })
+
+  it('flags a ship with weight and no engine at all -- the reported case', () => {
+    expect(checkEngineForce(105, 0)?.id).toBe('engine-force')
+  })
+
+  it('passes once force matches weight', () => {
+    expect(checkEngineForce(500, 500)).toBeNull()
+    expect(checkEngineForce(500, 900)).toBeNull()
+  })
+
+  it('says nothing about a build with no weight yet', () => {
+    expect(checkEngineForce(0, 0)).toBeNull()
   })
 })
