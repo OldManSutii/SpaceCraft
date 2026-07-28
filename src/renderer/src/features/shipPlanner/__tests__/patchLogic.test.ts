@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { patchSlotsForKey, compatiblePatchesForKey } from '../patchLogic'
+import { patchSlotsForKey, compatiblePatchesForKey, dedupePatchFamilies, familyMateOf, withPatchAssigned } from '../patchLogic'
 
 // Exercises the real data files directly (shipParts.json/patches.json), unlike
 // shipLogic.test.ts's synthetic fixtures — this module's whole job is to read
@@ -60,5 +60,72 @@ describe('compatiblePatchesForKey', () => {
   it('includes PowerEfficiency for a dual-mode Missile Launcher, gated on the powerUsage stat carried in its modes rather than its top-level stats', () => {
     const patches = compatiblePatchesForKey('weapon__8-tube-missile-launcher')
     expect(patches.some((p) => p.family === 'PowerEfficiency')).toBe(true)
+  })
+})
+
+const SYS_I = 'system__module-patch-system-i'
+const SYS_II = 'system__module-patch-system-ii'
+const SYS_III = 'system__module-patch-system-iii'
+const BAT_I = 'battery__battery-patch-overload-i'
+const BAT_II = 'battery__battery-patch-overload-ii'
+
+describe('withPatchAssigned -- one patch per family, however many slots', () => {
+  it('replaces a family-mate rather than stacking with it', () => {
+    // The reported rule: equipping System III means no other System patch.
+    // Previously all three could be ticked on a 3-slot module for triple the
+    // effect, which the game cannot produce.
+    expect(withPatchAssigned([SYS_I], SYS_III, 3)).toEqual([SYS_III])
+    expect(withPatchAssigned([SYS_I, SYS_II], SYS_III, 3)).toEqual([SYS_III])
+  })
+
+  it('keeps other families untouched while swapping within one', () => {
+    expect(withPatchAssigned([BAT_I, SYS_I], SYS_III, 3)).toEqual([BAT_I, SYS_III])
+  })
+
+  it('adds a new family when there is a free slot', () => {
+    expect(withPatchAssigned([SYS_III], BAT_I, 3)).toEqual([SYS_III, BAT_I])
+  })
+
+  it('refuses a new family once slots are full', () => {
+    const full = [SYS_III, BAT_I]
+    expect(withPatchAssigned(full, 'laser__laser-patch-mining-power-i', 2)).toEqual(full)
+  })
+
+  it('still allows a same-family swap at full slots, since it is size-neutral', () => {
+    expect(withPatchAssigned([SYS_I, BAT_I], SYS_III, 2)).toEqual([BAT_I, SYS_III])
+  })
+
+  it('ignores an unknown patch key rather than corrupting the loadout', () => {
+    expect(withPatchAssigned([SYS_I], 'no-such-patch', 3)).toEqual([SYS_I])
+  })
+})
+
+describe('familyMateOf', () => {
+  it('names the patch a selection would replace', () => {
+    expect(familyMateOf([SYS_I, BAT_I], SYS_III)).toBe(SYS_I)
+  })
+  it('is undefined when the family is free, or when the patch is the one already fitted', () => {
+    expect(familyMateOf([BAT_I], SYS_III)).toBeUndefined()
+    expect(familyMateOf([SYS_III], SYS_III)).toBeUndefined()
+  })
+  it('does not treat a second patch of another family as a mate', () => {
+    expect(familyMateOf([BAT_I, BAT_II], SYS_III)).toBeUndefined()
+  })
+})
+
+describe('dedupePatchFamilies -- repairing builds saved before the rule existed', () => {
+  it('keeps one patch per family, first occurrence wins', () => {
+    expect(dedupePatchFamilies([SYS_I, SYS_II, SYS_III])).toEqual([SYS_I])
+    expect(dedupePatchFamilies([SYS_III, BAT_I, SYS_I])).toEqual([SYS_III, BAT_I])
+  })
+  it('leaves an already-legal loadout untouched', () => {
+    expect(dedupePatchFamilies([SYS_III, BAT_I])).toEqual([SYS_III, BAT_I])
+    expect(dedupePatchFamilies([])).toEqual([])
+  })
+  it('keeps a key the catalog does not know, rather than destroying it', () => {
+    // Importing a build saved against a newer catalog must not silently lose
+    // its patches. An unknown key has no family to collide on and contributes
+    // no stats, so keeping it costs nothing.
+    expect(dedupePatchFamilies([SYS_III, 'patch-from-a-newer-catalog'])).toEqual([SYS_III, 'patch-from-a-newer-catalog'])
   })
 })

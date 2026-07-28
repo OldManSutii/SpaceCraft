@@ -1,4 +1,4 @@
-import { SHIP_PARTS_BY_KEY, patchesForFamily } from './data'
+import { PATCHES_BY_KEY, SHIP_PARTS_BY_KEY, patchesForFamily } from './data'
 import { itemExists } from '../../data/itemInfo'
 import type { PatchDef } from './types'
 
@@ -27,6 +27,77 @@ export function compatiblePatchesForKey(key: string): PatchDef[] {
       seen.add(patch.key)
       out.push(patch)
     }
+  }
+  return out
+}
+
+/**
+ * Assign `patchKey` to a slot loadout, honouring the game's two stacking
+ * rules at once.
+ *
+ * **One per family.** A module can hold only one patch of a given family
+ * however many slots it has — equipping System III means no other System
+ * patch, not "System III *and* System II". Player-confirmed. The panel has
+ * always *grouped* by family, which reads as if it enforced this, but it
+ * did not: three tiers of the same family could be ticked on a 3-slot
+ * module for triple the effect, which is not a build the game can produce.
+ *
+ * Selecting a patch therefore *replaces* its family-mate rather than being
+ * rejected — picking System III when System I is on is a tier change, and
+ * making the user untick the old one first would be busywork.
+ *
+ * **Slot cap.** After that replacement, the result must still fit `slots`.
+ * Because a same-family swap is size-neutral, this only ever rejects
+ * genuinely new families.
+ */
+export function withPatchAssigned(patchKeys: string[], patchKey: string, slots: number): string[] {
+  const family = PATCHES_BY_KEY[patchKey]?.family
+  if (!family) return patchKeys
+  const kept = patchKeys.filter((k) => PATCHES_BY_KEY[k]?.family !== family)
+  if (kept.length >= slots) return patchKeys // no room for a new family
+  return [...kept, patchKey]
+}
+
+/** Whether `patchKey` is blocked because a *different* patch of its family already occupies the loadout — for rendering, since assignment itself swaps rather than refuses. */
+export function familyMateOf(patchKeys: string[], patchKey: string): string | undefined {
+  const family = PATCHES_BY_KEY[patchKey]?.family
+  if (!family) return undefined
+  return patchKeys.find((k) => k !== patchKey && PATCHES_BY_KEY[k]?.family === family)
+}
+
+/**
+ * Drop any patch that shares a family with an earlier one in the same
+ * loadout, keeping the first occurrence.
+ *
+ * Needed because the one-per-family rule was only enforced from the round
+ * that added `withPatchAssigned` — builds saved before it can hold e.g.
+ * System I + II + III on one module, a state the game cannot produce and
+ * whose stats this planner would happily (and wrongly) sum. Applied on load
+ * in the store's migrateBuild, so an old build is corrected once rather
+ * than silently reporting inflated totals forever.
+ *
+ * Keeps the *first* rather than the highest tier deliberately: a tier
+ * ordering would be a guess about which the player meant, and every affected
+ * loadout is being corrected from an impossible state anyway. The panel
+ * shows the result, so a different choice is one click away.
+ *
+ * A key the catalog doesn't know is **kept**, not dropped. It belongs to no
+ * family so it can't collide, it contributes no stats (applyPatches skips
+ * it), and dropping it would quietly destroy data when importing a build
+ * saved against a newer catalog than this one.
+ */
+export function dedupePatchFamilies(patchKeys: string[]): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const key of patchKeys) {
+    const family = PATCHES_BY_KEY[key]?.family
+    if (family === undefined) {
+      out.push(key)
+      continue
+    }
+    if (seen.has(family)) continue
+    seen.add(family)
+    out.push(key)
   }
   return out
 }

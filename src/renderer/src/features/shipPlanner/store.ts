@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { createElectronStorage } from '../../store/persist'
 import { DEFAULT_DUAL_MODE } from './shipLogic'
+import { dedupePatchFamilies } from './patchLogic'
 import type { ShipEnvironmentId } from './shipFormulas'
 import type { PatchAllocation, ShipBuild, ShipParts, ShipPlannerState } from './types'
 
@@ -64,7 +65,7 @@ function migrateBuild(build: ShipBuild & { pieces?: Record<string, number>; patc
     const allocations: PatchAllocation[] = isOldShape
       ? [{ qty: parts[partKey] ?? 0, patchKeys: value as string[] }]
       : (value as PatchAllocation[])
-    const clamped = clampAllocations(allocations, parts[partKey] ?? 0)
+    const clamped = clampAllocations(allocations, parts[partKey] ?? 0).map((a) => ({ ...a, patchKeys: dedupePatchFamilies(a.patchKeys) }))
     if (clamped.length > 0) patches[partKey] = clamped
   }
   // Drop a stale override for a part key no longer placed at all -- same

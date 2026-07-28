@@ -1,8 +1,8 @@
 import { Fragment, useMemo, useState } from 'react'
-import { HULL_FRAMES_BY_KEY, SHIP_PARTS_BY_KEY } from '../data'
+import { HULL_FRAMES_BY_KEY, PATCHES_BY_KEY, SHIP_PARTS_BY_KEY } from '../data'
 import { useShipPlannerStore } from '../store'
 import { DEFAULT_DUAL_MODE } from '../shipLogic'
-import { patchSlotsForKey, compatiblePatchesForKey } from '../patchLogic'
+import { compatiblePatchesForKey, familyMateOf, patchSlotsForKey, withPatchAssigned } from '../patchLogic'
 import { statLabel } from '../statLabels'
 import type { PatchAllocation, PatchEffect, ShipParts } from '../types'
 
@@ -78,12 +78,17 @@ function AllocationRow({
         <div className="patch-family-group" key={family}>
           {patches.map((patch) => {
             const isAssigned = allocation.patchKeys.includes(patch.key)
-            const atCap = allocation.patchKeys.length >= slots && !isAssigned
+            // A patch whose family is already represented stays enabled: ticking
+            // it swaps the tier (see withPatchAssigned). Only a genuinely new
+            // family can run out of slots.
+            const replaces = familyMateOf(allocation.patchKeys, patch.key)
+            const atCap = !isAssigned && !replaces && allocation.patchKeys.length >= slots
             return (
               <label className={`patch-row${atCap ? ' patch-row--disabled' : ''}`} key={patch.key}>
                 <input type="checkbox" checked={isAssigned} disabled={atCap} onChange={(e) => onTogglePatch(patch.key, e.target.checked)} />
                 <span className="patch-name">{patch.itemName}</span>
                 <span className="patch-effects">{patch.effects.map(describeEffect).join(' · ')}</span>
+                {replaces && <span className="patch-replaces">replaces {PATCHES_BY_KEY[replaces]?.itemName}</span>}
               </label>
             )
           })}
@@ -120,7 +125,9 @@ function PatchPanel({ partKey, name, totalQty }: { partKey: string; name: string
           onTogglePatch={(patchKey, checked) =>
             writeAllocations(
               allocations.map((a, i) =>
-                i === index ? { ...a, patchKeys: checked ? [...a.patchKeys, patchKey] : a.patchKeys.filter((k) => k !== patchKey) } : a
+                i === index
+                  ? { ...a, patchKeys: checked ? withPatchAssigned(a.patchKeys, patchKey, slots) : a.patchKeys.filter((k) => k !== patchKey) }
+                  : a
               )
             )
           }

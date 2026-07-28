@@ -438,3 +438,16 @@
   font-family: var(--font-mono);
   font-size: 12px;
 }
+
+/* A patch whose family is already fitted swaps the tier rather than stacking
+   (see patchLogic.withPatchAssigned) -- labelled so the swap isn't a surprise. */
+.ship-planner-view .patch-replaces {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-left: auto;
+  padding-left: 10px;
+  white-space: nowrap;
+}
