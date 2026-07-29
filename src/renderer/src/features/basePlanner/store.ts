@@ -7,7 +7,7 @@ import type { LayoutData, LayoutsState, PlacedBuilding, PlacedSettings } from '.
 
 function freshState(): LayoutsState {
   const id = makeLayoutId()
-  return { layouts: [{ id, name: 'Layout 1', data: blankLayoutData() }], activeLayoutId: id, layoutLinks: [] }
+  return { layouts: [{ id, name: 'Base Layout 1', data: blankLayoutData() }], activeLayoutId: id, layoutLinks: [] }
 }
 
 function makeLayoutLinkId(): string {

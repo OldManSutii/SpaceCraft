@@ -4,6 +4,7 @@ import { computeShipTotals } from '../shipLogic'
 import { DEFAULT_SHIP_ENVIRONMENT } from '../shipFormulas'
 import PromptDialog from '../../../components/PromptDialog'
 import ReorderModal from '../../../components/ReorderModal'
+import { nextRegistryName } from '../../../lib/registryOrder'
 import { alertDialog, confirmDialog } from '../../../lib/nativeDialogs'
 
 type PromptAction = 'create' | 'duplicate' | 'rename'
@@ -154,7 +155,13 @@ export default function BuildSelectorBar(): React.JSX.Element {
         />
       )}
       {promptAction === 'create' && (
-        <PromptDialog title="New ship build" confirmLabel="Create" defaultValue="" onSubmit={handlePromptSubmit} onCancel={() => setPromptAction(null)} />
+        <PromptDialog
+          title="New ship build"
+          confirmLabel="Create"
+          defaultValue={nextRegistryName('Ship Loadout', Object.values(builds).map((b) => b.name))}
+          onSubmit={handlePromptSubmit}
+          onCancel={() => setPromptAction(null)}
+        />
       )}
       {promptAction === 'duplicate' && (
         <PromptDialog

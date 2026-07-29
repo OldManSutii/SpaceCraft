@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useEscapeKey } from '../lib/useEscapeKey'
 
 /**
  * Replaces window.prompt(), which Electron doesn't implement — calling it is
@@ -37,14 +38,12 @@ export default function PromptDialog({
     if (trimmed) onSubmit(trimmed)
   }
 
+  useEscapeKey(onCancel)
   return (
     <div
       className="prompt-dialog-overlay"
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel()
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onCancel()
       }}
     >
       <form className="prompt-dialog-panel" onSubmit={handleSubmit}>

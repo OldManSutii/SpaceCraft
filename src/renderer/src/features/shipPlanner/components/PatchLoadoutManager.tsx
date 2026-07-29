@@ -10,6 +10,7 @@ import { usePatchLoadoutStore } from '../patchLoadoutStore'
 import { PATCHES_BY_KEY } from '../data'
 import { describeEffect } from '../patchEffects'
 import type { ShipPartDef } from '../types'
+import { useEscapeKey } from '../../../lib/useEscapeKey'
 
 /**
  * Preferred patch loadout — the default patches to fit whenever a given part
@@ -50,14 +51,12 @@ export default function PatchLoadoutManager({ onClose }: { onClose: () => void }
 
   const configured = Object.keys(loadout).length
 
+  useEscapeKey(onClose)
   return (
     <div
       className="prompt-dialog-overlay"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose()
       }}
     >
       <div className="prompt-dialog-panel blueprint-manager-panel">

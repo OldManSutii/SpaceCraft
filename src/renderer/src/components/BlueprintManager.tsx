@@ -5,6 +5,7 @@ import { useBlueprintOwnershipStore } from '../features/craftingCalculator/bluep
 import { useSettingsStore } from '../store/settings'
 import { dropOnlyPatches } from '../features/shipPlanner/patchAvailability'
 import OwnershipBadge from './OwnershipBadge'
+import { useEscapeKey } from '../lib/useEscapeKey'
 
 /**
  * Blueprint ownership panel — the recipes granted by an individual Blueprint
@@ -52,14 +53,12 @@ export default function BlueprintManager({ onClose }: { onClose: () => void }): 
       .sort()
   }, [query, showUnobtainable])
 
+  useEscapeKey(onClose)
   return (
     <div
       className="prompt-dialog-overlay"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose()
       }}
     >
       <div className="prompt-dialog-panel blueprint-manager-panel">

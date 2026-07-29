@@ -58,6 +58,12 @@
   color: var(--text-muted);
   width: 32px;
   height: 32px;
+  /* Fixed 32x32 with a centred glyph, so it must not inherit the global
+     button padding — that squeezes the cog off-centre inside the box. */
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 15px;
   line-height: 1;
   cursor: pointer;

@@ -12,6 +12,7 @@ import {
   type FieldConfidences
 } from '../importParsing'
 import type { CorpRequestDef, CorpRequestItem } from '../types'
+import { useEscapeKey } from '../../../lib/useEscapeKey'
 
 /** Below this (0-100), a field gets a visible low-confidence flag in the review UI. */
 const LOW_CONFIDENCE_THRESHOLD = 70
@@ -155,7 +156,7 @@ function draftIsValid(draft: Draft): boolean {
 
 function formatRewards(r: CorpRequestDef['rewards']): string {
   if (!r) return 'No reward info'
-  return `₵${r.currency.toLocaleString()} · ${r.tokens.toLocaleString()} ${r.tokenLabel || 'LP'} · +${r.xp} XP`
+  return `${r.currency.toLocaleString()} ₵ · ${r.tokens.toLocaleString()} ${r.tokenLabel || 'LP'} · +${r.xp} XP`
 }
 
 export default function ImportRequestsModal({ open, onClose }: { open: boolean; onClose: () => void }): React.JSX.Element {
@@ -288,6 +289,7 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
   // they always stay visible until they resolve.
   const visibleImages = images.filter((im) => im.status !== 'done' || drafts.some((d) => d.imageKey === im.key))
 
+  useEscapeKey(onClose, open)
   if (!open) return <></>
 
   return (
@@ -523,7 +525,7 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
                       </div>
                       <div className="import-compare-rewards">
                         {draft.currency || draft.tokens || draft.xp
-                          ? `₵${draft.currency || '?'} · ${draft.tokens || '?'} ${draft.repeatable ? 'RP' : 'LP'} · +${draft.xp || '?'} XP`
+                          ? `${draft.currency || '?'} ₵ · ${draft.tokens || '?'} ${draft.repeatable ? 'RP' : 'LP'} · +${draft.xp || '?'} XP`
                           : 'No reward info'}
                       </div>
                       <ul className="import-compare-items">

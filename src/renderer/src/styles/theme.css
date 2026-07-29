@@ -55,7 +55,11 @@ select {
   text-transform: uppercase;
 }
 
-.wrap h1 {
+/* Not `.wrap h1` — the Base Planner deliberately skips the `.wrap` max-width
+   container because its grid is full-bleed, and scoping the page title to that
+   container is what left it needing a 34px copy of this rule of its own. Every
+   view has exactly one page title and they all want the same one. */
+h1 {
   font-family: var(--font-heading);
   font-weight: 800;
   font-size: 42px;
@@ -163,6 +167,7 @@ select {
   width: 20px;
   height: 15px;
   padding: 0;
+  font-family: var(--font-mono);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -231,6 +236,18 @@ select {
    look, which wins on specificity inside that view; this is the fallback
    for everywhere else so `className="btn"` looks consistent app-wide
    instead of rendering unstyled outside a feature view's own CSS scope. */
+/* The app's one button look, on the bare element rather than on a class.
+   This is the Base Planner's long-standing approach promoted app-wide: it had
+   styled `button` directly while the other three views each kept their own
+   near-copy under `.foo-view .btn`, which had already drifted (Corp Requests
+   ran 5px/9px, two of four omitted `white-space`). Styling the element means a
+   plain `<button>` looks right everywhere instead of only in one view, and
+   there is exactly one place to change it.
+
+   `.btn` stays as an alias so existing markup keeps working and intent stays
+   readable; anything wanting a different look sets its own background/border,
+   which wins on specificity. */
+button,
 .btn {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -240,10 +257,20 @@ select {
   border-radius: 5px;
   padding: 6px 10px;
   cursor: pointer;
+  white-space: nowrap;
 }
+button:hover,
 .btn:hover {
   color: var(--text);
   border-color: var(--amber);
+}
+button.primary {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+button.danger:hover {
+  color: var(--red-warn);
+  border-color: var(--red-warn);
 }
 
 .blueprint-manager-panel {

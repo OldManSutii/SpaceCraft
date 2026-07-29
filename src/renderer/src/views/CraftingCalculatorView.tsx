@@ -98,29 +98,38 @@ export default function CraftingCalculatorView(): React.JSX.Element {
     <div className="crafting-calculator-view wrap">
       <div className="eyebrow">SPACE CRAFT // FABRICATION DIVISION</div>
       <h1>Crafting Calculator</h1>
-      <div className="subtitle">Recipe database and crafting-plan aggregator</div>
 
       <div className="plan-panel">
+        {/* The label sits on the first row with the plan picker, matching the
+            Ship Planner. These two buttons act on the plan's *contents*, like
+            Clear/Export/Import, so they go on the second row alongside them —
+            left-aligned against the label, with those three still on the
+            right. */}
         <div className="plan-panel-header">
           <div className="plan-section-label">Crafting Plan</div>
-          <button
-            type="button"
-            className="btn"
-            disabled={flagged.length === 0}
-            onClick={toggleAllPlanCards}
-            title={allPlanCardsShown ? 'Hide every card and breakdown for the current plan' : 'Show every card and breakdown for the current plan'}
-          >
-            {allPlanCardsShown ? 'Hide all plan cards' : 'Show all plan cards'}
-          </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={handleSyncFromActiveBases}
-            title="Overwrite machine counts here with the buildings placed in Base Planner layouts marked 'Active base'"
-          >
-            Sync from active bases
-          </button>
-          <PlanSelectorBar />
+          <PlanSelectorBar
+            contentActions={
+              <>
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={flagged.length === 0}
+                  onClick={toggleAllPlanCards}
+                  title={allPlanCardsShown ? 'Hide every card and breakdown for the current plan' : 'Show every card and breakdown for the current plan'}
+                >
+                  {allPlanCardsShown ? 'Hide all plan cards' : 'Show all plan cards'}
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={handleSyncFromActiveBases}
+                  title="Overwrite machine counts here with the buildings placed in Base Planner layouts marked 'Active base'"
+                >
+                  Sync from active bases
+                </button>
+              </>
+            }
+          />
         </div>
         <PlanSummaryPanel onJump={handleJump} />
       </div>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useAllRequests, useCorpRequestsStore } from '../store'
 import type { CorpRequestDef, CorpRequestItem } from '../types'
+import { useEscapeKey } from '../../../lib/useEscapeKey'
 
 /**
  * A form row's working copy of an item. `needed` is held as a string because the input is
@@ -105,6 +106,7 @@ export default function EditRequestModal({
     onClose()
   }
 
+  useEscapeKey(onClose)
   return (
     <div
       className="modal-backdrop open"

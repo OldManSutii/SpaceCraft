@@ -2,11 +2,22 @@ import { useRef, useState } from 'react'
 import { planOrderOf, useCraftingPlansStore } from '../store'
 import PromptDialog from '../../../components/PromptDialog'
 import ReorderModal from '../../../components/ReorderModal'
+import { nextRegistryName } from '../../../lib/registryOrder'
 import { alertDialog, confirmDialog } from '../../../lib/nativeDialogs'
 
 type PromptAction = 'create' | 'duplicate' | 'rename'
 
-export default function PlanSelectorBar(): React.JSX.Element {
+export default function PlanSelectorBar({
+  /**
+   * Buttons acting on the plan's *contents*, rendered at the left of the
+   * second row. They live in the view rather than here because they read the
+   * view's own state (which cards are expanded, the Base Planner sync), but
+   * they belong on this bar's action row next to Clear/Export/Import.
+   */
+  contentActions
+}: {
+  contentActions?: React.ReactNode
+} = {}): React.JSX.Element {
   const registry = useCraftingPlansStore((s) => s.registry)
   const switchPlan = useCraftingPlansStore((s) => s.switchPlan)
   const createPlan = useCraftingPlansStore((s) => s.createPlan)
@@ -89,11 +100,12 @@ export default function PlanSelectorBar(): React.JSX.Element {
 
   return (
     <div className="plan-selector-bar">
-      {/* Two rows rather than one wrapping run: eight controls plus the picker
-          don't fit the panel width, and letting flex-wrap decide put a different
-          button on the second line at every window size. Row one is the plan
-          itself, row two the actions on its contents, right-aligned to match the
-          Base Planner's grid toolbar. */}
+      {/* Two rows rather than one wrapping run: the whole set doesn't fit the
+          panel width, and letting flex-wrap decide put a different button on the
+          second line at every window size. Row one is the plan itself, row two
+          the actions on its contents — `contentActions` left, and the
+          Clear/Export/Import group right, matching the Base Planner's grid
+          toolbar. */}
       <div className="plan-selector-row">
         <div className="select-stepper">
           <button type="button" title="Previous plan" aria-label="Previous plan" onClick={() => cyclePlan(-1)} disabled={planOrder.length <= 1}>
@@ -127,16 +139,19 @@ export default function PlanSelectorBar(): React.JSX.Element {
         </button>
       </div>
       <div className="plan-selector-row plan-selector-actions">
-        <button type="button" className="btn" onClick={handleClear}>
-          Clear
-        </button>
-        <button type="button" className="btn" onClick={handleExport}>
-          Export
-        </button>
-        <button type="button" className="btn" onClick={() => fileInputRef.current?.click()}>
-          Import
-        </button>
-        <input ref={fileInputRef} type="file" accept="application/json" hidden onChange={handleImportFile} />
+        {contentActions}
+        <div className="plan-selector-group">
+          <button type="button" className="btn" onClick={handleClear}>
+            Clear
+          </button>
+          <button type="button" className="btn" onClick={handleExport}>
+            Export
+          </button>
+          <button type="button" className="btn" onClick={() => fileInputRef.current?.click()}>
+            Import
+          </button>
+          <input ref={fileInputRef} type="file" accept="application/json" hidden onChange={handleImportFile} />
+        </div>
       </div>
 
       {reordering && (
@@ -152,7 +167,7 @@ export default function PlanSelectorBar(): React.JSX.Element {
         <PromptDialog
           title="New crafting plan"
           confirmLabel="Create"
-          defaultValue=""
+          defaultValue={nextRegistryName('Crafting Plan', Object.values(registry.plans).map((pl) => pl.name))}
           onSubmit={handlePromptSubmit}
           onCancel={() => setPromptAction(null)}
         />

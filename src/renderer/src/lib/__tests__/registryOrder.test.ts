@@ -1,5 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { insertAfter, moveInOrder, reconcileOrder } from '../registryOrder'
+import { insertAfter, moveInOrder, nextRegistryName, reconcileOrder } from '../registryOrder'
+
+describe('nextRegistryName', () => {
+  it('starts at 1 for an empty registry', () => {
+    expect(nextRegistryName('Ship Loadout', [])).toBe('Ship Loadout 1')
+  })
+
+  it('counts up past the names already in use', () => {
+    expect(nextRegistryName('Crafting Plan', ['Crafting Plan 1', 'Crafting Plan 2'])).toBe('Crafting Plan 3')
+  })
+
+  it('fills the lowest gap rather than counting from the total', () => {
+    // `length + 1` would offer "Base Layout 3", which is taken — the exact
+    // collision this exists to avoid once something has been deleted.
+    expect(nextRegistryName('Base Layout', ['Base Layout 1', 'Base Layout 3'])).toBe('Base Layout 2')
+  })
+
+  it('ignores names that do not follow the pattern', () => {
+    expect(nextRegistryName('Ship Loadout', ['Miner', 'Hauler'])).toBe('Ship Loadout 1')
+  })
+
+  it('matches case-insensitively and ignores surrounding whitespace', () => {
+    expect(nextRegistryName('Ship Loadout', ['  ship loadout 1 '])).toBe('Ship Loadout 2')
+  })
+})
 
 describe('reconcileOrder', () => {
   const items = { a: 1, b: 2, c: 3 }

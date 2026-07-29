@@ -3,6 +3,7 @@ import { recipeOptionsForMachine, outputPerHour, recipePower, type RecipeOption 
 import { fmt } from '../../craftingCalculator/format'
 import { useOwnedRecipes } from '../../../components/useOwnedRecipes'
 import OwnershipBadge from '../../../components/OwnershipBadge'
+import { useEscapeKey } from '../../../lib/useEscapeKey'
 
 /**
  * Shared recipe-selection popup for both Palette.tsx (pre-placement) and
@@ -53,14 +54,12 @@ export default function RecipePickerModal({
     return power !== null ? `⚡${power}` : 'not modeled'
   }
 
+  useEscapeKey(onClose)
   return (
     <div
       className="prompt-dialog-overlay"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose()
       }}
     >
       <div className="prompt-dialog-panel recipe-picker-panel">

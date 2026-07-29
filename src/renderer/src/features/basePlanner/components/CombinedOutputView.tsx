@@ -3,6 +3,7 @@ import { useBasePlannerStore } from '../store'
 import { BMAP } from '../data'
 import { computeCombinedSummary, computeLayoutOutputRates, computeMaterialsTotals } from '../layoutLogic'
 import { fmt } from '../../craftingCalculator/format'
+import { useEscapeKey } from '../../../lib/useEscapeKey'
 
 /**
  * Combined totals across active bases + "feeds into" links between layouts
@@ -32,14 +33,12 @@ export default function CombinedOutputView({ onClose }: { onClose: () => void })
     setNote('')
   }
 
+  useEscapeKey(onClose)
   return (
     <div
       className="prompt-dialog-overlay"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose()
       }}
     >
       <div className="prompt-dialog-panel combined-output-panel">

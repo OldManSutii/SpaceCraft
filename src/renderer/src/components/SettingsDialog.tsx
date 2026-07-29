@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useSettingsStore } from '../store/settings'
 import { alertDialog, confirmDialog } from '../lib/nativeDialogs'
 import { backupFileName, buildBackup, describeBackup, parseBackup, readAllStores, writeAllStores, BackupFormatError } from '../store/backup'
+import { useEscapeKey } from '../lib/useEscapeKey'
 
 /**
  * App-wide preferences popup, not tied to any one tool tab — mirrors
@@ -57,14 +58,12 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }): Re
     }
   }
 
+  useEscapeKey(onClose)
   return (
     <div
       className="prompt-dialog-overlay"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose()
       }}
     >
       <div className="prompt-dialog-panel settings-dialog-panel">

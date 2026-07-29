@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useBasePlannerStore } from '../store'
 import PromptDialog from '../../../components/PromptDialog'
+import { nextRegistryName } from '../../../lib/registryOrder'
 import ReorderModal from '../../../components/ReorderModal'
 import { alertDialog, confirmDialog } from '../../../lib/nativeDialogs'
 
@@ -99,7 +100,7 @@ export default function LayoutBar(): React.JSX.Element {
         <PromptDialog
           title="New layout"
           confirmLabel="Create"
-          defaultValue={`Layout ${layouts.length + 1}`}
+          defaultValue={nextRegistryName('Base Layout', layouts.map((l) => l.name))}
           onSubmit={handlePromptSubmit}
           onCancel={() => setPromptAction(null)}
         />

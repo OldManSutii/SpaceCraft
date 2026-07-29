@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useEscapeKey } from '../lib/useEscapeKey'
 
 export interface ReorderItem {
   id: string
@@ -31,6 +32,7 @@ export default function ReorderModal({
   onClose: () => void
 }): React.JSX.Element {
   const [draggingIdx, setDraggingIdx] = useState<number | null>(null)
+  useEscapeKey(onClose)
 
   return (
     <div

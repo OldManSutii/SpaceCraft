@@ -2,12 +2,6 @@
    .item, etc.) don't leak into the other two views, which reuse similar
    generic names for their own card/button styles. */
 
-.corp-requests-view .subtitle {
-  color: var(--text-muted);
-  font-size: 14px;
-  margin-bottom: 22px;
-}
-
 .corp-requests-view .footer-row {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -516,21 +510,6 @@
 }
 .corp-requests-view .controls input:focus {
   outline: 1.5px solid var(--amber);
-}
-
-.corp-requests-view .btn {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  border-radius: 5px;
-  padding: 5px 9px;
-  cursor: pointer;
-}
-.corp-requests-view .btn:hover {
-  color: var(--text);
-  border-color: var(--amber);
 }
 
 .corp-requests-view .modal-backdrop {

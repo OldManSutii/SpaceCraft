@@ -16,7 +16,7 @@ function makePlanId(): string {
 
 function freshRegistry(): PlansRegistry {
   const id = makePlanId()
-  return { activePlanId: id, plans: { [id]: { name: 'My Plan', state: blankPlanState() } }, planOrder: [id] }
+  return { activePlanId: id, plans: { [id]: { name: 'Crafting Plan 1', state: blankPlanState() } }, planOrder: [id] }
 }
 
 /** The plan picker's display order, reconciled against the plans that exist — see lib/registryOrder.ts. */
@@ -166,7 +166,7 @@ export const useCraftingPlansStore = create<CraftingPlansStore>()(
           let nextId = Object.keys(remainingPlans)[0]
           if (!nextId) {
             nextId = makePlanId()
-            remainingPlans[nextId] = { name: 'My Plan', state: blankPlanState() }
+            remainingPlans[nextId] = { name: 'Crafting Plan 1', state: blankPlanState() }
           }
           return {
             registry: {

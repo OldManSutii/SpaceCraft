@@ -4,6 +4,7 @@ import { useCorpRequestsStore, useAllRequests, useIsActive, useLocationsFor } fr
 import type { CorpRequestDef } from '../types'
 import { confirmDialog } from '../../../lib/nativeDialogs'
 import EditRequestModal from './EditRequestModal'
+import { useEscapeKey } from '../../../lib/useEscapeKey'
 
 function ManageRow({ req, onEdit }: { req: CorpRequestDef; onEdit: () => void }): React.JSX.Element {
   const toggleActive = useCorpRequestsStore((s) => s.toggleActive)
@@ -84,6 +85,12 @@ export default function ManageModal({ open, onClose }: { open: boolean; onClose:
   // Resolved from the live list rather than held as an object, so the form re-opens against the
   // current definition and closes by itself if the request is removed while the editor is up.
   const editing = requests.find((r) => r.id === editingId) ?? null
+
+  // Gated on `open` because this modal is always mounted and toggles a class,
+  // rather than unmounting — an ungated hook would swallow Escape app-wide.
+  // The nested edit form pushes its own handler on top, so Escape there closes
+  // the form and leaves this list up.
+  useEscapeKey(onClose, open)
 
   return (
     <div

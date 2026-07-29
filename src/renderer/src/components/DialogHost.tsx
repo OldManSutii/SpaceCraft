@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useDialogStore } from '../store/dialogStore'
+import { useEscapeKey } from '../lib/useEscapeKey'
 
 /**
  * Renders the pending confirmDialog()/alertDialog() request from dialogStore, if any — mounted
@@ -15,6 +16,7 @@ export default function DialogHost(): React.JSX.Element | null {
     if (pending) confirmBtnRef.current?.focus()
   }, [pending])
 
+  useEscapeKey(() => resolveDialog(false), !!pending)
   if (!pending) return null
 
   return (
@@ -26,9 +28,6 @@ export default function DialogHost(): React.JSX.Element | null {
       className="prompt-dialog-overlay dialog-host-overlay"
       onClick={(e) => {
         if (e.target === e.currentTarget) resolveDialog(false)
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') resolveDialog(false)
       }}
     >
       <div className="prompt-dialog-panel">

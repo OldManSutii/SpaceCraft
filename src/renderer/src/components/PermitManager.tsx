@@ -3,6 +3,7 @@ import { isItemVisible } from '../features/craftingCalculator/dataAccess'
 import { useBlueprintOwnershipStore } from '../features/craftingCalculator/blueprintStore'
 import { PERMITS_BY_ID, SELECTABLE_PERMITS, type PermitDef } from '../features/craftingCalculator/permits'
 import OwnershipBadge from './OwnershipBadge'
+import { useEscapeKey } from '../lib/useEscapeKey'
 
 /** "Wire#0" -> "Wire". Permits are described by what they let you make, not by recipe index. */
 function itemNameOf(recipeKey: string): string {
@@ -46,14 +47,12 @@ export default function PermitManager({ onClose }: { onClose: () => void }): Rea
     }).sort((a, b) => (a.name ?? a.id).localeCompare(b.name ?? b.id))
   }, [query])
 
+  useEscapeKey(onClose)
   return (
     <div
       className="prompt-dialog-overlay"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose()
       }}
     >
       <div className="prompt-dialog-panel blueprint-manager-panel">

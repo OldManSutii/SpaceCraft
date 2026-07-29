@@ -35,6 +35,22 @@ export function reconcileOrder(saved: string[] | undefined, items: Record<string
   return out
 }
 
+/**
+ * The next free `"<label> N"` name for a registry — "Base Layout 3",
+ * "Crafting Plan 2", "Ship Loadout 1".
+ *
+ * Scans for the lowest unused number rather than using `items.length + 1`,
+ * which collides the moment anything has been deleted: with "Plan 1" and
+ * "Plan 3" present, length+1 offers "Plan 3" again. Names aren't unique keys
+ * (ids are), so a collision isn't corrupting — just confusing, and avoidable.
+ */
+export function nextRegistryName(label: string, existingNames: string[]): string {
+  const taken = new Set(existingNames.map((n) => n.trim().toLowerCase()))
+  let n = 1
+  while (taken.has(`${label} ${n}`.toLowerCase())) n += 1
+  return `${label} ${n}`
+}
+
 /** Moves one id from `from` to `to`, returning the original array unchanged if either index is out of range. */
 export function moveInOrder(order: string[], from: number, to: number): string[] {
   if (from < 0 || from >= order.length || to < 0 || to >= order.length || from === to) return order

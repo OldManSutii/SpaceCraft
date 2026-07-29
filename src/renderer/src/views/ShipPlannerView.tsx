@@ -20,10 +20,6 @@ export default function ShipPlannerView(): React.JSX.Element {
     <div className="ship-planner-view wrap">
       <div className="eyebrow">SPACE CRAFT // SHIPWRIGHT DIVISION</div>
       <h1>Ship Planner</h1>
-      <div className="subtitle">
-        Pick any combination of Hull, Engine, Weapon, Shield, Cockpit, and other ship parts and see the combined stats, ship performance, and build
-        cost — using the same rollup formulas the game itself uses, verified against the game's own data files.
-      </div>
 
       <div className="plan-panel">
         <div className="plan-panel-header">

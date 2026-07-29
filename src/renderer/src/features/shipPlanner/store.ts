@@ -17,7 +17,7 @@ function makeBuildId(): string {
 }
 
 export function freshState(): ShipPlannerState {
-  const build = blankBuild('My Ship')
+  const build = blankBuild('Ship Loadout 1')
   return { activeBuildId: build.id, builds: { [build.id]: build }, buildOrder: [build.id] }
 }
 
@@ -296,7 +296,7 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
           delete remaining[st.activeBuildId]
           let nextId = Object.keys(remaining)[0]
           if (!nextId) {
-            const fresh = blankBuild('My Ship')
+            const fresh = blankBuild('Ship Loadout 1')
             nextId = fresh.id
             remaining[nextId] = fresh
           }

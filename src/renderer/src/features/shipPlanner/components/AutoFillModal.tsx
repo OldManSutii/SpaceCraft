@@ -10,6 +10,7 @@ import {
 } from '../shipOptimizer'
 import { GOAL_STATS, goalStatLabel, getGoalStatValue } from '../shipGoalStats'
 import { displayNameFor } from './AddedPartsList'
+import { useEscapeKey } from '../../../lib/useEscapeKey'
 
 /**
  * How long the search is allowed to keep restarting for. Raising the
@@ -177,14 +178,12 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
       .sort((a, b) => a.name.localeCompare(b.name))
   }, [result, build.parts])
 
+  useEscapeKey(onClose)
   return (
     <div
       className="prompt-dialog-overlay"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose()
       }}
     >
       <div className="prompt-dialog-panel autofill-panel">

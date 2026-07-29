@@ -3320,6 +3320,76 @@ align to the same pixel (1172/1172), and a reorder there survives into the
 picker and the persisted `planOrder`. Full suite 489 pass across 27 files, 20
 new.
 
+## Post-v2.0 refinements #40: the consistency pass
+
+A sweep across all four views turned up eighteen divergences; the user picked
+seven to act on now. The rest are recorded at the end of this section.
+
+**Escape never worked, in any modal but one.** Reported as "I can't find any
+popup where pressing ESC closes it" — and that was right. All thirteen modals
+carried `onKeyDown={e => e.key === 'Escape' && onClose()}` on their overlay
+`<div>`. React key events are DOM events: they only reach that handler if focus
+is already inside it. A plain div isn't focusable, so unless the modal
+autofocused something, focus stayed on the button that opened it — outside the
+overlay — and the handler never ran. `PromptDialog` autofocuses its text input,
+which is why it alone appeared to work and why the pattern survived being
+copied twelve times.
+
+`lib/useEscapeKey.ts` replaces it with a `document`-level listener, which
+doesn't care where focus sits. The part that needed thought is nesting: modals
+*do* stack here (Manage Requests opens Edit Request; anything can raise a
+confirm), and Escape should peel one layer rather than collapse the stack.
+Plain listeners fire in registration order — outermost first, exactly backwards
+— so handlers register onto a stack and only the topmost acts. The hook holds
+its callback in a ref, because callers pass inline arrows: depending on the
+callback directly would re-register every render, and a parent re-rendering
+while its child modal was open would put the parent back on top. The stack is
+exported separately from the hook so it can be tested as pure logic; this repo
+has no component-test harness by design.
+
+**One button style, on the element.** `.btn` was defined five times — theme.css
+plus three views, each a near-copy — and the Base Planner instead styled the
+bare `button` element. They had drifted: Corp Requests ran `5px 9px` against
+everyone else's `6px 10px`, and two of the four omitted `white-space: nowrap`.
+The Base Planner's approach is the better one and is now app-wide, because it
+means a plain `<button>` looks right *everywhere* rather than only in one view.
+`.btn` stays as an alias so existing markup keeps working.
+
+Two things needed fixing after that landed, both found by re-measuring rather
+than by reading: the settings cog is a fixed 32x32 box and inheriting the
+global padding pushed its glyph off-centre, and `.wrap h1` turned out not to
+reach the Base Planner at all — it deliberately skips the `.wrap` max-width
+container because its grid is full-bleed, which is *why* it had a 34px copy of
+the title rule. `h1` is now unscoped, so all four titles are 42px. Subtitles
+were dropped everywhere.
+
+**Also:** credits in Corp Requests rewards read `14,758 CC` while sixteen other
+places used `₵` — now `₵`, kept as a suffix to match the LP/RP/XP beside it.
+The Crafting Calculator's panel header was a `space-between` run that stranded
+two buttons mid-header; the label now sits top-left with the picker, and those
+two moved to the action row, left-aligned against Clear/Export/Import on the
+right. Stepper arrows use the app's mono face. Registries are named "Base
+Layout N" / "Crafting Plan N" / "Ship Loadout N", numbered by
+`nextRegistryName`, which fills the lowest free gap rather than using
+`length + 1` — that collides the moment anything has been deleted.
+
+**Verified** live: all four titles at 42px Barlow Condensed, Corp Requests
+buttons at the standard 6px 10px, and Escape closing all nine reachable modals
+plus peeling exactly one layer of the Manage → Edit nesting. Full suite 499
+pass across 28 files, 10 new.
+
+**Deferred, from the same sweep** (raised, not yet actioned): three collapsible
+idioms (`<details>` vs a manual chevron vs a rotated marker); `.toggle-btn`
+defined twice with different colours and paddings; Corp Requests' three main
+actions using a bespoke 12px uppercase button style found nowhere else; Corp
+Requests cards using Inter body text and heading-scale titles where every other
+list is mono; `.reorder-modal` at z-50 against `.prompt-dialog-overlay`'s z-100;
+`.plan-empty` (8px) vs `.empty-state` (10px) corner radius; the Base Planner's
+zero-padding zoom buttons; Corp Requests using `toLocaleString()` where the
+others use `fmt()` (no visible difference today — every value there is an
+integer, and `fmt`'s integer branch is exactly `toLocaleString()`); and the tab
+bar's alphabetical rather than workflow ordering.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.

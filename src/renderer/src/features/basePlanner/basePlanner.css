@@ -14,15 +14,6 @@
   gap: 12px;
   margin-bottom: 14px;
 }
-.base-planner-view h1 {
-  font-family: var(--font-heading);
-  font-weight: 800;
-  font-size: 34px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin: 4px 0 0;
-  line-height: 1;
-}
 
 .base-planner-view select,
 .base-planner-view input[type='number'],
@@ -34,29 +25,6 @@
   padding: 5px 8px;
   font-family: var(--font-mono);
   font-size: 12px;
-}
-.base-planner-view button {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  border-radius: 5px;
-  padding: 6px 10px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.base-planner-view button:hover {
-  color: var(--text);
-  border-color: var(--amber);
-}
-.base-planner-view button.primary {
-  color: var(--teal);
-  border-color: var(--teal);
-}
-.base-planner-view button.danger:hover {
-  color: var(--red-warn);
-  border-color: var(--red-warn);
 }
 
 .base-planner-view .layout-bar {
