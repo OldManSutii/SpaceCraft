@@ -876,7 +876,11 @@ describe('runAutoFillSearch (multi-restart)', () => {
     expect(r.hitTimeBudget).toBe(false)
     expect(r.restarts).toBeGreaterThan(1)
     expect(r.totals).toBeDefined()
-  })
+    // Explicit timeout: cancelling only after several full TEST_MAX_ITERATIONS
+    // descents is the point of the test, and that genuinely takes seconds. The
+    // 5s default left it passing on an idle machine and timing out under load
+    // — a flake in the harness, not in the search.
+  }, 30_000)
 
   it('keeps the best loadout found so far when an unlimited run is stopped', () => {
     // Stopping must not discard the work: the result is whatever was best at
@@ -893,7 +897,7 @@ describe('runAutoFillSearch (multi-restart)', () => {
     expect(r.cancelled).toBe(true)
     expect(r.satisfied).toBe(true)
     expect(r.totals.raw.thrust ?? 0).toBeGreaterThan(0)
-  })
+  }, 30_000)
 
   const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'battery__basic': 1 } }
   const locked = { 'hull-a': true, 'cockpit__small': true, 'battery__basic': true }

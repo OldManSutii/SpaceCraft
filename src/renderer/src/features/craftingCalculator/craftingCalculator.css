@@ -28,19 +28,11 @@
   padding: 18px 20px 20px;
   margin-bottom: 10px;
 }
-/* The label and the bar, not a `space-between` run of loose siblings — that
-   stranded the two content buttons in the middle of an empty header. The bar
-   takes the remaining width so its own second row can right-align against the
-   panel edge. */
+/* Just the bar — the label moved inside it so it can sit on the first row and
+   centre against those controls. Previously a `space-between` run of loose
+   siblings, which stranded the content buttons mid-header. */
 .crafting-calculator-view .plan-panel-header {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
   margin-bottom: 12px;
-}
-.crafting-calculator-view .plan-panel-header .plan-selector-bar {
-  flex: 1;
-  min-width: 0;
 }
 /* Two stacked rows: the plan itself, then the actions on its contents. The
    whole set on one wrapping row overflowed the panel header, and flex-wrap
@@ -56,15 +48,16 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-/* `contentActions` sit left; the Clear/Export/Import group is pushed right by
-   its own auto margin, so the row still right-aligns when there are none. */
 .crafting-calculator-view .plan-selector-actions {
-  justify-content: flex-start;
+  justify-content: flex-end;
 }
+/* Pushed right by its own auto margin rather than by `justify-content`, so the
+   label keeps its place at the left edge whether or not it is present. */
 .crafting-calculator-view .plan-selector-group {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
   margin-left: auto;
 }
 .crafting-calculator-view .plan-selector-bar select {
@@ -95,7 +88,7 @@
   color: var(--text-muted);
   margin: 18px 0 8px;
 }
-.crafting-calculator-view .plan-panel-header .plan-section-label {
+.crafting-calculator-view .plan-selector-row .plan-section-label {
   margin: 0;
 }
 

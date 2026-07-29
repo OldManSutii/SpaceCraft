@@ -68,6 +68,16 @@ h1 {
   margin: 4px 0 2px;
   line-height: 1;
 }
+/* Gap below the page title, matching the Base Planner's 16px. Scoped to a
+   direct child of `.wrap` on purpose: that selects exactly the three views
+   whose title stands alone above the content. The Base Planner's h1 sits
+   inside `.bp-header`, a flex row it shares with the layout bar, and already
+   gets its spacing from that row's own margin — this rule must not reach it
+   or the header grows instead. Previously the gap came from `.subtitle`'s
+   margin, so removing the subtitles took the spacing with it. */
+.wrap > h1 {
+  margin-bottom: 16px;
+}
 
 .text-muted {
   color: var(--text-muted);

@@ -100,14 +100,12 @@ export default function CraftingCalculatorView(): React.JSX.Element {
       <h1>Crafting Calculator</h1>
 
       <div className="plan-panel">
-        {/* The label sits on the first row with the plan picker, matching the
-            Ship Planner. These two buttons act on the plan's *contents*, like
-            Clear/Export/Import, so they go on the second row alongside them —
-            left-aligned against the label, with those three still on the
-            right. */}
+        {/* Label and both rows all live in the bar now, matching the Ship
+            Planner's build bar. These two act on the plan's *contents* rather
+            than on which plan is selected, so they sit on the second row. */}
         <div className="plan-panel-header">
-          <div className="plan-section-label">Crafting Plan</div>
           <PlanSelectorBar
+            label="Crafting Plan"
             contentActions={
               <>
                 <button

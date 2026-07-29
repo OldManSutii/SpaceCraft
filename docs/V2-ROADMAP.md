@@ -3390,6 +3390,49 @@ others use `fmt()` (no visible difference today — every value there is an
 integer, and `fmt`'s integer branch is exactly `toLocaleString()`); and the tab
 bar's alphabetical rather than workflow ordering.
 
+## Post-v2.0 refinements #41: three follow-ups from the consistency pass
+
+**Removing the subtitles took the spacing with them.** The gap between a page
+title and its first content block came from `.subtitle`'s `margin-bottom: 22px`,
+so dropping the subtitles in #40 left the three `.wrap` views with a 2px gap
+against the Base Planner's 16px. Fixed with `.wrap > h1 { margin-bottom: 16px }`
+— scoped to a direct child of `.wrap` on purpose, which selects exactly the
+three views whose title stands alone. The Base Planner's h1 sits inside
+`.bp-header`, a flex row it shares with the layout bar, and already takes its
+spacing from that row's margin; the rule must not reach it or the header grows
+instead of the gap.
+
+**The Crafting Calculator's bar now mirrors the Ship Planner's exactly.** #40
+had put Clear/Export/Import on the second row with the content buttons; they
+belong with the other plan controls. Row one is the section label at the left
+with every plan control right-aligned against it, row two is the two content
+actions, also right-aligned. The label moved *inside* the bar's first row,
+which is what lets it centre against those controls — as a sibling of a
+two-row-tall bar there was nothing sensible to centre it on. The
+Clear/Export/Import group is pushed right by its own `margin-left: auto` rather
+than the row's `justify-content`, so the label keeps the left edge whether or
+not it is present.
+
+**Build cost's summary line was unstyled.** `₵46,800 value · 200 SU` sat in a
+bare `<span>`, so it inherited the 16px Inter body default — proportional
+digits, oversized, directly above a 12px table showing the same two numbers.
+It now takes that table's mono face and size, with the words `value` and `SU`
+muted so the figures read first.
+
+**A latent test flake, surfaced not caused.** `shipOptimizer.test.ts`'s two
+"Unlimited effort" tests cancel only after several complete
+`TEST_MAX_ITERATIONS` descents — that is precisely what they assert, and it
+genuinely takes seconds. Vitest's 5s default left them passing on an idle
+machine and timing out under load; one failed once during this round and passed
+3/3 in isolation immediately after. Both now carry an explicit 30s timeout. The
+flake was in the harness, not the search.
+
+**Verified** live: all four title-to-content gaps at 16px; the Crafting
+Calculator's row one reading New/Duplicate/Rename/Delete/Reorder/Clear/Export/
+Import with the label centred against it, row two right-aligned to the same
+pixel (1289/1289); and the build-cost line computing JetBrains Mono 12px
+against the table's 12px. Full suite 499 pass across 28 files.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.

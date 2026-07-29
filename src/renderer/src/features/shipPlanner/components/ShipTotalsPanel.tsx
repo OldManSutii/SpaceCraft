@@ -258,8 +258,9 @@ export default function ShipTotalsPanel(): React.JSX.Element {
       <details className="plan-collapsible" open>
         <summary className="plan-section-label">Build cost</summary>
         <div className="hull-cost-row">
-          <span>
-            ₵{fmt(t.totalCraftValue)} value · {fmt(t.totalCraftWeight)} SU
+          <span className="hull-cost-summary">
+            ₵{fmt(t.totalCraftValue)} <span className="unit">value</span> ·{' '}
+            {fmt(t.totalCraftWeight)} <span className="unit">SU</span>
           </span>
           <button type="button" className="btn" onClick={sendToCraftingPlan}>
             📦 Crafting Plan

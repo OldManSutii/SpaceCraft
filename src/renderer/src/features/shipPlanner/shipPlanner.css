@@ -185,6 +185,18 @@
   flex-wrap: wrap;
   margin-bottom: 8px;
 }
+/* This line summarises the table directly beneath it, so it takes that table's
+   mono face and size. Unstyled it inherited the 16px body default in Inter —
+   proportional digits at an oversized weight, sitting on top of a 12px table
+   of the same two numbers. */
+.ship-planner-view .hull-cost-summary {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+}
+.ship-planner-view .hull-cost-summary .unit {
+  color: var(--text-muted);
+}
 
 /* Collapsible sections (Added Parts, Build cost) — the <summary> reuses
    .plan-section-label's text styling, just adding the interactive bits a
