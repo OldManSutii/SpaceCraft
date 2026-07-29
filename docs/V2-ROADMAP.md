@@ -3518,6 +3518,105 @@ offsets from every edge (10px/10px horizontal, 6px/6px vertical, on a 26x26
 box) where they were 4px off one side before. Full suite 499 pass across 28
 files (CSS-only change, no test updates needed).
 
+## Post-v2.0 refinements #45: Base Planner recipe search, Combined Output cleanup, assigned-machines sync
+
+Six follow-ups from one user pass, split across all three tools.
+
+**Base Planner — recipe picker.** The building recipe-picker modal
+(`RecipePickerModal.tsx`) now autofocuses its filter input on open (a `ref` +
+mount-time `useEffect`), and the filter itself now matches output name only —
+previously it also matched ingredient names, which made searching for e.g.
+"Wire" as a target surface every recipe that merely *consumes* Wire too.
+Placeholder text updated to `"Filter by output…"` to match.
+
+**Base Planner — Combined Output & Base Links panel.** Four changes to
+`CombinedOutputView.tsx`:
+- Dropped the total power/footprint rows and the whole "Building counts"
+  section from the top summary — none of it read as useful next to the
+  output-rate list, and the rates are the thing the panel exists to show.
+- `.sub` (the "X produces"/"Y consumes" mini-headings) had no matching CSS
+  rule in scope anywhere — an undiscovered bug from before this round, not
+  something #138 introduced — so it fell back to default body text. Added
+  `.base-planner-view .layout-link-compare .sub`. Separately, `"feeds into"`
+  between the two layout `<select>`s got its own `.layout-link-arrow` class
+  and rule, matching the mono/muted look the rest of the panel uses instead
+  of inheriting plain body text.
+- **Smelter was silently missing from every output-rate computation.**
+  `computeLayoutOutputRates` (and the input-rate function added alongside it,
+  below) only recognized `BuildingDef.config.type === 'recipe'` — but Smelter
+  uses `type: 'variant'` for its build-cost/icon tier, and stores its actual
+  material choice in the ad-hoc `settings.material` field instead. Every
+  other recipe-capable building (Assembler/Factory/Chemical
+  Factory/Crystallizer/Bottling Plant) really does use `type: 'recipe'` —
+  audited all 19+7 buildings in `buildings.json` to confirm Smelter was the
+  only one affected. Fixed via a new shared resolver in `layoutLogic.ts`,
+  `resolvedRecipeFor()`, that branches on `def.key === 'smelter'` and reads
+  `settings.material` through a new `smelterRecipeForMaterial()` in
+  `machineRecipes.ts` (scans `recipeOptionsForMachine('Smelter')`, matching
+  either the recipe's single input name for Ore/Nuggets-tier materials, or
+  the recipe's own output name for Alloys-tier multi-input recipes — exactly
+  the two label forms `buildings.json`'s own `config.options[tier].materials`
+  keys already use). Both `computeLayoutOutputRates` and the new
+  `computeLayoutInputRates` route through the same resolver, so supply and
+  demand can never disagree about which recipe an instance is actually
+  running.
+- The "feeds into" input side used to show `computeMaterialsTotals()` — the
+  one-time material cost to *build* the receiving layout. That answers a
+  different question than "what does this base actually need to keep
+  running." Replaced with the new `computeLayoutInputRates()` (mirrors
+  `computeLayoutOutputRates`, summing `inputRatesPerHour()` per placed
+  instance instead), rendered as `/hr` rates with an explicit empty state,
+  same shape as the existing output side.
+
+**Crafting Calculator — icon button centering.** Re-investigated the
+`.bd-toggle-btn`/`.plan-remove-btn` report ("still slightly off in some
+cases, bottom two look ~1px low and right") from #44. Automated
+`getBoundingClientRect()` measurement against the real running app —
+including the genuine `.active` (teal, breakdown-enabled) state, which
+required flagging an item with a real recipe rather than a raw/gathered
+material (flagging a gathered item like Wire or Concrete can never turn the
+toggle active — `planSummary.ts`'s `allowRecursion` forces it false when
+`hasUsableRecipe()` is false, a real, previously-undiscovered quirk of that
+code path, unrelated to CSS) — found centering essentially pixel-perfect
+(sub-0.02px horizontal deviation) in every row and every state on this
+platform. Added `line-height: 1; font-size: 12px` to the shared button rule
+as a defensive hardening (previously unset, inheriting ambiguous values), but
+concluded the residual report is most likely a rendering difference on the
+user's own platform/browser rather than a fixable CSS bug here.
+
+**Crafting Calculator — "assigned machines only" sync toggle.** "Sync from
+active bases" previously always summed *every* placed instance of a matching
+building type across active layouts, regardless of what recipe (if any) each
+instance was set to run. New `summedAssignedBuildingCountsAcrossActiveLayouts()`
+in `layoutLogic.ts` restricts that count to instances whose resolved recipe
+(via the same `resolvedRecipeFor`) produces an item the active Crafting Plan
+actually needs — its flagged targets plus every intermediate ingredient
+(`planSummary.ts`'s existing `planRelevantNames` set, which already tracked
+this for other purposes). Bulk `overlayCounts` entries have no per-instance
+settings to resolve a recipe from, so they never count in this mode.
+`syncMachineCountsFromActiveBases()` takes a new `{ assignedMachinesOnly }`
+option; the Crafting Calculator toolbar gained a persistent-look pill toggle
+(`.assigned-machines-toggle`, same on/off convention as Base Planner's
+"Active base" toggle) next to the existing "Sync from active bases" button —
+one button still does the sync, the toggle just changes what it counts.
+
+**Ship Planner — button placement.** "📦 Crafting Plan" moved out of the
+Build Cost section (`.hull-cost-row`) and into the top `plan-header-actions`
+group, immediately left of "🧩 Patch Loadout" (which sits left of "🎯
+Auto-Fill") — all three of a build's cross-cutting actions now live in one
+place at the top of the panel instead of one being buried below the
+collapsible tables.
+
+**Verified**: `npm run typecheck` clean; full suite 520/520 (one unrelated
+flaky OCR image-processing test timeout reproduced as a pass in isolation —
+CPU contention under the full parallel run, not a real failure). Live
+`xvfb-run` + transient Playwright Electron check across all three views:
+recipe-picker filter autofocused with the new placeholder confirmed visually;
+Combined Output panel confirmed free of power/footprint/counts with correct
+"feeds into" styling; assigned-machines-only toggle confirmed to flip its
+`.active` class on click; Crafting Plan button confirmed sitting immediately
+left of Patch Loadout in the running app.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.

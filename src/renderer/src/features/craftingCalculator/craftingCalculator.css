@@ -52,6 +52,30 @@
   align-items: center;
   gap: 8px;
 }
+/* Same pill-toggle look as Base Planner's .layout-active-toggle -- teal
+   border/text when on, muted otherwise. */
+.crafting-calculator-view .assigned-machines-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px 10px;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.crafting-calculator-view .assigned-machines-toggle:hover {
+  color: var(--text);
+  border-color: var(--amber);
+}
+.crafting-calculator-view .assigned-machines-toggle.active {
+  color: var(--teal);
+  border-color: var(--teal);
+}
 .crafting-calculator-view .plan-selector-bar {
   margin-bottom: 12px;
 }
@@ -222,6 +246,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  line-height: 1;
+  font-size: 12px;
   cursor: pointer;
 }
 .crafting-calculator-view .bd-toggle-btn.active {

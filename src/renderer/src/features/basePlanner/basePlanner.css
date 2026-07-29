@@ -498,6 +498,26 @@
   gap: 12px;
   font-size: 11px;
 }
+/* The "X produces"/"Y consumes" labels above each column -- previously a bare
+   `.sub` div with no rule actually targeting it (only more-specific scoped
+   variants like `.combined-output-heading .sub` existed), so it fell back to
+   the browser's default body text instead of the panel's own look. */
+.base-planner-view .layout-link-compare .sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+/* "feeds into", between the from/to layout selects -- same fix, it was
+   inheriting the default body font instead of matching the mono/muted look
+   every other label in this panel uses. */
+.base-planner-view .layout-link-arrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
 .base-planner-view .layout-link-add-row {
   display: flex;
   align-items: center;

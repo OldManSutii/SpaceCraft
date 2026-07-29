@@ -93,6 +93,9 @@ export default function ShipTotalsPanel(): React.JSX.Element {
   // the right with Auto-Fill outermost.
   const autoFillButton = (
     <div className="plan-header-actions">
+      <button type="button" className="btn" onClick={sendToCraftingPlan}>
+        📦 Crafting Plan
+      </button>
       <button type="button" className="btn" onClick={() => setShowPatchLoadout(true)}>
         🧩 Patch Loadout
       </button>
@@ -262,9 +265,6 @@ export default function ShipTotalsPanel(): React.JSX.Element {
             ₵{fmt(t.totalCraftValue)} <span className="unit">value</span> ·{' '}
             {fmt(t.totalCraftWeight)} <span className="unit">SU</span>
           </span>
-          <button type="button" className="btn" onClick={sendToCraftingPlan}>
-            📦 Crafting Plan
-          </button>
         </div>
         <div className="plan-mats-table">
           {materialRows.length > 0 && (

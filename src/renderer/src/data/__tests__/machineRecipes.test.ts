@@ -93,7 +93,10 @@ const {
   recipesForMachine,
   recipeOptionsForMachine,
   outputPerHour,
+  inputRatesPerHour,
   outputRateForRecipeKey,
+  recipeForKey,
+  smelterRecipeForMaterial,
   bestOutputPerHour,
   recipePower,
   recipePowerForKey,
@@ -139,6 +142,23 @@ describe('outputPerHour', () => {
   })
 })
 
+describe('inputRatesPerHour', () => {
+  it('computes every input item\'s consumption rate/hour for a recipe', () => {
+    // 20s machineTime -> 180 cycles/hr; 2 Iron Ingot/cycle -> 360/hr, 1 Coal/cycle -> 180/hr
+    expect(inputRatesPerHour(ITEMS['Steel Ingot'].recipes[0])).toEqual({ 'Iron Ingot': 360, Coal: 180 })
+  })
+
+  it('returns {} for a recipe with no inputs at all', () => {
+    const noInputs = { ...ITEMS['Iron Ingot'].recipes[0], inputs: {} }
+    expect(inputRatesPerHour(noInputs)).toEqual({})
+  })
+
+  it('returns {} for an unparseable/empty machineTime, even with real inputs, instead of dividing by zero', () => {
+    const badTimeWithInputs = { ...ITEMS.Broken.recipes[0], inputs: { 'Iron Ore': 1 } }
+    expect(inputRatesPerHour(badTimeWithInputs)).toEqual({})
+  })
+})
+
 describe('recipePower', () => {
   it('parses a numeric value off the power string, ignoring the unit suffix', () => {
     expect(recipePower(ITEMS.Gizmo.recipes[0])).toBe(4)
@@ -176,6 +196,45 @@ describe('outputRateForRecipeKey', () => {
   it('returns null for a stale/unknown key rather than throwing', () => {
     expect(outputRateForRecipeKey('Nonexistent Item#0')).toBeNull()
     expect(outputRateForRecipeKey('Iron Ingot#5')).toBeNull()
+  })
+})
+
+describe('recipeForKey', () => {
+  it('resolves a valid recipeKey to its full {itemName, recipe}', () => {
+    const resolved = recipeForKey('Iron Ingot#0')
+    expect(resolved?.itemName).toBe('Iron Ingot')
+    expect(resolved?.recipe).toBe(ITEMS['Iron Ingot'].recipes[0])
+  })
+
+  it('returns null for an empty/unselected/stale key', () => {
+    expect(recipeForKey('')).toBeNull()
+    expect(recipeForKey(undefined)).toBeNull()
+    expect(recipeForKey('Nonexistent Item#0')).toBeNull()
+  })
+})
+
+describe('smelterRecipeForMaterial', () => {
+  it('resolves a single-input recipe by its one input material name (Ore/Nuggets tier)', () => {
+    const resolved = smelterRecipeForMaterial('Iron Ore')
+    expect(resolved?.itemName).toBe('Iron Ingot')
+  })
+
+  it('resolves a multi-input recipe by its output item name instead (Alloys tier)', () => {
+    // Steel Ingot <- Iron Ingot + Coal has no single input to key off, so the label is the
+    // recipe's own output name -- exactly what buildings.json's Alloys-tier `materials` keys use.
+    const resolved = smelterRecipeForMaterial('Steel Ingot')
+    expect(resolved?.itemName).toBe('Steel Ingot')
+  })
+
+  it('returns null for an unmatched label, or no selection', () => {
+    expect(smelterRecipeForMaterial(undefined)).toBeNull()
+    expect(smelterRecipeForMaterial('Nonexistent Material')).toBeNull()
+  })
+
+  it('only matches against Smelter recipes, not other machines', () => {
+    // Widget is an Assembler recipe with a single input ("Iron Ingot") that would otherwise
+    // collide with a Smelter label if this weren't scoped to recipeOptionsForMachine('Smelter').
+    expect(smelterRecipeForMaterial('Widget')).toBeNull()
   })
 })
 

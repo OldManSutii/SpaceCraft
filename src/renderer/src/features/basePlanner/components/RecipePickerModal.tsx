@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { recipeOptionsForMachine, outputPerHour, recipePower, type RecipeOption } from '../../../data/machineRecipes'
 import { fmt } from '../../craftingCalculator/format'
 import { useOwnedRecipes } from '../../../components/useOwnedRecipes'
@@ -34,12 +34,17 @@ export default function RecipePickerModal({
 }): React.JSX.Element {
   const { isOwned, isVisible } = useOwnedRecipes()
   const [query, setQuery] = useState('')
+  const filterRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    filterRef.current?.focus()
+  }, [])
 
   const options = useMemo(() => {
     const q = query.trim().toLowerCase()
     return recipeOptionsForMachine(machineName)
       .filter((o) => isVisible(o.key))
-      .filter((o) => !q || o.itemName.toLowerCase().includes(q) || Object.keys(o.recipe.inputs).some((n) => n.toLowerCase().includes(q)))
+      .filter((o) => !q || o.itemName.toLowerCase().includes(q))
       .sort((a, b) => a.itemName.localeCompare(b.itemName) || Object.keys(a.recipe.inputs).join().localeCompare(Object.keys(b.recipe.inputs).join()))
   }, [machineName, query, isVisible])
 
@@ -91,9 +96,10 @@ export default function RecipePickerModal({
         </div>
         <div className="prompt-dialog-actions recipe-picker-actions">
           <input
+            ref={filterRef}
             type="text"
             className="search-input recipe-picker-filter"
-            placeholder="Filter by output or ingredient…"
+            placeholder="Filter by output…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />

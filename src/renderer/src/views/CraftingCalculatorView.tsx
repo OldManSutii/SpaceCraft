@@ -26,6 +26,7 @@ export default function CraftingCalculatorView(): React.JSX.Element {
 
   const [searchQuery, setSearchQuery] = useState('')
   const [revealedCards, setRevealedCards] = useState<Set<string>>(new Set())
+  const [assignedMachinesOnly, setAssignedMachinesOnly] = useState(false)
 
   useEffect(() => {
     if (!pendingHandoff || !hydrated) return
@@ -76,10 +77,14 @@ export default function CraftingCalculatorView(): React.JSX.Element {
   }
 
   function handleSyncFromActiveBases(): void {
-    const { synced } = syncMachineCountsFromActiveBases()
+    const { synced } = syncMachineCountsFromActiveBases({ assignedMachinesOnly })
     const machines = Object.entries(synced)
     if (machines.length === 0) {
-      alertDialog('No active bases with matching crafting machines found — mark a layout "Active base" in the Base Planner first.')
+      alertDialog(
+        assignedMachinesOnly
+          ? 'No active-base machines are currently assigned a recipe this plan needs — assign one, or turn off "Assigned machines only".'
+          : 'No active bases with matching crafting machines found — mark a layout "Active base" in the Base Planner first.'
+      )
       return
     }
     alertDialog(`Synced machine counts from active bases:\n${machines.map(([m, q]) => `${m}: ${q}`).join('\n')}`)
@@ -117,6 +122,18 @@ export default function CraftingCalculatorView(): React.JSX.Element {
                 title={allPlanCardsShown ? 'Hide every card and breakdown for the current plan' : 'Show every card and breakdown for the current plan'}
               >
                 {allPlanCardsShown ? 'Hide all plan cards' : 'Show all plan cards'}
+              </button>
+              <button
+                type="button"
+                className={`assigned-machines-toggle${assignedMachinesOnly ? ' active' : ''}`}
+                onClick={() => setAssignedMachinesOnly((v) => !v)}
+                title={
+                  assignedMachinesOnly
+                    ? 'On: only machines assigned a recipe this plan needs are counted. Click to consider every machine of that type instead.'
+                    : 'Off: every machine of a matching type in active bases is counted, regardless of what recipe it’s set to. Click to only count machines assigned a recipe this plan needs.'
+                }
+              >
+                Assigned machines only
               </button>
               <button
                 type="button"

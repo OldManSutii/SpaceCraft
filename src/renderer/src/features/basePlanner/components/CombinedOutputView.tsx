@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useBasePlannerStore } from '../store'
-import { BMAP } from '../data'
-import { computeCombinedSummary, computeLayoutOutputRates, computeMaterialsTotals } from '../layoutLogic'
+import { computeCombinedSummary, computeLayoutInputRates, computeLayoutOutputRates } from '../layoutLogic'
 import { fmt } from '../../craftingCalculator/format'
 import { useEscapeKey } from '../../../lib/useEscapeKey'
 
@@ -46,53 +45,21 @@ export default function CombinedOutputView({ onClose }: { onClose: () => void })
 
         <div className="combined-output-section">
           <div className="combined-output-heading">
-            Combined totals across active bases
+            Combined output across active bases
             <span className="sub"> — {activeLayouts.length === 0 ? 'none marked active' : activeLayouts.map((l) => l.name).join(', ')}</span>
           </div>
           {activeLayouts.length === 0 ? (
             <div className="no-results">Mark a layout &quot;Active base&quot; (next to the layout selector) to include it here.</div>
+          ) : Object.keys(combined.outputRates).length === 0 ? (
+            <div className="no-results">No recipe-designated output across active bases yet.</div>
           ) : (
             <div className="combined-output-grid">
-              <div className="row">
-                <span>Power</span>
-                <span>
-                  {fmt(combined.powerUsed)}/{fmt(combined.powerAvail)} ({combined.netPower >= 0 ? '+' : ''}
-                  {fmt(combined.netPower)})
-                </span>
-              </div>
-              <div className="row">
-                <span>Footprint</span>
-                <span>
-                  {fmt(combined.fpUsed)}/{fmt(combined.fpAvail)} ({combined.netFootprint >= 0 ? '+' : ''}
-                  {fmt(combined.netFootprint)})
-                </span>
-              </div>
-              {Object.entries(combined.outputRates).length > 0 && (
-                <>
-                  <div className="row total">
-                    <span>Output rates</span>
-                    <span />
-                  </div>
-                  {Object.entries(combined.outputRates)
-                    .sort((a, b) => b[1] - a[1])
-                    .map(([name, perHour]) => (
-                      <div className="row" key={name}>
-                        <span>{name}</span>
-                        <span>{fmt(perHour)}/hr</span>
-                      </div>
-                    ))}
-                </>
-              )}
-              <div className="row total">
-                <span>Building counts</span>
-                <span />
-              </div>
-              {Object.entries(combined.counts)
-                .sort((a, b) => a[0].localeCompare(b[0]))
-                .map(([key, qty]) => (
-                  <div className="row" key={key}>
-                    <span>{BMAP[key]?.name || key}</span>
-                    <span>{qty}</span>
+              {Object.entries(combined.outputRates)
+                .sort((a, b) => b[1] - a[1])
+                .map(([name, perHour]) => (
+                  <div className="row" key={name}>
+                    <span>{name}</span>
+                    <span>{fmt(perHour)}/hr</span>
                   </div>
                 ))}
             </div>
@@ -106,7 +73,7 @@ export default function CombinedOutputView({ onClose }: { onClose: () => void })
             const fromLayout = layouts.find((l) => l.id === link.fromLayoutId)
             const toLayout = layouts.find((l) => l.id === link.toLayoutId)
             const outputRates = fromLayout ? computeLayoutOutputRates(fromLayout.data) : {}
-            const materialNeeds = toLayout ? computeMaterialsTotals(toLayout.data) : {}
+            const inputRates = toLayout ? computeLayoutInputRates(toLayout.data) : {}
             return (
               <div className="layout-link-row" key={link.id}>
                 <div className="layout-link-header">
@@ -124,25 +91,30 @@ export default function CombinedOutputView({ onClose }: { onClose: () => void })
                     {Object.keys(outputRates).length === 0 ? (
                       <div className="sub">no recipe-designated output</div>
                     ) : (
-                      Object.entries(outputRates).map(([name, perHour]) => (
-                        <div className="row" key={name}>
-                          <span>{name}</span>
-                          <span>{fmt(perHour)}/hr</span>
-                        </div>
-                      ))
+                      Object.entries(outputRates)
+                        .sort((a, b) => b[1] - a[1])
+                        .map(([name, perHour]) => (
+                          <div className="row" key={name}>
+                            <span>{name}</span>
+                            <span>{fmt(perHour)}/hr</span>
+                          </div>
+                        ))
                     )}
                   </div>
                   <div>
-                    <div className="sub">{layoutName(link.toLayoutId)} needs (to build)</div>
-                    {Object.entries(materialNeeds)
-                      .sort((a, b) => b[1] - a[1])
-                      .slice(0, 6)
-                      .map(([name, qty]) => (
-                        <div className="row" key={name}>
-                          <span>{name}</span>
-                          <span>{fmt(qty)}</span>
-                        </div>
-                      ))}
+                    <div className="sub">{layoutName(link.toLayoutId)} consumes</div>
+                    {Object.keys(inputRates).length === 0 ? (
+                      <div className="sub">no recipe-designated input</div>
+                    ) : (
+                      Object.entries(inputRates)
+                        .sort((a, b) => b[1] - a[1])
+                        .map(([name, perHour]) => (
+                          <div className="row" key={name}>
+                            <span>{name}</span>
+                            <span>{fmt(perHour)}/hr</span>
+                          </div>
+                        ))
+                    )}
                   </div>
                 </div>
               </div>
@@ -157,7 +129,7 @@ export default function CombinedOutputView({ onClose }: { onClose: () => void })
                 </option>
               ))}
             </select>
-            <span>feeds into</span>
+            <span className="layout-link-arrow">feeds into</span>
             <select value={toId} onChange={(e) => setToId(e.target.value)} aria-label="To layout">
               {layouts.map((l) => (
                 <option key={l.id} value={l.id}>

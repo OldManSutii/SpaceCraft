@@ -1,8 +1,9 @@
 import { useBasePlannerStore } from '../features/basePlanner/store'
-import { summedBuildingCountsAcrossActiveLayouts } from '../features/basePlanner/layoutLogic'
+import { summedBuildingCountsAcrossActiveLayouts, summedAssignedBuildingCountsAcrossActiveLayouts } from '../features/basePlanner/layoutLogic'
 import { BMAP } from '../features/basePlanner/data'
 import { BUILDING_TO_MACHINE, MANUAL_OPERATION_MACHINES } from '../data/machineRecipes'
 import { useCraftingPlansStore } from '../features/craftingCalculator/store'
+import { computePlanSummary } from '../features/craftingCalculator/planSummary'
 
 export interface MachineSyncResult {
   /** Machine name -> count written into the active Crafting Calculator plan. */
@@ -22,10 +23,21 @@ export interface MachineSyncResult {
  * require the player to actively work them, so a building count doesn't
  * represent parallel automated throughput the way it does for every other
  * machine here.
+ *
+ * `assignedMachinesOnly`, when true, restricts counting to placed instances
+ * whose assigned recipe produces an item the active Crafting Calculator plan
+ * actually needs (its flagged targets plus every intermediate the plan's own
+ * craft tree resolves to) -- so a base with 5 Assemblers where only 1 is set
+ * to the recipe this plan cares about syncs as 1, not 5. Machines with no
+ * per-instance recipe assignment (bulk overlay counts, or a placed instance
+ * with nothing chosen yet) never count in this mode, since there's nothing
+ * to compare against the plan.
  */
-export function syncMachineCountsFromActiveBases(): MachineSyncResult {
+export function syncMachineCountsFromActiveBases(options?: { assignedMachinesOnly?: boolean }): MachineSyncResult {
   const layouts = useBasePlannerStore.getState().layoutsState.layouts
-  const buildingCounts = summedBuildingCountsAcrossActiveLayouts(layouts)
+  const buildingCounts = options?.assignedMachinesOnly
+    ? summedAssignedBuildingCountsAcrossActiveLayouts(layouts, computePlanSummary(useCraftingPlansStore.getState().activeState()).planRelevantNames)
+    : summedBuildingCountsAcrossActiveLayouts(layouts)
 
   const synced: Record<string, number> = {}
   for (const [buildingKey, qty] of Object.entries(buildingCounts)) {

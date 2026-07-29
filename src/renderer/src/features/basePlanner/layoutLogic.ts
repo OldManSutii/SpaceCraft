@@ -1,5 +1,5 @@
 import { BMAP } from './data'
-import { outputRateForRecipeKey, recipePowerForKey } from '../../data/machineRecipes'
+import { outputPerHour, inputRatesPerHour, recipeForKey, recipePowerForKey, smelterRecipeForMaterial } from '../../data/machineRecipes'
 import type { BuildingDef, Layout, LayoutData, PlacedBuilding, PlacedSettings } from './types'
 
 export function blankLayoutData(): LayoutData {
@@ -206,20 +206,79 @@ export function summedBuildingCountsAcrossActiveLayouts(layouts: Layout[]): Reco
 }
 
 /**
+ * Building-key -> placed count, summed across every layout marked `active`, restricted to
+ * instances whose currently-assigned recipe produces an item in `relevantItemNames`
+ * (Crafting Calculator's "assigned machines only" sync mode — roadmap follow-up to Item 3).
+ * Only `placed` instances carry a per-instance recipe assignment at all; bulk `overlayCounts`
+ * entries have no settings to resolve one from, so unlike summedBuildingCountsAcrossActiveLayouts
+ * they're never counted here — an unassigned/bulk machine can't be said to be "assigned" to
+ * anything the plan needs.
+ */
+export function summedAssignedBuildingCountsAcrossActiveLayouts(
+  layouts: Layout[],
+  relevantItemNames: Set<string>
+): Record<string, number> {
+  const totals: Record<string, number> = {}
+  for (const layout of layouts) {
+    if (!layout.active) continue
+    for (const p of layout.data.placed) {
+      const resolved = resolvedRecipeFor(p, BMAP[p.key])
+      if (!resolved || !relevantItemNames.has(resolved.itemName)) continue
+      totals[p.key] = (totals[p.key] || 0) + 1
+    }
+  }
+  return totals
+}
+
+/**
+ * Resolves a placed building's actual chosen recipe, across both config shapes that can carry
+ * one: `recipe`-type config (RecipeConfig field holds a recipeKey directly, e.g. Assembler) and
+ * Smelter's `variant`-type config (see smelterRecipeForMaterial's own doc comment for why that
+ * one needs separate handling — its tier field only selects build-cost/icon, and the real
+ * material choice lives in the ad-hoc `settings.material` field instead of a recipeKey).
+ * computeLayoutOutputRates and computeLayoutInputRates both key off this one resolution so
+ * supply and demand can never disagree about which recipe a given instance is actually running.
+ * A building with a recipe-capable config but nothing chosen yet (empty settings value)
+ * resolves to null, silently — that's an incomplete setup, not an error.
+ */
+function resolvedRecipeFor(p: PlacedBuilding, def: BuildingDef | undefined) {
+  if (def?.config?.type === 'recipe') return recipeForKey(p.settings?.[def.config.field])
+  if (def?.key === 'smelter') {
+    const resolved = smelterRecipeForMaterial(p.settings?.material)
+    return resolved ? { itemName: resolved.itemName, recipe: resolved.recipe } : null
+  }
+  return null
+}
+
+/**
  * Item name -> combined output/hour across every recipe-designated machine
  * placed in this one layout (roadmap Item 2b, building on 2a's RecipeConfig).
- * A building with a 'recipe' config but no recipe chosen yet (empty
- * settings value) contributes nothing, silently — that's an incomplete
- * setup, not an error.
  */
 export function computeLayoutOutputRates(layout: LayoutData): Record<string, number> {
   const rates: Record<string, number> = {}
   for (const p of layout.placed) {
-    const def = BMAP[p.key]
-    if (def?.config?.type !== 'recipe') continue
-    const resolved = outputRateForRecipeKey(p.settings?.[def.config.field])
+    const resolved = resolvedRecipeFor(p, BMAP[p.key])
     if (!resolved) continue
-    rates[resolved.itemName] = (rates[resolved.itemName] || 0) + resolved.perHour
+    rates[resolved.itemName] = (rates[resolved.itemName] || 0) + outputPerHour(resolved.recipe)
+  }
+  return rates
+}
+
+/**
+ * Item name -> combined input-consumption rate/hour across every recipe-driven building placed
+ * in this layout — the demand side, mirroring computeLayoutOutputRates' supply side. This is
+ * what the "feeds into" panel shows for the *receiving* layout: what it actually consumes once
+ * running, not computeMaterialsTotals' one-time cost to build it in the first place (a
+ * completely different question the panel used to answer instead).
+ */
+export function computeLayoutInputRates(layout: LayoutData): Record<string, number> {
+  const rates: Record<string, number> = {}
+  for (const p of layout.placed) {
+    const resolved = resolvedRecipeFor(p, BMAP[p.key])
+    if (!resolved) continue
+    for (const [name, perHour] of Object.entries(inputRatesPerHour(resolved.recipe))) {
+      rates[name] = (rates[name] || 0) + perHour
+    }
   }
   return rates
 }

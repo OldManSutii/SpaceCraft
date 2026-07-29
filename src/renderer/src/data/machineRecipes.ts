@@ -59,6 +59,15 @@ export function outputPerHour(recipe: Recipe): number {
   return seconds > 0 ? recipe.output * (3600 / seconds) : 0
 }
 
+/** Every input item's consumption rate/hour for one recipe -- {} if machineTime is missing/invalid, mirroring outputPerHour's own guard. */
+export function inputRatesPerHour(recipe: Recipe): Record<string, number> {
+  const seconds = parseDuration(recipe.machineTime)
+  if (seconds <= 0) return {}
+  const rates: Record<string, number> = {}
+  for (const [name, qty] of Object.entries(recipe.inputs)) rates[name] = qty * (3600 / seconds)
+  return rates
+}
+
 /** Parses a recipe's power-cost field (e.g. "4 MA·s", from craftingCalculator's items.json) into a plain number -- null if unmodeled (Factory, Bottling Plant, and most Chemical Factory recipes have no autoPowerCost at all in the game's own data; Crystallizer and Smelter are fully/mostly covered) or unparseable. parseFloat stops at the first non-numeric character, so the unit suffix doesn't need stripping separately. */
 export function recipePower(recipe: Recipe): number | null {
   if (!recipe.power) return null
@@ -77,6 +86,41 @@ export function outputRateForRecipeKey(key: string | undefined): { itemName: str
   const resolved = recipeFromKey(key)
   if (!resolved) return null
   return { itemName: resolved.itemName, perHour: outputPerHour(resolved.recipe) }
+}
+
+/**
+ * Resolves a recipeKey back to its full {itemName, recipe} — the superset of
+ * outputRateForRecipeKey's {itemName, perHour}, for callers that need the whole recipe (e.g. to
+ * sum *input* consumption too, not just output). Never called directly on craftingCalculator's
+ * own recipeFromKey from outside this module — see this file's own boundary doc comment.
+ */
+export function recipeForKey(key: string | undefined): { itemName: string; recipe: Recipe } | null {
+  if (!key) return null
+  return recipeFromKey(key)
+}
+
+/**
+ * Resolves a Smelter's per-instance `settings.material` label (e.g. "Iron Ore", "B-Titanium
+ * Ingot") to its actual recipe. Smelter uses a `variant`-type building config for its own build
+ * cost by material tier (Ore/Nuggets/Alloys), not the `recipe`-type RecipeConfig every other
+ * crafting building uses — its per-instance material choice never picks a recipeKey the way
+ * Assembler's field does, so a plain recipeForKey lookup can't resolve it.
+ *
+ * The label is either the recipe's single input name (Ore/Nuggets tiers, e.g. "Iron Ore" ->
+ * Iron Ingot) or its output item name (Alloys tier, whose recipes take several inputs and are
+ * named after their result, e.g. "B-Titanium Ingot" <- Titanium Ingot + Vanadium Ingot) — both
+ * forms are exactly what buildings.json's own `config.options[tier].materials` keys already show
+ * the player, so this re-derives the same label from each Smelter recipe rather than needing a
+ * separate lookup table that could drift from it.
+ */
+export function smelterRecipeForMaterial(material: string | undefined): RecipeOption | null {
+  if (!material) return null
+  for (const o of recipeOptionsForMachine('Smelter')) {
+    const inputs = Object.keys(o.recipe.inputs)
+    const label = inputs.length === 1 ? inputs[0] : o.itemName
+    if (label === material) return o
+  }
+  return null
 }
 
 /** Resolves a recipeKey back to its recipe's power-cost value (see recipePower) — null for an empty/unselected/stale key, or a recipe whose power just isn't modeled in the source data. */

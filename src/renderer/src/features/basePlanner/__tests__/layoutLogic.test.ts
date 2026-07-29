@@ -75,12 +75,36 @@ const BMAP = Object.fromEntries(BUILDINGS.map((b) => [b.key, b]))
 
 vi.mock('../data', () => ({ BUILDINGS, BMAP, CATEGORY_ORDER: ['Command', 'Crafting', 'Power', 'Pylon'] }))
 
+// Test doubles for the recipe-resolution surface: layoutLogic.ts's own job is deciding *which*
+// recipe a placed building is running and summing rates across a layout, not the rate math
+// itself -- real duration-string parsing/outputPerHour/inputRatesPerHour are covered by
+// data/__tests__/machineRecipes.test.ts -- so these fixture "recipes" carry pre-computed rates
+// directly (an `output`/`inputs` bag standing in for perHour/ratesPerHour) rather than a
+// machineTime string, and the mocked outputPerHour/inputRatesPerHour just read them straight off.
+const RECIPES_BY_KEY: Record<string, { itemName: string; output: number; inputs: Record<string, number> }> = {
+  'Wire#0': { itemName: 'Wire', output: 80, inputs: { Copper: 160 } },
+  'Nut and Bolt#0': { itemName: 'Nut and Bolt', output: 40, inputs: { Steel: 40 } }
+}
+// Iron Ore -> Iron Ingot mirrors a real single-input Smelter recipe (Ore/Nuggets tier, keyed by
+// its one input name); B-Titanium Ingot mirrors a real multi-input Alloys-tier recipe, which has
+// no single input to key off and so is keyed by its own output name instead -- see
+// smelterRecipeForMaterial's doc comment for why both label forms exist.
+const SMELTER_BY_MATERIAL: Record<string, { itemName: string; output: number; inputs: Record<string, number> }> = {
+  'Iron Ore': { itemName: 'Iron Ingot', output: 100, inputs: { 'Iron Ore': 200 } },
+  'B-Titanium Ingot': { itemName: 'B-Titanium Ingot', output: 50, inputs: { 'Titanium Ingot': 60, 'Vanadium Ingot': 15 } }
+}
+
 vi.mock('../../../data/machineRecipes', () => ({
-  outputRateForRecipeKey: (key: string | undefined) => {
-    if (key === 'Wire#0') return { itemName: 'Wire', perHour: 80 }
-    if (key === 'Nut and Bolt#0') return { itemName: 'Nut and Bolt', perHour: 40 }
-    return null
+  recipeForKey: (key: string | undefined) => {
+    const r = key ? RECIPES_BY_KEY[key] : undefined
+    return r ? { itemName: r.itemName, recipe: r } : null
   },
+  smelterRecipeForMaterial: (material: string | undefined) => {
+    const r = material ? SMELTER_BY_MATERIAL[material] : undefined
+    return r ? { itemName: r.itemName, recipe: r } : null
+  },
+  outputPerHour: (recipe: { output: number }) => recipe.output,
+  inputRatesPerHour: (recipe: { inputs: Record<string, number> }) => recipe.inputs,
   // 'Gizmo#0' has a real modeled power (7); every other key is null (unmodeled), so
   // instancePower()/resolvePower() fall back to the building's own static def.power in that
   // case -- exactly what the existing power assertions below already expect (e.g. "two
@@ -99,7 +123,9 @@ const {
   occupancyMap,
   blankLayoutData,
   summedBuildingCountsAcrossActiveLayouts,
+  summedAssignedBuildingCountsAcrossActiveLayouts,
   computeLayoutOutputRates,
+  computeLayoutInputRates,
   computeCombinedSummary
 } = await import('../layoutLogic')
 
@@ -252,6 +278,47 @@ describe('summedBuildingCountsAcrossActiveLayouts', () => {
   })
 })
 
+describe('summedAssignedBuildingCountsAcrossActiveLayouts', () => {
+  function layout(id: string, active: boolean, placed: PlacedBuilding[]): Layout {
+    return { id, name: id, active, data: blankLayout({ placed }) }
+  }
+
+  it('counts only instances whose assigned recipe output is in the relevant set', () => {
+    const layouts = [
+      layout('a', true, [
+        { id: 1, key: 'assembler', col: 0, row: 0, w: 1, h: 1, rot: false, settings: { recipe: 'Wire#0' } },
+        { id: 2, key: 'assembler', col: 1, row: 0, w: 1, h: 1, rot: false, settings: { recipe: 'Nut and Bolt#0' } }
+      ])
+    ]
+    expect(summedAssignedBuildingCountsAcrossActiveLayouts(layouts, new Set(['Wire']))).toEqual({ assembler: 1 })
+  })
+
+  it('covers Smelter via settings.material same as computeLayoutOutputRates', () => {
+    const layouts = [
+      layout('a', true, [{ id: 1, key: 'smelter', col: 0, row: 0, w: 1, h: 1, rot: false, settings: { material: 'Iron Ore' } }])
+    ]
+    expect(summedAssignedBuildingCountsAcrossActiveLayouts(layouts, new Set(['Iron Ingot']))).toEqual({ smelter: 1 })
+    expect(summedAssignedBuildingCountsAcrossActiveLayouts(layouts, new Set(['Something Else']))).toEqual({})
+  })
+
+  it('excludes instances with no recipe assigned yet, and buildings with no recipe-capable config', () => {
+    const layouts = [
+      layout('a', true, [
+        { id: 1, key: 'assembler', col: 0, row: 0, w: 1, h: 1, rot: false }, // no recipe chosen
+        { id: 2, key: 'hub', col: 1, row: 0, w: 1, h: 1, rot: false }
+      ])
+    ]
+    expect(summedAssignedBuildingCountsAcrossActiveLayouts(layouts, new Set(['Wire']))).toEqual({})
+  })
+
+  it('ignores layouts not marked active', () => {
+    const layouts = [
+      layout('a', false, [{ id: 1, key: 'assembler', col: 0, row: 0, w: 1, h: 1, rot: false, settings: { recipe: 'Wire#0' } }])
+    ]
+    expect(summedAssignedBuildingCountsAcrossActiveLayouts(layouts, new Set(['Wire']))).toEqual({})
+  })
+})
+
 describe('computeLayoutOutputRates', () => {
   it('sums output rate for recipe-config buildings with a chosen recipe', () => {
     const layout = blankLayout({
@@ -271,9 +338,63 @@ describe('computeLayoutOutputRates', () => {
     expect(computeLayoutOutputRates(layout)).toEqual({})
   })
 
-  it('ignores buildings with no recipe config at all', () => {
+  it('ignores buildings with no recipe-capable config at all', () => {
+    const layout = blankLayout({ placed: [{ id: 1, key: 'hub', col: 0, row: 0, w: 1, h: 1, rot: false }] })
+    expect(computeLayoutOutputRates(layout)).toEqual({})
+  })
+
+  it('ignores a smelter with no material chosen yet, without erroring', () => {
     const layout = blankLayout({ placed: [{ id: 1, key: 'smelter', col: 0, row: 0, w: 1, h: 1, rot: false }] })
     expect(computeLayoutOutputRates(layout)).toEqual({})
+  })
+
+  it('resolves a smelter\'s output through its settings.material field, not a recipeKey', () => {
+    // Smelter has no `recipe`-type config -- its tier field ('type': Ore/Nuggets/Alloys) only
+    // picks a build-cost/icon set, and the actual material choice lives in the separate
+    // ad-hoc `settings.material` field (see PlacedSettings's own doc comment). This is the bug
+    // fixed here: computeLayoutOutputRates used to only handle `config.type === 'recipe'`
+    // buildings and silently skipped Smelter's different shape entirely.
+    const layout = blankLayout({
+      placed: [
+        { id: 1, key: 'smelter', col: 0, row: 0, w: 1, h: 1, rot: false, settings: { type: 'Ore', material: 'Iron Ore' } },
+        { id: 2, key: 'smelter', col: 1, row: 0, w: 1, h: 1, rot: false, settings: { type: 'Alloys', material: 'B-Titanium Ingot' } }
+      ]
+    })
+    expect(computeLayoutOutputRates(layout)).toEqual({ 'Iron Ingot': 100, 'B-Titanium Ingot': 50 })
+  })
+})
+
+describe('computeLayoutInputRates', () => {
+  it('sums input-consumption rate for recipe-config buildings with a chosen recipe', () => {
+    const layout = blankLayout({
+      placed: [
+        { id: 1, key: 'assembler', col: 0, row: 0, w: 1, h: 1, rot: false, settings: { recipe: 'Wire#0' } },
+        { id: 2, key: 'assembler', col: 1, row: 0, w: 1, h: 1, rot: false, settings: { recipe: 'Wire#0' } },
+        { id: 3, key: 'assembler', col: 2, row: 0, w: 1, h: 1, rot: false, settings: { recipe: 'Nut and Bolt#0' } }
+      ]
+    })
+    expect(computeLayoutInputRates(layout)).toEqual({ Copper: 320, Steel: 40 })
+  })
+
+  it('sums a smelter\'s input consumption through settings.material, including a multi-input recipe', () => {
+    const layout = blankLayout({
+      placed: [
+        { id: 1, key: 'smelter', col: 0, row: 0, w: 1, h: 1, rot: false, settings: { type: 'Ore', material: 'Iron Ore' } },
+        { id: 2, key: 'smelter', col: 1, row: 0, w: 1, h: 1, rot: false, settings: { type: 'Alloys', material: 'B-Titanium Ingot' } }
+      ]
+    })
+    expect(computeLayoutInputRates(layout)).toEqual({ 'Iron Ore': 200, 'Titanium Ingot': 60, 'Vanadium Ingot': 15 })
+  })
+
+  it('ignores buildings with nothing chosen, or no recipe-capable config at all', () => {
+    const layout = blankLayout({
+      placed: [
+        { id: 1, key: 'hub', col: 0, row: 0, w: 1, h: 1, rot: false },
+        { id: 2, key: 'assembler', col: 1, row: 0, w: 1, h: 1, rot: false, settings: { recipe: '' } },
+        { id: 3, key: 'smelter', col: 2, row: 0, w: 1, h: 1, rot: false }
+      ]
+    })
+    expect(computeLayoutInputRates(layout)).toEqual({})
   })
 })
 
