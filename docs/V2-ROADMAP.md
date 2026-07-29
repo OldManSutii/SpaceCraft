@@ -3485,6 +3485,39 @@ whole bug was a margin invisible in the outer div's own box: Crafting
 Calculator's label sat 37px below the panel's top edge against the Ship
 Planner's 28px; both are 28px now, `margin-top: 0px` computed on both.
 
+## Post-v2.0 refinements #44: two icon buttons the global padding reached
+
+`.bd-toggle-btn` (the ⚒ full-breakdown toggle) and `.plan-remove-btn` (✕,
+remove from plan) in the Crafting Calculator's "Items to craft" table are
+fixed 26x26 icon-only squares. #40's move to a global `button { padding: 6px
+10px; ... }` rule reached them along with everything else, and unlike every
+other fixed-size icon button in the app they had never set their own
+`padding: 0` — there'd been nothing to reset it *from* before that change,
+since only `.foo-view .btn`-classed buttons carried padding previously. With
+box-sizing: border-box, `6px 10px` padding inside a 26px box leaves a 6x14px
+content area for the glyph, off-centre rather than filling the square.
+
+Audited every fixed-size (`width`+`height` in px) rule in the app that
+targets a `<button>` for the same gap: these two were the only ones missing
+`padding: 0`. Fixed with the same reset used elsewhere (`select-stepper`,
+`reorder-btns`) — `padding: 0; display: flex; align-items: center;
+justify-content: center;`.
+
+**One more turned up, unrelated.** `.base-planner-view .stepper button` (the
+Base Planner's overlay-counter +/− steppers, `Palette.tsx` → `OverlayCounters
+.tsx`) computes an 8.6px width against its own explicit `width: 22px` — but it
+already had `padding: 0`, so this one was never touched by the padding
+regression. It's flex-shrink: the button sits in a `display: flex` `.stepper`
+inside a 3-column grid `.counter-item`, landing in an implicitly-created 4th
+column with no `flex-shrink: 0` anywhere to stop it collapsing toward its
+glyph's min-content width when the sidebar is narrow. Pre-existing, not
+reported, left alone — noted here for whenever it comes up.
+
+**Verified** live: both Crafting Calculator icons now measure symmetric
+offsets from every edge (10px/10px horizontal, 6px/6px vertical, on a 26x26
+box) where they were 4px off one side before. Full suite 499 pass across 28
+files (CSS-only change, no test updates needed).
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.

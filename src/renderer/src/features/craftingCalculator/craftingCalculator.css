@@ -205,6 +205,11 @@
   color: var(--red-warn);
 }
 
+/* Icon-only, fixed 26x26 -- explicit padding:0 + flex centering, same
+   reset select-stepper/reorder-btns use, because the global `button` rule
+   (see theme.css) now carries its own padding (6px 10px). Left to inherit
+   that, a single glyph centers inside a squeezed 6x14px content box instead
+   of the full 26x26 button, which is what made these look off-centre. */
 .crafting-calculator-view .bd-toggle-btn,
 .crafting-calculator-view .plan-remove-btn {
   background: var(--panel-alt);
@@ -213,6 +218,10 @@
   border-radius: 4px;
   width: 26px;
   height: 26px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
 }
 .crafting-calculator-view .bd-toggle-btn.active {
