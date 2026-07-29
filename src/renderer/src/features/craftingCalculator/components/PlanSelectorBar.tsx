@@ -8,18 +8,10 @@ import { alertDialog, confirmDialog } from '../../../lib/nativeDialogs'
 type PromptAction = 'create' | 'duplicate' | 'rename'
 
 export default function PlanSelectorBar({
-  /** Section label for the first row, vertically centred against the controls. */
-  label,
-  /**
-   * Buttons acting on the plan's *contents*, rendered right-aligned on the
-   * second row. They live in the view rather than here because they read the
-   * view's own state (which cards are expanded, the Base Planner sync), but
-   * they belong on this bar rather than loose in the panel header.
-   */
-  contentActions
+  /** Section label for the row, vertically centred against the controls. */
+  label
 }: {
   label?: string
-  contentActions?: React.ReactNode
 } = {}): React.JSX.Element {
   const registry = useCraftingPlansStore((s) => s.registry)
   const switchPlan = useCraftingPlansStore((s) => s.switchPlan)
@@ -104,11 +96,12 @@ export default function PlanSelectorBar({
   return (
     <div className="plan-selector-bar">
       {/* Mirrors the Ship Planner's build bar: the section label sits at the
-          left of the first row with every plan control right-aligned against
-          it, and the second row carries whatever acts on the plan's contents,
-          also right-aligned. Two rows rather than one wrapping run because the
-          whole set doesn't fit the panel width, and letting flex-wrap pick the
-          break put a different button on the second line at every size. */}
+          left with every plan control right-aligned against it, all on one
+          row -- Show all plan cards / Sync from active bases used to live
+          here as a second row, but they act on the plan's *contents*, not on
+          which plan is selected, so they now sit with "Items to craft" in
+          PlanSummaryPanel instead, the same relationship Ship Planner's
+          Patch Loadout/Auto-Fill buttons have with "Current Status". */}
       <div className="plan-selector-row">
         {label && <div className="plan-section-label">{label}</div>}
         <div className="plan-selector-group">
@@ -154,9 +147,6 @@ export default function PlanSelectorBar({
           <input ref={fileInputRef} type="file" accept="application/json" hidden onChange={handleImportFile} />
         </div>
       </div>
-      {contentActions && (
-        <div className="plan-selector-row plan-selector-actions">{contentActions}</div>
-      )}
 
       {reordering && (
         <ReorderModal

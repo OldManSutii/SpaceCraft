@@ -7,7 +7,20 @@ import { useBlueprintOwnershipStore } from '../blueprintStore'
 import BreakdownTree from './BreakdownTree'
 import JumpableName from './JumpableName'
 
-export default function PlanSummaryPanel({ onJump }: { onJump: (name: string) => void }): React.JSX.Element {
+export default function PlanSummaryPanel({
+  onJump,
+  /**
+   * Buttons that act on the plan's *contents* (Show all plan cards, Sync
+   * from active bases) rather than on which plan is selected. Rendered next
+   * to "Items to craft" here rather than in PlanSelectorBar, mirroring the
+   * Ship Planner's ShipTotalsPanel putting Patch Loadout/Auto-Fill next to
+   * "Current Status" rather than in BuildSelectorBar.
+   */
+  headerActions
+}: {
+  onJump: (name: string) => void
+  headerActions?: React.ReactNode
+}): React.JSX.Element {
   const planState = useCraftingPlansStore((s) => s.activeState())
   const setQty = useCraftingPlansStore((s) => s.setQty)
   const setStock = useCraftingPlansStore((s) => s.setStock)
@@ -24,12 +37,22 @@ export default function PlanSummaryPanel({ onJump }: { onJump: (name: string) =>
   const summary = useMemo(() => computePlanSummary(planState), [planState, showUnobtainable, ownedRecipeKeys])
 
   if (planState.flagged.length === 0) {
-    return <div className="plan-empty">No items flagged yet — check &quot;Add to crafting plan&quot; on any card below to build a summary here.</div>
+    return (
+      <div className="plan-panel-header">
+        <div className="plan-empty" style={{ flex: 1 }}>
+          No items flagged yet — check &quot;Add to crafting plan&quot; on any card below to build a summary here.
+        </div>
+        {headerActions}
+      </div>
+    )
   }
 
   return (
     <div>
-      <div className="plan-section-label">Items to craft ({summary.itemRows.length})</div>
+      <div className="plan-panel-header">
+        <div className="plan-section-label">Items to craft ({summary.itemRows.length})</div>
+        {headerActions}
+      </div>
       <div className="plan-items-table">
         <div className="plan-row plan-header-row">
           <span className="plan-cell name" />

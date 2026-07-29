@@ -3433,6 +3433,37 @@ Import with the label centred against it, row two right-aligned to the same
 pixel (1289/1289); and the build-cost line computing JetBrains Mono 12px
 against the table's 12px. Full suite 499 pass across 28 files.
 
+## Post-v2.0 refinements #42: two more from the same family
+
+**Show all plan cards / Sync from active bases now sit with "Items to craft".**
+They act on the plan's *contents* — same relationship the Ship Planner's Patch
+Loadout/Auto-Fill buttons already have with "Current Status" in
+`ShipTotalsPanel`, one level below the build bar rather than in it. They had
+been living in `PlanSelectorBar`'s own second row, which conflated two
+different things the row could mean: which plan is active, versus what to do
+with the one that is. `PlanSummaryPanel` now takes a `headerActions` prop and
+renders it in a `.plan-panel-header` beside its own label — both in the
+non-empty branch next to "Items to craft (N)" and in the empty branch next to
+the "No items flagged yet" message, since Sync from active bases works
+regardless of whether anything is flagged yet. `PlanSelectorBar` goes back to
+a single row, `contentActions` and the now-pointless second-row CSS removed
+with it.
+
+`.crafting-calculator-view .plan-panel-header` gained the Ship Planner's own
+flex/space-between shape and a `.plan-header-actions` group class, so a header
+row here now looks and behaves exactly like the one in `ShipTotalsPanel` —
+the whole point being that these are the same idiom, not two similar ones.
+
+**The plan/build picker can grow further before a long name clips.** Both
+selects were capped at 220px; now 330px, 50% more room, still capped so one
+long name can't push the rest of the toolbar off the row.
+
+**Verified** live: the empty-plan message and non-empty "Items to craft (1)"
+label both sit on the same row as Show all plan cards / Sync from active
+bases, vertically centred against them; the select's computed `max-width` is
+330px in both the Crafting Calculator and the Ship Planner. Full suite 499
+pass across 28 files (no test changes — this is a pure layout move).
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.

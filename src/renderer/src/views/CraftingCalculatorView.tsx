@@ -100,36 +100,35 @@ export default function CraftingCalculatorView(): React.JSX.Element {
       <h1>Crafting Calculator</h1>
 
       <div className="plan-panel">
-        {/* Label and both rows all live in the bar now, matching the Ship
-            Planner's build bar. These two act on the plan's *contents* rather
-            than on which plan is selected, so they sit on the second row. */}
-        <div className="plan-panel-header">
-          <PlanSelectorBar
-            label="Crafting Plan"
-            contentActions={
-              <>
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={flagged.length === 0}
-                  onClick={toggleAllPlanCards}
-                  title={allPlanCardsShown ? 'Hide every card and breakdown for the current plan' : 'Show every card and breakdown for the current plan'}
-                >
-                  {allPlanCardsShown ? 'Hide all plan cards' : 'Show all plan cards'}
-                </button>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={handleSyncFromActiveBases}
-                  title="Overwrite machine counts here with the buildings placed in Base Planner layouts marked 'Active base'"
-                >
-                  Sync from active bases
-                </button>
-              </>
-            }
-          />
-        </div>
-        <PlanSummaryPanel onJump={handleJump} />
+        <PlanSelectorBar label="Crafting Plan" />
+        {/* These act on the plan's *contents* rather than which plan is
+            selected, so they sit next to "Items to craft" inside
+            PlanSummaryPanel -- the same relationship the Ship Planner's
+            Patch Loadout/Auto-Fill buttons have with "Current Status". */}
+        <PlanSummaryPanel
+          onJump={handleJump}
+          headerActions={
+            <div className="plan-header-actions">
+              <button
+                type="button"
+                className="btn"
+                disabled={flagged.length === 0}
+                onClick={toggleAllPlanCards}
+                title={allPlanCardsShown ? 'Hide every card and breakdown for the current plan' : 'Show every card and breakdown for the current plan'}
+              >
+                {allPlanCardsShown ? 'Hide all plan cards' : 'Show all plan cards'}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={handleSyncFromActiveBases}
+                title="Overwrite machine counts here with the buildings placed in Base Planner layouts marked 'Active base'"
+              >
+                Sync from active bases
+              </button>
+            </div>
+          }
+        />
       </div>
 
       <div className="search-row">

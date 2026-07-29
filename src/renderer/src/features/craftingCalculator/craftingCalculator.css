@@ -28,28 +28,37 @@
   padding: 18px 20px 20px;
   margin-bottom: 10px;
 }
-/* Just the bar — the label moved inside it so it can sit on the first row and
-   centre against those controls. Previously a `space-between` run of loose
-   siblings, which stranded the content buttons mid-header. */
+/* PlanSummaryPanel's own header row -- label (or the empty-state message) at
+   the left, .plan-header-actions pushed right by flex. Same shape as the
+   Ship Planner's .plan-panel-header wrapping "Current Status" plus the Patch
+   Loadout/Auto-Fill buttons. */
 .crafting-calculator-view .plan-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-bottom: 12px;
 }
-/* Two stacked rows: the plan itself, then the actions on its contents. The
-   whole set on one wrapping row overflowed the panel header, and flex-wrap
-   chose a different break point at every window width. */
-.crafting-calculator-view .plan-selector-bar {
+.crafting-calculator-view .plan-panel-header .plan-section-label {
+  margin: 0;
+}
+/* Groups Show all plan cards / Sync from active bases so space-between moves
+   the pair together, rather than spacing them out individually -- same
+   convention as the Ship Planner's .plan-header-actions. */
+.crafting-calculator-view .plan-header-actions {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 8px;
+}
+.crafting-calculator-view .plan-selector-bar {
+  margin-bottom: 12px;
 }
 .crafting-calculator-view .plan-selector-row {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-}
-.crafting-calculator-view .plan-selector-actions {
-  justify-content: flex-end;
 }
 /* Pushed right by its own auto margin rather than by `justify-content`, so the
    label keeps its place at the left edge whether or not it is present. */
@@ -68,7 +77,10 @@
   padding: 6px 8px;
   font-family: var(--font-mono);
   font-size: 12px;
-  max-width: 220px;
+  /* 50% larger than the original 220px cap, so a long plan/build name has more
+     room before it gets clipped -- still capped, since an unbounded select would
+     let one long name push every other control off the row. */
+  max-width: 330px;
 }
 
 .crafting-calculator-view .plan-empty {
@@ -87,9 +99,6 @@
   text-transform: uppercase;
   color: var(--text-muted);
   margin: 18px 0 8px;
-}
-.crafting-calculator-view .plan-selector-row .plan-section-label {
-  margin: 0;
 }
 
 .crafting-calculator-view .plan-items-table,

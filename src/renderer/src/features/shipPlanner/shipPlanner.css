@@ -78,7 +78,10 @@
   padding: 6px 8px;
   font-family: var(--font-mono);
   font-size: 12px;
-  max-width: 220px;
+  /* 50% larger than the original 220px cap, so a long plan/build name has more
+     room before it gets clipped -- still capped, since an unbounded select would
+     let one long name push every other control off the row. */
+  max-width: 330px;
 }
 
 /* Totals summary */
