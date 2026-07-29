@@ -3464,6 +3464,27 @@ bases, vertically centred against them; the select's computed `max-width` is
 330px in both the Crafting Calculator and the Ship Planner. Full suite 499
 pass across 28 files (no test changes — this is a pure layout move).
 
+## Post-v2.0 refinements #43: a stray 18px, from removing a wrapper
+
+Reported as "the padding above Crafting Plan / the top menu looks slightly
+more than above Ship Build" — right down to the exact amount. In #42, moving
+Show all plan cards/Sync from active bases out of `PlanSelectorBar` meant the
+top bar's outer `<div className="plan-panel-header">` in `CraftingCalculatorView`
+became pointless (its only child was the bar itself) and got removed, so
+`PlanSelectorBar` now sits directly in `.plan-panel`. That took the "Crafting
+Plan" label out from under `.plan-panel-header .plan-section-label { margin: 0
+}` along with it — the label fell back to `.plan-section-label`'s bare rule,
+`margin: 18px 0 8px`, meant for a label sitting alone in the middle of a
+panel's body, not one opening a header row. The Ship Planner's equivalent label
+never left `.plan-panel-header`, so it was never affected.
+
+Fixed by keeping the reset selector but widening what it targets:
+`.plan-panel-header .plan-section-label, .plan-selector-row .plan-section-label
+{ margin: 0 }`. Measured before/after rather than eyeballing it, since the
+whole bug was a margin invisible in the outer div's own box: Crafting
+Calculator's label sat 37px below the panel's top edge against the Ship
+Planner's 28px; both are 28px now, `margin-top: 0px` computed on both.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.

@@ -40,7 +40,8 @@
   gap: 10px;
   margin-bottom: 12px;
 }
-.crafting-calculator-view .plan-panel-header .plan-section-label {
+.crafting-calculator-view .plan-panel-header .plan-section-label,
+.crafting-calculator-view .plan-selector-row .plan-section-label {
   margin: 0;
 }
 /* Groups Show all plan cards / Sync from active bases so space-between moves
