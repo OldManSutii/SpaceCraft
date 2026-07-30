@@ -182,11 +182,11 @@ describe('displayTemperature / internalTemperature (internal sim units <-> displ
     }
   })
 
-  it('matches each environment\'s documented internal range when converted to display °C', () => {
-    expect(shipEnvironmentDisplayRange('frozen')).toEqual({ min: displayRounded(-75), max: displayRounded(-55) })
-    expect(shipEnvironmentDisplayRange('temperate')).toEqual({ min: displayRounded(-10), max: displayRounded(10) })
-    expect(shipEnvironmentDisplayRange('hot')).toEqual({ min: displayRounded(30), max: displayRounded(40) })
-    expect(shipEnvironmentDisplayRange('veryHot')).toEqual({ min: displayRounded(55), max: displayRounded(75) })
+  it('round-trips each environment\'s real CDB display-°C planet band exactly -- these are genuine Celsius readings (e.g. Very Hot really is a 55-75°C planet), not pre-converted internal units, unlike the state thresholds below', () => {
+    expect(shipEnvironmentDisplayRange('frozen')).toEqual({ min: -75, max: -55 })
+    expect(shipEnvironmentDisplayRange('temperate')).toEqual({ min: -10, max: 10 })
+    expect(shipEnvironmentDisplayRange('hot')).toEqual({ min: 30, max: 40 })
+    expect(shipEnvironmentDisplayRange('veryHot')).toEqual({ min: 55, max: 75 })
     expect(shipEnvironmentDisplayRange('space')).toBeNull()
   })
 
@@ -194,10 +194,6 @@ describe('displayTemperature / internalTemperature (internal sim units <-> displ
     expect(internalTemperature(190)).not.toBeCloseTo(50, 2)
     expect(internalTemperature(190)).toBeCloseTo(50, 0) // still a sane sanity bound
   })
-
-  function displayRounded(internal: number): number {
-    return Math.round(displayTemperature(internal))
-  }
 })
 
 describe('simulateShipHeat', () => {
@@ -228,7 +224,7 @@ describe('simulateShipHeat', () => {
   })
 
   it('a radiator strong enough to outpace generation prevents ever overheating', () => {
-    const r = simulateShipHeat({ ...baseParams, environment: 'temperate', heatDissipation: 1000 })
+    const r = simulateShipHeat({ ...baseParams, environment: 'hot', heatDissipation: 1000 })
     expect(r.timeToOverheatSeconds).toBeNull()
     expect(r.heatChangePerSecond).toBeLessThanOrEqual(0)
   })
@@ -257,28 +253,46 @@ describe('simulateShipHeat', () => {
   })
 
   it('Critical Heat is reached strictly later than Overheat on the same rising trajectory', () => {
-    const r = simulateShipHeat({ ...baseParams, environment: 'hot' })
+    // A fixed 60-unit heater isn't enough to clear Critical Heat within the
+    // simulated horizon once Hot's equilibrium is the corrected, real ~13.6
+    // internal (see the display-band conversion fix above) rather than the
+    // old, wrong 35 -- the natural pull-back-toward-equilibrium term
+    // increasingly fights a fixed heater as heat rises far past it. A
+    // stronger heater clears both comfortably, which is all this test needs.
+    const r = simulateShipHeat({ ...baseParams, environment: 'hot', heatGeneration: 600 })
     expect(r.timeToOverheatSeconds).not.toBeNull()
     expect(r.timeToCriticalHeatSeconds).not.toBeNull()
     expect(r.timeToCriticalHeatSeconds!).toBeGreaterThan(r.timeToOverheatSeconds!)
   })
 
-  it('Very Hot\'s own equilibrium already exceeds Overheat but not Critical Heat -- a bare hull with no heat generation sits exactly at that fixed point forever, never creeping on to Critical Heat', () => {
+  it('Very Hot\'s own equilibrium is real and comfortably below Overheat -- a bare hull with no heat generation settles at a safe, stable fixed point, never overheating on its own', () => {
+    // Regression test for the bug this round's refinements entry documents:
+    // SHIP_ENVIRONMENT_DISPLAY_BANDS' real CDB Celsius readings (Very Hot is
+    // a genuine 55-75°C planet) were previously assigned directly as
+    // "internal" units with no internalTemperature() conversion, which
+    // placed Very Hot's raw display midpoint (65) *above* the Overheat
+    // internal threshold (~49.9) -- so timeToOverheatSeconds read 0 for
+    // every ship the instant it entered Very Hot, radiators or not. Correctly
+    // converted, Very Hot's internal equilibrium is ~24.5, safely under
+    // Overheat -- whether a ship actually overheats there now genuinely
+    // depends on its own generation/dissipation balance, same as every
+    // other environment.
     const r = simulateShipHeat({ ...baseParams, environment: 'veryHot', heatGeneration: 0, heatDissipation: 0 })
-    expect(r.timeToOverheatSeconds).toBe(0) // already past Overheat at the environment's own resting point
-    expect(r.timeToCriticalHeatSeconds).toBeNull() // zero net heat change -- a true fixed point, never reaches the stricter tier
-    expect(r.heatChangePerSecond).toBeCloseTo(0, 6)
+    expect(r.timeToOverheatSeconds).toBeNull()
+    expect(r.timeToCriticalHeatSeconds).toBeNull()
+    expect(r.heatChangePerSecond).toBeCloseTo(0, 6) // a true fixed point once settled -- no generation, no drift
   })
 
   it('Frozen\'s own equilibrium is already Cold but never reaches Critical Cold -- true for every build, not just a bare hull, since nothing in this model can push heat below an environment\'s own resting point', () => {
     // See docs/V2-ROADMAP.md's refinements entry for this round: traced and
     // confirmed by sweeping every environment against extreme parts (huge
     // radiators, near-zero efficiency) -- Critical Cold is unreachable given
-    // the 5 environments this planner exposes. Frozen's equilibrium (-65
-    // internal) is the coldest available, past Cold (-25) but short of
-    // Critical Cold (-100); every other environment's equilibrium is >= 0,
-    // and heat generation/dissipation can only push heat up or back toward
-    // zero, never below an environment's own resting point.
+    // the 5 environments this planner exposes. Frozen's real equilibrium
+    // (~-75.8 internal, converted from its own -75..-55°C CDB display band)
+    // is the coldest available, past Cold (-25) but short of Critical Cold
+    // (-100); every other environment's equilibrium is well above Critical
+    // Cold too, and heat generation/dissipation can only push heat up or
+    // back toward zero, never below an environment's own resting point.
     const bare = simulateShipHeat({ ...baseParams, environment: 'frozen', heatGeneration: 0, heatDissipation: 0 })
     expect(bare.timeToColdSeconds).toBe(0)
     expect(bare.timeToCriticalColdSeconds).toBeNull()

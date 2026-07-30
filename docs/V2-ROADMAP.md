@@ -3638,6 +3638,90 @@ gaps (13/13, 9/9, 11/11, 16/16, 14/14 px respectively), confirming true
 centering rather than an accidental match. CSS-only change; typecheck clean,
 520/520 tests unaffected.
 
+## Post-v2.0 refinements #47: the environment temperature bands were never converted to internal units
+
+The user reported an impossible reading on a real exported build (`The
+Floater`, environment Very Hot): `temperatureChangePerSecond: -4.14`
+(genuinely cooling) alongside `timeToOverheatSeconds: 0` in the same
+snapshot — a ship that's actively cooling can't simultaneously be reading
+"already overheating." They'd also observed, empirically, that adding more
+radiators kept lowering the displayed rate but never moved Time to Overheat
+off `0.0s`, and that in-game the ship climbs toward Overheat gradually, not
+instantly — asked for both numbers to be checked against the CDB, and, if
+the model looked correct, for a way a ship could ever read "Never" on a Very
+Hot planet at all.
+
+**Root cause, found by working backward from the contradiction.**
+`shipFormulas.ts`'s `SHIP_ENVIRONMENTS` table assigns each environment's
+`internalMidpoint`/`internalRange` directly from the CDB's own planet-type
+temperature bands (`PlanetTemperate` -10..10°C, `PlanetHot1` "Hot" 30..40°C,
+`PlanetHot2` "Very Hot" 55..75°C, Frozen's own cold-tier equivalent) — but
+those bands are genuine player-facing Celsius readings from a different CDB
+sheet than `tuning_constants`, and were never run through
+`internalTemperature()` before being used as this file's own "internal
+simulation units." (`tuning_constants`' own state thresholds —
+`OverheatTemperature`, `ColdTemperature`, `CriticalHeatTemperature`,
+`CriticalColdTemperature` — genuinely *are* stored pre-converted, which is
+why `overheatThresholdDisplay: 190` already goes through this exact
+conversion at its point of use — but the planet bands are not the same
+sheet and were never confirmed to share that convention, and evidently
+don't.) `simulateShipHeat()` starts its forward simulation from
+`internalMidpoint` itself; since Very Hot's *raw, unconverted* midpoint (65)
+sits above the Overheat internal threshold (~49.9), the simulation's
+pre-loop check (`reachedNear(startHeat)`) found the threshold already
+crossed before a single step ever ran — so no radiator, however strong,
+could ever change the answer, because radiators only apply *inside* the
+loop.
+
+**Fix**: `SHIP_ENVIRONMENT_DISPLAY_BANDS` now holds the real CDB Celsius
+values explicitly labeled as display-°C, and `planetEnvironmentDef()`
+converts each one via `internalTemperature()` — the same function this file
+already trusted for the Overheat threshold — before it's used as
+`heatStep()`'s equilibrium target. `displayTemperature`/`internalTemperature`
+moved above `SHIP_ENVIRONMENTS` in the file for readability (no functional
+change; they're hoisted function declarations, so evaluation order was
+never actually the issue).
+
+**Independent corroboration, not just "the numbers changed."** Converting
+all four state thresholds to display terms for a sanity check: Cold (-25
+internal) → **≈0.0°C** display; Overheat (~49.9 internal, already
+established) → **≈190°C**; Critical Heat (100 internal) → **≈660°C**;
+Critical Cold (-100 internal) → **≈-110°C**. All four are clean, plausible,
+round-number design points for a game's thermal ladder — strong independent
+evidence the conversion direction is right, not an artifact of the fix.
+Sharper still: Temperate's own corrected internal equilibrium (midpoint of
+its real -10..10°C band) computes to **-24.96**, a hair short of the Cold
+threshold's exact **-25** — closer than plausible coincidence, and exactly
+what you'd expect if the developers picked "0°C ambient" as the literal
+line between Normal and Cold and Temperate's own display range straddles
+it. Very Hot's corrected equilibrium is **~24.5** internal, comfortably
+below Overheat (~49.9) — so a bare hull no longer instant-overheats there,
+matching the user's real observation that Very Hot climbs gradually rather
+than starting there.
+
+**Verified**:
+- `npm run typecheck` and `npm run test` pass (520/520). Four
+  `shipFormulas.test.ts` cases and one `shipOptimizer.test.ts` case had
+  encoded the old, wrong behavior as their expectation (e.g. "Very Hot's own
+  equilibrium already exceeds Overheat" as a *documented, deliberate*
+  finding from two earlier rounds of work) and needed rewriting to match
+  the corrected physics, not just re-passing — each rewrite re-derives its
+  new expected numbers from the corrected code rather than hand-waving them
+  in; see the updated tests' own comments for the reasoning per case.
+- Live-verified under `xvfb-run` + a fresh-profile Playwright Electron
+  driver: imported the user's exact exported build. Very Hot's dropdown now
+  reads **"Very Hot (55 to 75°C)"** (previously **"Very Hot (224 to
+  388°C)"** — the unconverted-units bug was visible in this label the whole
+  time, once you knew to look). Temperature Change/sec now reads **-1.71°C**
+  (still cooling, correctly) and Time to Overheat now reads **Never** — the
+  contradiction is gone. Re-imported a copy of the same build with its 4
+  Medium Radiators removed: Temperature Change/sec flips to **+0.15°C**
+  (warming, as expected without cooling) while Time to Overheat *still*
+  reads Never for this particular ship (its heat capacity is large enough
+  relative to its generation that it plateaus safely either way) — but
+  critically, the reading now visibly *responds* to the radiators at all,
+  which it structurally could not before this fix.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.
