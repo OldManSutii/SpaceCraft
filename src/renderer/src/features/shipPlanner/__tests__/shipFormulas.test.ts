@@ -208,29 +208,33 @@ describe('simulateShipHeat', () => {
   // (see simulateShipHeat's own doc comment for why that starting point
   // changed). A real ship's Heat Interface is usually in the thousands, so
   // this is much closer to realistic than the old token value was.
+  // activeToolHeat (a running tool, e.g. a mining laser) rather than
+  // heatGeneration drives the "fixed heater" scenarios below: heatGeneration
+  // is the auto-heater attribute, which per the game's own bytecode only
+  // fires when the ship is already cold (the control term's warming branch)
+  // and can never drive overheating on its own.
   const baseParams = {
     heatCapacity: 50,
     heatInterface: 1000,
-    heatGeneration: 1000,
+    heatGeneration: 0,
     heatDissipation: 0,
     engineHeatDissipation: 0,
+    activeToolHeat: 1000,
     systemEfficiency: 1
   }
 
-  it('a fixed heater with no dissipation overheats sooner in a hotter environment than a colder one', () => {
+  it('a fixed running tool with no dissipation overheats sooner in a hotter environment than a colder one', () => {
     const times: Record<ShipEnvironmentId, number> = {} as Record<ShipEnvironmentId, number>
     for (const env of ['space', 'frozen', 'temperate', 'hot', 'veryHot'] as const) {
       const r = simulateShipHeat({ ...baseParams, environment: env })
       times[env] = r.timeToOverheatSeconds ?? Number.POSITIVE_INFINITY
-      expect(r.heatChangePerSecond).toBeGreaterThan(0) // pure heater, no cooling -- always heating up
+      expect(r.heatChangePerSecond).toBeGreaterThan(0) // pure heat source, no cooling -- always heating up
     }
-    // Byproduct heat is divided by System Efficiency in the hot/space buckets
-    // and multiplied by it in the cold bucket (see heatStep()'s doc comment)
-    // -- at efficiency 1 that has no effect, but each environment's own
+    // Both effects point the same way here: each environment's own
     // equilibrium heat (frozen coldest, veryHot hottest) pulls the climb up
-    // or drags it down via the natural term, so a colder environment still
-    // takes longer to reach the same fixed Overheat threshold from the same
-    // neutral start.
+    // or drags it down via the natural term, and the active-tool term's own
+    // bucket scaling (x0.4 * efficiency on cold planets vs / efficiency
+    // elsewhere) shrinks the cold bucket's contribution further.
     expect(times.frozen).toBeGreaterThan(times.temperate)
     expect(times.temperate).toBeGreaterThan(times.hot)
     expect(times.hot).toBeGreaterThan(times.veryHot)
@@ -242,21 +246,43 @@ describe('simulateShipHeat', () => {
     expect(r.heatChangePerSecond).toBeLessThanOrEqual(0)
   })
 
-  it('System Efficiency no longer affects heatGeneration\'s contribution, in any bucket -- regression test for the bug this round\'s refinements entry documents', () => {
-    // A bytecode trace of the real game's st.ShipSystems.updateHeat (see
-    // heatStep()'s own doc comment) confirmed module-sourced heat
-    // (heatGeneration/heatDissipation -- heaters, radiators, active tools)
-    // is used as-is, never re-scaled by System Efficiency -- this planner's
-    // original port had it backwards, scaling exactly this term. Confirmed
-    // here across both the hot/space direction (previously "divide,
-    // amplifying at low efficiency") and the cold direction (previously
-    // "multiply, dampening at low efficiency") -- both are gone now.
-    for (const environment of ['hot', 'space', 'frozen'] as const) {
+  it('lower System Efficiency amplifies active-tool heat on hot planets and in space (divide), shortening time to overheat', () => {
+    // Confirmed from the literal bytecode disassembly of
+    // st.ShipSystems.updateHeat (see heatStep()'s doc comment): the
+    // active-contributor term is divided by efficiency in the hot/general
+    // planet branch and the space branch.
+    for (const environment of ['hot', 'space'] as const) {
       const full = simulateShipHeat({ ...baseParams, environment, systemEfficiency: 1 })
-      const low = simulateShipHeat({ ...baseParams, environment, systemEfficiency: 0.1 })
+      const half = simulateShipHeat({ ...baseParams, environment, systemEfficiency: 0.5 })
+      expect(half.timeToOverheatSeconds ?? Number.POSITIVE_INFINITY).toBeLessThan(full.timeToOverheatSeconds ?? Number.POSITIVE_INFINITY)
+    }
+  })
+
+  it('lower System Efficiency dampens active-tool heat on cold planets (multiply), lengthening or removing time to overheat', () => {
+    const full = simulateShipHeat({ ...baseParams, environment: 'frozen', systemEfficiency: 1 })
+    const low = simulateShipHeat({ ...baseParams, environment: 'frozen', systemEfficiency: 0.1 })
+    expect(low.timeToOverheatSeconds ?? Number.POSITIVE_INFINITY).toBeGreaterThanOrEqual(full.timeToOverheatSeconds ?? Number.POSITIVE_INFINITY)
+  })
+
+  it('System Efficiency never affects auto-heater (heatGeneration) or radiator (heatDissipation) contributions -- regression test for the confirmed no-rescale rule', () => {
+    // Same bytecode trace: stats.heatGeneration/heatDissipation are used
+    // as-is in updateHeat, never efficiency-scaled. With no active tools at
+    // all, efficiency must have zero effect on the simulation.
+    for (const environment of ['hot', 'space', 'frozen'] as const) {
+      const full = simulateShipHeat({ ...baseParams, environment, activeToolHeat: 0, heatGeneration: 500, heatDissipation: 200, systemEfficiency: 1 })
+      const low = simulateShipHeat({ ...baseParams, environment, activeToolHeat: 0, heatGeneration: 500, heatDissipation: 200, systemEfficiency: 0.1 })
       expect(low.timeToOverheatSeconds).toBe(full.timeToOverheatSeconds)
+      expect(low.timeToColdSeconds).toBe(full.timeToColdSeconds)
       expect(low.heatChangePerSecond).toBeCloseTo(full.heatChangePerSecond, 6)
     }
+  })
+
+  it('an auto-heater (heatGeneration) can never drive overheating -- it only fires in the control term\'s warming branch, when the heat pool is already negative', () => {
+    const r = simulateShipHeat({ ...baseParams, environment: 'veryHot', activeToolHeat: 0, heatGeneration: 100000 })
+    // Very Hot's natural climb still happens (the environment itself), but
+    // an absurdly large auto-heater must not accelerate it at all.
+    const bare = simulateShipHeat({ ...baseParams, environment: 'veryHot', activeToolHeat: 0, heatGeneration: 0 })
+    expect(r.timeToOverheatSeconds).toBe(bare.timeToOverheatSeconds)
   })
 
   it('heatCapacity <= 0 is a no-op edge case (nothing to simulate)', () => {
@@ -289,19 +315,19 @@ describe('simulateShipHeat', () => {
     // natural pull toward Very Hot's own equilibrium run its course now
     // produces a real, non-zero, finite climb time even with zero heat
     // generation of its own.
-    const r = simulateShipHeat({ ...baseParams, environment: 'veryHot', heatGeneration: 0, heatDissipation: 0 })
+    const r = simulateShipHeat({ ...baseParams, environment: 'veryHot', activeToolHeat: 0, heatGeneration: 0, heatDissipation: 0 })
     expect(r.heatChangePerSecond).toBeGreaterThan(0) // actively climbing, not already settled
     expect(r.timeToOverheatSeconds).not.toBeNull()
     expect(r.timeToOverheatSeconds!).toBeGreaterThan(0)
   })
 
   it('Frozen climbs toward Cold over real time from a neutral start, and no radiator can prevent or slow it -- radiators only ever cool (the control term\'s warming branch is capped by heatGeneration, not heatDissipation), so a purely cold pull with nothing generating heat to fight it is untouched by however strong a radiator is installed', () => {
-    const bare = simulateShipHeat({ ...baseParams, environment: 'frozen', heatGeneration: 0, heatDissipation: 0 })
+    const bare = simulateShipHeat({ ...baseParams, environment: 'frozen', activeToolHeat: 0, heatGeneration: 0, heatDissipation: 0 })
     expect(bare.heatChangePerSecond).toBeLessThan(0)
     expect(bare.timeToColdSeconds).not.toBeNull()
     expect(bare.timeToColdSeconds!).toBeGreaterThan(0)
 
-    const withRadiator = simulateShipHeat({ ...baseParams, environment: 'frozen', heatGeneration: 0, heatDissipation: 100000 })
+    const withRadiator = simulateShipHeat({ ...baseParams, environment: 'frozen', activeToolHeat: 0, heatGeneration: 0, heatDissipation: 100000 })
     expect(withRadiator.timeToColdSeconds).toBe(bare.timeToColdSeconds) // literally unaffected
   })
 
@@ -322,6 +348,7 @@ describe('simulateShipHeat', () => {
         heatGeneration: 0,
         heatDissipation: 100000,
         engineHeatDissipation: 0,
+        activeToolHeat: 0,
         systemEfficiency: 0.01
       })
       expect(r.timeToColdSeconds).toBeNull()
@@ -330,8 +357,8 @@ describe('simulateShipHeat', () => {
   })
 
   it('starts from a neutral baseline, not the environment\'s own equilibrium -- Space (no equilibrium) shows no drift at all, unlike Very Hot with identical parts', () => {
-    const space = simulateShipHeat({ ...baseParams, environment: 'space', heatGeneration: 0 })
-    const veryHot = simulateShipHeat({ ...baseParams, environment: 'veryHot', heatGeneration: 0 })
+    const space = simulateShipHeat({ ...baseParams, environment: 'space', activeToolHeat: 0 })
+    const veryHot = simulateShipHeat({ ...baseParams, environment: 'veryHot', activeToolHeat: 0 })
     // Space's natural term always pulls toward equilibrium heat 0, and the
     // simulation now starts at 0 too -- no drift, ever, for any parts.
     expect(space.heatChangePerSecond).toBeCloseTo(0, 6)

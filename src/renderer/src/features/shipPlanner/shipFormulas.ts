@@ -343,50 +343,68 @@ export interface ShipHeatParams {
   environment: ShipEnvironmentId
   heatCapacity: number
   heatInterface: number
+  /**
+   * The CDB `HeatGeneration` attribute ALONE (auto-activating heaters,
+   * "active only if temperature < base temperature") -- NOT
+   * `ActiveHeatGeneration`, which belongs in `activeToolHeat` below.
+   * Confirmed from a full bytecode trace of `logic.ShipStats.calcStats`:
+   * `stats.heatGeneration = ship.getAttribute("HeatGeneration")`, this one
+   * attribute only. Feeds only the control term's warming branch (matching
+   * its temperature-gated auto-heater role), never the unconditional
+   * per-tick heat pool.
+   */
   heatGeneration: number
   heatDissipation: number
   engineHeatDissipation: number
+  /**
+   * The game's per-tick "heat contributor" sum (Term B in the bytecode
+   * trace, `Σ heatContributorGroups[].curValue`):
+   * `Σ(active modules' ActiveHeatGeneration) + EngineHeatGeneration ×
+   * |thrust| + (boosting ? BoosterHeatGeneration : 0)`. For this planner:
+   * the summed `activeHeatGeneration` of parts toggled Active (the Active
+   * toggle IS the skill-running gate), no engine term (no part in the
+   * current export models `EngineHeatGeneration`), and no boost term (this
+   * planner's steady-state assumption is not-boosting, same as
+   * `boostHeatGeneration` being reported separately rather than simulated).
+   */
+  activeToolHeat: number
   systemEfficiency: number
 }
 
 /**
- * One timestep of the heat simulation: a "natural" term (exponential
- * approach toward the environment's equilibrium heat), a "module heat" term
- * (heaters, radiators, active tools), and a "control" term (radiator/engine
- * cooling if net-positive, passive warming if net-negative).
+ * One timestep of the heat simulation, matching the real game's
+ * `st.ShipSystems.updateHeat` structure as decompiled instruction-by-
+ * instruction from `hlboot.dat` (see `system_efficiency_formula_envHeatEffect.md`
+ * in the extracted game-data set -- every claim below is from that literal
+ * disassembly, not inference):
  *
- * **`heatGeneration` is no longer scaled by System Efficiency here** (it
- * used to be, divided/multiplied per bucket the same way `natural` still
- * is) -- a second local investigation reverse-engineered
- * `st.ShipSystems.updateHeat` directly from the game's compiled bytecode
- * (`hlboot.dat`, see `system_efficiency_formula.md` in the extracted
- * game-data set) and confirmed explicitly that module-sourced heat
- * (`stats.heatGeneration`/`stats.heatDissipation` -- heaters, radiators,
- * active tools like mining lasers) is used **as-is** in `updateHeat`, never
- * re-scaled by efficiency; efficiency's heat impact is specifically on the
- * *environmental* exchange. This planner's original port (following an
- * external reference tool) had applied the efficiency scaling to
- * `heatGeneration` instead, discovered after a real player-reported build
- * showed an impossible reading (a genuinely negative temperature-change
- * rate alongside "Time to Overheat: 0.0s") that led to two earlier,
- * different fixes in this file (see docs/V2-ROADMAP.md's refinements
- * #47/#48) before this one.
+ * - **Term A (`natural`)**: exponential approach toward the environment's
+ *   equilibrium heat (target 0 in deep space). Confirmed to NEVER reference
+ *   System Efficiency -- `stats.efficiency` appears nowhere in its
+ *   computation. Also confirmed: the exponent's `wantedFPS` really is 60
+ *   (exactly one write in the whole program), and `HeatToTemperatureRatio`
+ *   (structurally present in the real formula) is 1.0, hence omitted here.
+ * - **Term B (`activeContribution`)**: the currently-active tool heat
+ *   (`activeToolHeat`, see ShipHeatParams), scaled per environment bucket --
+ *   `ByproductHeatProdColdPlanetScale * sum * efficiency` on cold planets
+ *   (multiplied: low efficiency means active tools help LESS against the
+ *   cold), `ByproductHeatDiffHotPlanetScale * sum / efficiency` on other
+ *   planets (divided: low efficiency means active tools overheat you
+ *   FASTER), and `sum / efficiency` with NO scale constant in deep
+ *   space/asteroid fields. This is the only place System Efficiency touches
+ *   heat, confirmed exhaustively.
+ * - **Control term**: `heatDissipation` (+ engine dissipation × |thrust|)
+ *   cools when the pool is net-positive; `heatGeneration` (auto-heaters)
+ *   warms when net-negative -- both capped so they can't overshoot past
+ *   zero, approximating the game's temperature-threshold gating of these
+ *   two auto-activating module types.
  *
- * **Deliberately NOT changed by this round, despite being named
- * `ByproductHeat*Scale` in a way that reads as "this belongs on
- * `heatGeneration`":** the bytecode trace's `envHeatEffect` formula shows
- * these same two constants (and the efficiency divide/multiply) applied to
- * `tempDiff` -- the ship<->environment differential -- not to
- * `heatGeneration`, and separately describes the cold-planet case as "heat
- * generated as a *beneficial byproduct*" rather than a straightforward sign
- * flip of the hot-bucket case. Whether that maps cleanly onto replacing
- * this function's own `natural` term's scaling, or represents a genuinely
- * separate additive mechanic this planner doesn't model at all, isn't
- * resolved by the summary available -- moving it without the literal
- * pseudocode risks a third wrong guess in this same file. `natural` is left
- * exactly as it was (unscaled by efficiency), flagged back to the user for
- * either the literal disassembly or a live-gameplay comparison before
- * touching it.
+ * Two knowingly-unmodeled refinements from the same trace, both edge-case:
+ * the `NoNaturalHeatDissipationOnNotColdEnvironement` item flag (suppresses
+ * Term A's cooling direction only, while such a module actively runs), and
+ * `toolEfficiency` (a power-starvation × extreme-cold penalty on the
+ * dissipation term -- a separate mechanic from System Efficiency entirely;
+ * this planner assumes powered, above -25 internal, i.e. toolEfficiency 1).
  */
 function heatStep(p: ShipHeatParams, currentHeat: number, dt: number): { heatChange: number; projectedHeat: number } {
   if (p.heatCapacity <= 0) return { heatChange: 0, projectedHeat: currentHeat }
@@ -394,9 +412,15 @@ function heatStep(p: ShipHeatParams, currentHeat: number, dt: number): { heatCha
   const equilibriumHeat = env.internalMidpoint === null ? 0 : p.heatCapacity * env.internalMidpoint
   const adjustScale = env.bucket === 'space' ? HEAT.naturalHeatSpaceAdjustScale : HEAT.naturalHeatPlanetAdjustScale
   const natural = (1 - Math.pow(1 - (adjustScale * p.heatInterface) / p.heatCapacity, dt * HEAT.wantedFPS)) * (equilibriumHeat - currentHeat)
-  const byproduct = p.heatGeneration * dt
-  const naturalPlusByproduct = natural + byproduct
-  const beforeControl = currentHeat + naturalPlusByproduct
+  const efficiency = Math.max(p.systemEfficiency, 0.01)
+  const activeContribution =
+    env.bucket === 'planetCold'
+      ? HEAT.byproductHeatProdColdPlanetScale * p.activeToolHeat * efficiency * dt
+      : env.bucket === 'planetHotOrDefault'
+        ? ((HEAT.byproductHeatDiffHotPlanetScale * p.activeToolHeat) / efficiency) * dt
+        : (p.activeToolHeat / efficiency) * dt
+  const naturalPlusActive = natural + activeContribution
+  const beforeControl = currentHeat + naturalPlusActive
   let control = 0
   if (beforeControl > 0) {
     const engineTerm = p.engineHeatDissipation * Math.abs(HEAT.assumedThrust) * dt
@@ -404,7 +428,7 @@ function heatStep(p: ShipHeatParams, currentHeat: number, dt: number): { heatCha
   } else if (beforeControl < 0) {
     control = Math.min(p.heatGeneration * dt, -beforeControl)
   }
-  const heatChange = naturalPlusByproduct + control
+  const heatChange = naturalPlusActive + control
   return { heatChange, projectedHeat: currentHeat + heatChange }
 }
 

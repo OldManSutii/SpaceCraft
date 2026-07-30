@@ -264,13 +264,11 @@ export interface ShipTotals {
   /**
    * `raw.heatGeneration` (CDB `HeatGeneration`, auto-activating cold-weather
    * heaters) plus `raw.activeHeatGeneration` (CDB `ActiveHeatGeneration`,
-   * "for activated tools" — mining lasers, weapons, etc.) — two differently-
-   * named CDB attributes both labeled "Heat Generation" in this planner's
-   * own statLabels.ts, but previously only the first was ever added in here.
-   * Confirmed via direct play: a real Simple Mining Laser reads 900 heat
-   * generation in-game, matching `modes.mining.activeHeatGeneration` exactly
-   * — the same kind of gap as `powerUsage` missing Engine/Boost/Shield-regen
-   * draw (see docs/V2-ROADMAP.md).
+   * "for activated tools" — mining lasers, weapons, etc.) — a combined
+   * display total only. The heat simulation itself consumes the two
+   * separately (they're different game mechanisms with different gating and
+   * efficiency scaling — see shipFormulas.ts's ShipHeatParams), so this
+   * combined figure must never be fed back into simulateShipHeat().
    */
   heatGeneration: number
   heatDissipation: number
@@ -472,14 +470,22 @@ export function computeShipTotals(
   const powerStorage = raw.powerStorage ?? 0
 
   const heatInterface = heatInterfaceShip(raw.partsHeatInterface ?? 0)
+  // Two genuinely different game mechanisms, confirmed from a full bytecode
+  // trace of the game's own heat update (see heatStep()'s doc comment in
+  // shipFormulas.ts): `HeatGeneration` (auto-activating heaters, temperature-
+  // gated, never efficiency-scaled) and `ActiveHeatGeneration` (running
+  // tools like mining lasers -- the per-tick contributor pool, scaled per
+  // environment bucket by System Efficiency). They feed the simulation
+  // separately; the combined figure below is display-only.
   const combinedHeatGeneration = (raw.heatGeneration ?? 0) + (raw.activeHeatGeneration ?? 0)
   const heatSim = simulateShipHeat({
     environment,
     heatCapacity: raw.heatCapacity ?? 0,
     heatInterface,
-    heatGeneration: combinedHeatGeneration,
+    heatGeneration: raw.heatGeneration ?? 0,
     heatDissipation: raw.heatDissipation ?? 0,
     engineHeatDissipation: raw.engineHeatDissipation ?? 0,
+    activeToolHeat: raw.activeHeatGeneration ?? 0,
     systemEfficiency: efficiency
   })
   // True total draw, hoisted because both the returned totals and the

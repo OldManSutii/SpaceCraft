@@ -78,8 +78,15 @@ const SHIP_PARTS: ShipPartDef[] = [
     // the heat tests can place a hundred of them without the slot rule
     // becoming the thing under test. Category only affects power splitting
     // (see accumulateStatsGroup), so no heat behaviour changes.
+    //
+    // activeHeatGeneration, not heatGeneration: these tests need a heat
+    // source that unconditionally warms the ship (a running tool, like a
+    // mining laser). The heatGeneration attribute is the auto-heater stat,
+    // which per the game's own bytecode only fires when the ship is already
+    // cold and can never drive overheating -- see shipFormulas.ts's
+    // ShipHeatParams.
     category: 'Heat Tools',
-    stats: { heatGeneration: { value: 20, unit: 'MW' }, systemRequirements: { value: 5, unit: 'SP' } }
+    stats: { activeHeatGeneration: { value: 20, unit: 'MW' }, systemRequirements: { value: 5, unit: 'SP' } }
   },
   {
     key: 'heat-module__cooler',

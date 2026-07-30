@@ -3838,6 +3838,91 @@ exchange side of System Efficiency remaining unimplemented is a plausible
 source of whatever gap remains, is one candidate for closing when that part
 is unblocked.
 
+## Post-v2.0 refinements #50: the full, bytecode-verified heat model — Term B implemented
+
+Closes out #49's flagged-open environmental-exchange question, and with it
+the whole heat-model investigation arc (#47-#50). The user's second local
+session delivered `system_efficiency_formula_envHeatEffect.md` — a complete,
+opcode-by-opcode disassembly of `st.ShipSystems.updateHeat` (hlboot.dat,
+findex 10670), with every previously-open question resolved via exhaustive
+whole-program scans (all 42,195 functions) rather than spot checks.
+
+**Headline correction from the trace, resolving #49's hesitation exactly as
+hoped**: the earlier summary's `tempDiff` variable *does not exist*. What it
+mislabeled as a temperature differential is the sum of
+`heatContributorGroups[].curValue` — per-tick *currently-active tool heat*.
+The real per-tick model is:
+
+- **Term A** (passive environmental exchange — our `natural` term): the
+  exponential approach to equilibrium, confirmed to **never** touch System
+  Efficiency. Our existing implementation was already right, including
+  `dt × 60` (`wantedFPS` = 60.0, exactly one write in the whole program) and
+  omitting `HeatToTemperatureRatio` (structurally present, currently 1.0).
+  Not touching it in #49 was the correct call.
+- **Term B** (new in this round): `Σ(active modules' ActiveHeatGeneration) +
+  EngineHeatGeneration × |thrust| + (boosting ? BoosterHeatGeneration : 0)`,
+  scaled `× ByproductHeatProdColdPlanetScale × efficiency` on cold planets,
+  `× ByproductHeatDiffHotPlanetScale ÷ efficiency` on other planets, and
+  `÷ efficiency` with **no** scale constant in space/asteroid fields. This
+  is the *only* place System Efficiency touches heat.
+- **`stats.heatGeneration` is the `HeatGeneration` attribute ALONE** (the
+  auto-heater stat, temperature-gated, never efficiency-scaled) — confirmed
+  from `calcStats`. Our planner had been summing all heat-generation
+  attributes into one number, conflating two mechanisms with different
+  gating and scaling.
+
+**Implemented**: `ShipHeatParams` gains `activeToolHeat` (fed from
+`raw.activeHeatGeneration`, which the per-part Active toggle already gates —
+matching the game's own skill-running gate); `heatGeneration` narrowed to
+the auto-heater attribute alone, now feeding only the control term's warming
+branch. `heatStep()` computes Term B with the confirmed per-bucket
+constants/efficiency treatment. Engine/booster contributor components:
+no part in the current export models `EngineHeatGeneration`, and not-boosting
+is this planner's standing steady-state assumption, so both are structurally
+absent rather than wrong. Knowingly unmodeled edge cases, both from the same
+trace: the `NoNaturalHeatDissipationOnNotColdEnvironement` item flag, and
+`toolEfficiency` (power-starvation × extreme-cold penalty on dissipation — a
+fully separate mechanic from System Efficiency, also confirmed;
+`PowerRatioToEfficiencyCurve` likewise confirmed base-building-only, its
+single reader being `SpaceBaseNetworks.updateNetwork`).
+
+**Validation against the user's real build** (`The Floater`, Very Hot,
+live-swept 0-5 Medium Radiators against the running app):
+
+| Radiators | Time to Overheat |
+|---|---|
+| 0 | 46.2s |
+| 1 | 54.7s |
+| 2 | 68.3s |
+| 3 | **98.2s** |
+| 4 | Never |
+| 5 | Never |
+
+The user's own in-game experience at 3 radiators was "approx. 90 seconds"
+(untimed) — the corrected model's 98.2s is the closest any round has come,
+where #49's partial model gave 73.1s. The 4-radiator "Never" was re-verified
+as genuine convergence (unchanged at a 33x-widened simulation horizon), not
+a cutoff: with 4 radiators this build's cooling genuinely outruns its
+efficiency-amplified laser heat, and the sharp 3→4 transition is that real
+stability boundary — now grounded in the game's own disassembled formula
+rather than a ported guess.
+
+**Also banked from the trace for future rounds** (not yet applied): the full
+star-proximity temperature formula (`StarTemperature = 300`,
+`StarHeatMin/MaxDistance` blend), `FreezeTemperature = -50` (the previously
+"no confirmed threshold" Freeze state — a Time to Freeze stat is now
+possible), and the refined 4-condition space-branch gate (asteroid fields
+count as space; a warm star keeps deep space on the planet-style formula).
+
+**Verified**: `npm run typecheck` clean; 522/522 tests (up from 519 — the
+efficiency-direction tests return, now asserting the *confirmed* per-bucket
+behavior on `activeToolHeat`, plus a new "efficiency never affects
+auto-heater/radiator terms" regression and a new "an auto-heater can never
+drive overheating" regression; `shipOptimizer.test.ts`'s heater fixture
+corrected to `activeHeatGeneration`, the accurate stat for a running tool).
+Live radiator sweep above run against the real built app under `xvfb-run` +
+a fresh-profile Playwright Electron driver.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.
