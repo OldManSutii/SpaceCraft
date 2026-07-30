@@ -350,11 +350,43 @@ export interface ShipHeatParams {
 }
 
 /**
- * One timestep of the reference tool's heat simulation (ported from `J()`):
- * a "natural" term (exponential approach toward the environment's
- * equilibrium heat), a "byproduct" term (heat from active generation,
- * scaled differently per environment bucket), and a "control" term
- * (radiator/engine cooling if net-positive, passive warming if net-negative).
+ * One timestep of the heat simulation: a "natural" term (exponential
+ * approach toward the environment's equilibrium heat), a "module heat" term
+ * (heaters, radiators, active tools), and a "control" term (radiator/engine
+ * cooling if net-positive, passive warming if net-negative).
+ *
+ * **`heatGeneration` is no longer scaled by System Efficiency here** (it
+ * used to be, divided/multiplied per bucket the same way `natural` still
+ * is) -- a second local investigation reverse-engineered
+ * `st.ShipSystems.updateHeat` directly from the game's compiled bytecode
+ * (`hlboot.dat`, see `system_efficiency_formula.md` in the extracted
+ * game-data set) and confirmed explicitly that module-sourced heat
+ * (`stats.heatGeneration`/`stats.heatDissipation` -- heaters, radiators,
+ * active tools like mining lasers) is used **as-is** in `updateHeat`, never
+ * re-scaled by efficiency; efficiency's heat impact is specifically on the
+ * *environmental* exchange. This planner's original port (following an
+ * external reference tool) had applied the efficiency scaling to
+ * `heatGeneration` instead, discovered after a real player-reported build
+ * showed an impossible reading (a genuinely negative temperature-change
+ * rate alongside "Time to Overheat: 0.0s") that led to two earlier,
+ * different fixes in this file (see docs/V2-ROADMAP.md's refinements
+ * #47/#48) before this one.
+ *
+ * **Deliberately NOT changed by this round, despite being named
+ * `ByproductHeat*Scale` in a way that reads as "this belongs on
+ * `heatGeneration`":** the bytecode trace's `envHeatEffect` formula shows
+ * these same two constants (and the efficiency divide/multiply) applied to
+ * `tempDiff` -- the ship<->environment differential -- not to
+ * `heatGeneration`, and separately describes the cold-planet case as "heat
+ * generated as a *beneficial byproduct*" rather than a straightforward sign
+ * flip of the hot-bucket case. Whether that maps cleanly onto replacing
+ * this function's own `natural` term's scaling, or represents a genuinely
+ * separate additive mechanic this planner doesn't model at all, isn't
+ * resolved by the summary available -- moving it without the literal
+ * pseudocode risks a third wrong guess in this same file. `natural` is left
+ * exactly as it was (unscaled by efficiency), flagged back to the user for
+ * either the literal disassembly or a live-gameplay comparison before
+ * touching it.
  */
 function heatStep(p: ShipHeatParams, currentHeat: number, dt: number): { heatChange: number; projectedHeat: number } {
   if (p.heatCapacity <= 0) return { heatChange: 0, projectedHeat: currentHeat }
@@ -362,13 +394,7 @@ function heatStep(p: ShipHeatParams, currentHeat: number, dt: number): { heatCha
   const equilibriumHeat = env.internalMidpoint === null ? 0 : p.heatCapacity * env.internalMidpoint
   const adjustScale = env.bucket === 'space' ? HEAT.naturalHeatSpaceAdjustScale : HEAT.naturalHeatPlanetAdjustScale
   const natural = (1 - Math.pow(1 - (adjustScale * p.heatInterface) / p.heatCapacity, dt * HEAT.wantedFPS)) * (equilibriumHeat - currentHeat)
-  const efficiency = Math.max(p.systemEfficiency, 0.01)
-  const byproduct =
-    env.bucket === 'planetCold'
-      ? HEAT.byproductHeatProdColdPlanetScale * p.heatGeneration * efficiency * dt
-      : env.bucket === 'planetHotOrDefault'
-        ? ((HEAT.byproductHeatDiffHotPlanetScale * p.heatGeneration) / efficiency) * dt
-        : (p.heatGeneration / efficiency) * dt
+  const byproduct = p.heatGeneration * dt
   const naturalPlusByproduct = natural + byproduct
   const beforeControl = currentHeat + naturalPlusByproduct
   let control = 0

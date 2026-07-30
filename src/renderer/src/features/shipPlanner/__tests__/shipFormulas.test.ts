@@ -242,16 +242,21 @@ describe('simulateShipHeat', () => {
     expect(r.heatChangePerSecond).toBeLessThanOrEqual(0)
   })
 
-  it('a lower System Efficiency amplifies byproduct heat in the hot/space buckets, shortening time to overheat', () => {
-    const full = simulateShipHeat({ ...baseParams, environment: 'hot', systemEfficiency: 1 })
-    const half = simulateShipHeat({ ...baseParams, environment: 'hot', systemEfficiency: 0.5 })
-    expect(half.timeToOverheatSeconds ?? Number.POSITIVE_INFINITY).toBeLessThan(full.timeToOverheatSeconds ?? Number.POSITIVE_INFINITY)
-  })
-
-  it('a lower System Efficiency dampens byproduct heat in the cold bucket, lengthening (or removing) time to overheat', () => {
-    const full = simulateShipHeat({ ...baseParams, environment: 'frozen', systemEfficiency: 1 })
-    const low = simulateShipHeat({ ...baseParams, environment: 'frozen', systemEfficiency: 0.1 })
-    expect(low.timeToOverheatSeconds ?? Number.POSITIVE_INFINITY).toBeGreaterThanOrEqual(full.timeToOverheatSeconds ?? Number.POSITIVE_INFINITY)
+  it('System Efficiency no longer affects heatGeneration\'s contribution, in any bucket -- regression test for the bug this round\'s refinements entry documents', () => {
+    // A bytecode trace of the real game's st.ShipSystems.updateHeat (see
+    // heatStep()'s own doc comment) confirmed module-sourced heat
+    // (heatGeneration/heatDissipation -- heaters, radiators, active tools)
+    // is used as-is, never re-scaled by System Efficiency -- this planner's
+    // original port had it backwards, scaling exactly this term. Confirmed
+    // here across both the hot/space direction (previously "divide,
+    // amplifying at low efficiency") and the cold direction (previously
+    // "multiply, dampening at low efficiency") -- both are gone now.
+    for (const environment of ['hot', 'space', 'frozen'] as const) {
+      const full = simulateShipHeat({ ...baseParams, environment, systemEfficiency: 1 })
+      const low = simulateShipHeat({ ...baseParams, environment, systemEfficiency: 0.1 })
+      expect(low.timeToOverheatSeconds).toBe(full.timeToOverheatSeconds)
+      expect(low.heatChangePerSecond).toBeCloseTo(full.heatChangePerSecond, 6)
+    }
   })
 
   it('heatCapacity <= 0 is a no-op edge case (nothing to simulate)', () => {

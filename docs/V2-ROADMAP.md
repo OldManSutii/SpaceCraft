@@ -3748,6 +3748,96 @@ reads a real **46.2s** instead of either the old **0.0s** or a
 never-changing constant — confirming radiators now genuinely determine the
 outcome, which was the user's second original complaint.
 
+## Post-v2.0 refinements #49: System Efficiency was scaling the wrong heat term
+
+Follow-up to #48. Two new reports on the same real build (`The Floater`,
+Very Hot, 4 Medium Radiators): reducing to 3 radiators gave a Time to
+Overheat around 90s that felt roughly right against the user's own in-game
+experience (not precisely timed); going back up to 4 made it jump straight
+to **Never**, which didn't. Separately, the user had a second local session
+dig further into the game's extracted data specifically for System
+Efficiency's mechanics, since it's "intrinsically linked" to heat — landing
+on `game-data-extracted/thermal_system/system_efficiency_formula.md`, a
+reverse-engineering of `st.ShipSystems.updateHeat` directly from the game's
+compiled bytecode (`hlboot.dat`), not just descriptive CDB text.
+
+**The 3→90s/4→Never jump investigated first, independently.** Reproduced
+with a live sweep of 0-8 radiators against the real build: confirmed this
+wasn't a simulation-horizon artifact (temporarily widened
+`HEAT.simMaxIterations` 33x and traced the full heat trajectory by hand —
+the 4-radiator case was a genuine converging fixed point around 3.6% under
+the Overheat threshold, not a cutoff). A real, if counterintuitive,
+property of this style of negative-feedback model: near the exact point
+where cooling capacity first exceeds heat generation's long-run pull, time-
+to-threshold can climb steeply over a small parameter change, since the
+system is approaching a genuine stability boundary. Left as a working
+hypothesis pending the formula fix below, since changing which term
+efficiency scales was likely to change this outcome anyway (it did — see
+Verified).
+
+**The bytecode trace's actual finding**: `stats.heatGeneration`/
+`stats.heatDissipation` (heaters, radiators, active tools like mining
+lasers) are used **as-is** in `updateHeat` — never re-scaled by System
+Efficiency. This planner's heat sim, ported from an external reference tool
+back in #18, had applied the efficiency divide/multiply (plus the CDB's
+`ByproductHeatDiffHotPlanetScale`/`ByproductHeatProdColdPlanetScale`
+constants) directly to `heatGeneration` — a natural misreading, since those
+constants are literally named "Byproduct," reading as "byproduct heat from
+active generation." Fixed: `heatGeneration`'s contribution
+(`heatStep()`'s `byproduct` term) is now flat `heatGeneration * dt`,
+identical in every environment bucket, with no efficiency or scale-constant
+involvement at all.
+
+**What this round deliberately did NOT touch.** The trace also states
+efficiency's real heat effect is on the *environmental* exchange (driven by
+`tempDiff`, the ship<->environment differential) — conceptually the same
+quantity this file already models as `natural` (using
+`NaturalHeatPlanetAdjustScale`/`NaturalHeatSpaceAdjustScale`, independently
+verified against the reference tool's own worked examples back in #18).
+Moving the `ByproductHeat*Scale` constants and the efficiency divide/
+multiply onto `natural` was tried and reverted mid-round: it broke a
+`shipFormulas.test.ts` case in a way that only made sense under a specific
+reading of the cold-planet branch (`ByproductHeatProdColdPlanetScale *
+tempDiff * efficiency` — multiplied, not divided), and the trace doc's own
+prose separately describes that branch as "heat generated as a *beneficial
+byproduct*" rather than a plain sign-flip of the hot-bucket formula —
+suggesting it may not be the same mechanic as `natural` at all, just
+sharing a name. Rather than risk a **third** wrong guess in this same file
+(after #47's reverted units fix and #48's starting-point fix, both
+correct, but this file has cost enough trust already this round), `natural`
+was left exactly as it was — unscaled by efficiency, same as before. System
+Efficiency currently has **no effect on heat simulation at all**, correctly
+so for `heatGeneration` (confirmed) but by omission, not confirmation, for
+the environmental-exchange side (still open) — flagged back to the user:
+either the literal bytecode pseudocode for `tempDiff`'s exact formula, or a
+live-gameplay comparison, is needed before touching `natural` again.
+
+**Verified**: `npm run typecheck` and `npm run test` pass (519/519 — one
+test count down from 520, two now-invalid efficiency-direction tests merged
+into one "no effect" regression test per the confirmed fix, not a coverage
+loss). Live-verified under `xvfb-run` + a fresh-profile Playwright Electron
+driver: swept the real build's Medium Radiator count 0 through 5, live
+against the running app --
+
+| Radiators | Time to Overheat |
+|---|---|
+| 0 | 40.8s |
+| 1 | 47.3s |
+| 2 | 56.8s |
+| 3 | 73.1s |
+| 4 | 119.8s |
+| 5 | Never |
+
+-- smooth and monotonic all the way up, no premature jump; confirmed the
+5-radiator "Never" is itself genuine convergence (re-verified against a
+33x-widened simulation horizon, unchanged), not a repeat of the earlier
+cutoff question. 3 radiators now reads 73.1s, in the same ballpark as the
+~90s the user's own (admittedly untimed) in-game sense suggested, though
+not an exact match this round intentionally chased — the environmental-
+exchange side of System Efficiency remaining unimplemented is a plausible
+source of whatever gap remains, is one candidate for closing when that part
+is unblocked.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.
