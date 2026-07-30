@@ -441,12 +441,28 @@ function simulateTimeToThresholds(
 }
 
 /**
- * Starts from the environment's own equilibrium heat (its steady-state
- * resting point -- Space has none, so it starts at 0) and forward-simulates
- * toward both the hot-side ladder (Overheat/CriticalHeat) and the cold-side
- * ladder (Cold/CriticalCold) in two independent passes. `heatChangePerSecond`/
- * `temperatureChangePerSecond` are the *instantaneous* rate at that starting
- * point, not an average over the simulated horizon.
+ * Starts from a neutral baseline (0 internal, ~17.3°C display -- the same
+ * reference point `displayTemperature`/`internalTemperature` are built
+ * around) and forward-simulates toward both the hot-side ladder
+ * (Overheat/CriticalHeat) and the cold-side ladder (Cold/CriticalCold) in
+ * two independent passes. `heatChangePerSecond`/`temperatureChangePerSecond`
+ * are the *instantaneous* rate at that same starting point, not an average
+ * over the simulated horizon.
+ *
+ * **Not** the environment's own resting equilibrium heat, despite that
+ * being this function's behavior through two earlier rounds of work
+ * (confirmed by a player: a ship's temperature climbs gradually toward a
+ * hot environment's resting point after arriving, rather than starting
+ * there already). Starting pinned at the environment's raw equilibrium made
+ * every threshold-crossing check fire before `heatStep()`'s control term
+ * (radiators, engine dissipation) ever ran once -- radiators could lower
+ * the reported *rate* (computed independently of the crossing check) but
+ * could never change whether or when a threshold was reported crossed,
+ * which is backwards: control is exactly what should determine that.
+ * Starting from a shared neutral baseline for every environment (matching
+ * Space, which already always started here since it has no equilibrium of
+ * its own) lets the natural/byproduct/control terms actually interact from
+ * the first simulated tick, the same way they do for every step after it.
  */
 export function simulateShipHeat(p: ShipHeatParams): ShipHeatResult {
   if (p.heatCapacity <= 0) {
@@ -459,8 +475,7 @@ export function simulateShipHeat(p: ShipHeatParams): ShipHeatResult {
       timeToCriticalColdSeconds: null
     }
   }
-  const env = shipEnvironmentDef(p.environment)
-  const currentHeat = env.internalMidpoint === null ? 0 : p.heatCapacity * env.internalMidpoint
+  const currentHeat = 0
 
   const oneSecond = heatStep(p, currentHeat, 1)
   const currentTemperatureInternal = currentHeat / p.heatCapacity

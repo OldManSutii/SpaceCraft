@@ -601,29 +601,36 @@ describe('runAutoFill', () => {
     expect(result.totals.timeToCriticalHeatSeconds ?? Infinity).toBeGreaterThan(baseline ?? Infinity)
   })
 
-  it('threads environment through Time to Cold: Frozen is instantly Cold, every other environment in this fixture is never Cold', () => {
+  it('threads environment through Time to Cold: Frozen reaches Cold in real, finite time, every other environment in this fixture never does', () => {
     const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }
     const locked = { 'hull-a': true, 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true }
     const goal = { objectiveKey: 'totalPieceCount', direction: 'minimize' as const, constraints: [] }
     const frozen = runAutoFill({ ...build, environment: 'frozen' as const }, locked, goal, 0)
     const hot = runAutoFill({ ...build, environment: 'hot' as const }, locked, goal, 0)
-    expect(frozen.totals.timeToColdSeconds).toBe(0)
+    // Confirmed by a player: a ship's temperature climbs toward a cold (or
+    // hot) environment's resting point gradually after arriving, rather than
+    // starting there already -- simulateShipHeat() now starts from a neutral
+    // baseline and simulates that climb, so this is a real positive number,
+    // not an instant 0 the way it used to read.
+    expect(frozen.totals.timeToColdSeconds).not.toBeNull()
+    expect(frozen.totals.timeToColdSeconds!).toBeGreaterThan(0)
     expect(hot.totals.timeToColdSeconds).toBeNull()
     // Critical Cold is unreachable given this planner's 5 environments (see
     // shipFormulas.ts's simulateShipHeat() doc comment) -- confirmed still
-    // null even in the one environment that's already Cold.
+    // null even in the one environment whose resting point is already Cold.
     expect(frozen.totals.timeToCriticalColdSeconds).toBeNull()
   })
 
-  it('a Time to Cold constraint is trivially satisfied outside Frozen, and satisfiable by locking the environment to Frozen', () => {
+  it('a Time to Cold constraint is trivially satisfied by Frozen alone, with no extra parts needed', () => {
     const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }
     const result = runAutoFill({ ...build, environment: 'frozen' as const }, {}, {
       objectiveKey: 'totalPieceCount',
       direction: 'minimize',
-      constraints: [{ statKey: 'timeToColdSeconds', op: '<=', value: 0 }]
+      constraints: [{ statKey: 'timeToColdSeconds', op: '<=', value: 10 }]
     })
     expect(result.satisfied).toBe(true)
-    expect(result.totals.timeToColdSeconds).toBe(0)
+    expect(result.totals.timeToColdSeconds).not.toBeNull()
+    expect(result.totals.timeToColdSeconds!).toBeLessThanOrEqual(10)
   })
 
   it('objectiveMax caps a maximize goal, stopping once the real value reaches it instead of chasing more', () => {

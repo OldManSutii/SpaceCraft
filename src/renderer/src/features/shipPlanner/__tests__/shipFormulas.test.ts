@@ -201,10 +201,17 @@ describe('displayTemperature / internalTemperature (internal sim units <-> displ
 })
 
 describe('simulateShipHeat', () => {
+  // heatInterface bumped well past a token value (10) so the "natural" pull
+  // toward each environment's equilibrium is fast enough to actually cross a
+  // threshold within the simulated 150s horizon -- necessary now that the
+  // simulation starts from a neutral baseline and has real distance to climb
+  // (see simulateShipHeat's own doc comment for why that starting point
+  // changed). A real ship's Heat Interface is usually in the thousands, so
+  // this is much closer to realistic than the old token value was.
   const baseParams = {
     heatCapacity: 50,
-    heatInterface: 10,
-    heatGeneration: 60,
+    heatInterface: 1000,
+    heatGeneration: 1000,
     heatDissipation: 0,
     engineHeatDissipation: 0,
     systemEfficiency: 1
@@ -219,16 +226,18 @@ describe('simulateShipHeat', () => {
     }
     // Byproduct heat is divided by System Efficiency in the hot/space buckets
     // and multiplied by it in the cold bucket (see heatStep()'s doc comment)
-    // -- at efficiency 1 that has no effect, but the environments' differing
-    // equilibrium heat (frozen coldest, veryHot hottest) still means a colder
-    // starting point takes longer to reach the same fixed Overheat threshold.
+    // -- at efficiency 1 that has no effect, but each environment's own
+    // equilibrium heat (frozen coldest, veryHot hottest) pulls the climb up
+    // or drags it down via the natural term, so a colder environment still
+    // takes longer to reach the same fixed Overheat threshold from the same
+    // neutral start.
     expect(times.frozen).toBeGreaterThan(times.temperate)
     expect(times.temperate).toBeGreaterThan(times.hot)
     expect(times.hot).toBeGreaterThan(times.veryHot)
   })
 
   it('a radiator strong enough to outpace generation prevents ever overheating', () => {
-    const r = simulateShipHeat({ ...baseParams, environment: 'temperate', heatDissipation: 1000 })
+    const r = simulateShipHeat({ ...baseParams, environment: 'temperate', heatDissipation: 2000 })
     expect(r.timeToOverheatSeconds).toBeNull()
     expect(r.heatChangePerSecond).toBeLessThanOrEqual(0)
   })
@@ -257,20 +266,41 @@ describe('simulateShipHeat', () => {
   })
 
   it('Critical Heat is reached strictly later than Overheat on the same rising trajectory', () => {
-    const r = simulateShipHeat({ ...baseParams, environment: 'hot' })
+    const r = simulateShipHeat({ ...baseParams, environment: 'veryHot' })
     expect(r.timeToOverheatSeconds).not.toBeNull()
     expect(r.timeToCriticalHeatSeconds).not.toBeNull()
     expect(r.timeToCriticalHeatSeconds!).toBeGreaterThan(r.timeToOverheatSeconds!)
   })
 
-  it('Very Hot\'s own equilibrium already exceeds Overheat but not Critical Heat -- a bare hull with no heat generation sits exactly at that fixed point forever, never creeping on to Critical Heat', () => {
+  it('Very Hot climbs toward Overheat over real time from a neutral start -- a bare hull with no heat generation eventually gets there anyway, since the environment\'s own equilibrium sits past the threshold, but it takes real seconds to arrive, not zero', () => {
+    // Regression test for the bug this round's refinements entry documents:
+    // simulateShipHeat() used to start its forward simulation already AT the
+    // environment's own resting equilibrium, so a hot-enough environment's
+    // threshold-crossing check fired before heatStep()'s control term
+    // (radiators, engine dissipation) ever ran once -- confirmed wrong by a
+    // player who has directly observed real in-game ships climbing toward
+    // Overheat gradually on Very Hot, not starting there. Starting instead
+    // from a neutral baseline (0 internal, matching Space) and letting the
+    // natural pull toward Very Hot's own equilibrium run its course now
+    // produces a real, non-zero, finite climb time even with zero heat
+    // generation of its own.
     const r = simulateShipHeat({ ...baseParams, environment: 'veryHot', heatGeneration: 0, heatDissipation: 0 })
-    expect(r.timeToOverheatSeconds).toBe(0) // already past Overheat at the environment's own resting point
-    expect(r.timeToCriticalHeatSeconds).toBeNull() // zero net heat change -- a true fixed point, never reaches the stricter tier
-    expect(r.heatChangePerSecond).toBeCloseTo(0, 6)
+    expect(r.heatChangePerSecond).toBeGreaterThan(0) // actively climbing, not already settled
+    expect(r.timeToOverheatSeconds).not.toBeNull()
+    expect(r.timeToOverheatSeconds!).toBeGreaterThan(0)
   })
 
-  it('Frozen\'s own equilibrium is already Cold but never reaches Critical Cold -- true for every build, not just a bare hull, since nothing in this model can push heat below an environment\'s own resting point', () => {
+  it('Frozen climbs toward Cold over real time from a neutral start, and no radiator can prevent or slow it -- radiators only ever cool (the control term\'s warming branch is capped by heatGeneration, not heatDissipation), so a purely cold pull with nothing generating heat to fight it is untouched by however strong a radiator is installed', () => {
+    const bare = simulateShipHeat({ ...baseParams, environment: 'frozen', heatGeneration: 0, heatDissipation: 0 })
+    expect(bare.heatChangePerSecond).toBeLessThan(0)
+    expect(bare.timeToColdSeconds).not.toBeNull()
+    expect(bare.timeToColdSeconds!).toBeGreaterThan(0)
+
+    const withRadiator = simulateShipHeat({ ...baseParams, environment: 'frozen', heatGeneration: 0, heatDissipation: 100000 })
+    expect(withRadiator.timeToColdSeconds).toBe(bare.timeToColdSeconds) // literally unaffected
+  })
+
+  it('no environment ever reaches Cold/Critical Cold except Frozen\'s own resting equilibrium, even with an extreme radiator and near-zero efficiency', () => {
     // See docs/V2-ROADMAP.md's refinements entry for this round: traced and
     // confirmed by sweeping every environment against extreme parts (huge
     // radiators, near-zero efficiency) -- Critical Cold is unreachable given
@@ -279,16 +309,6 @@ describe('simulateShipHeat', () => {
     // Critical Cold (-100); every other environment's equilibrium is >= 0,
     // and heat generation/dissipation can only push heat up or back toward
     // zero, never below an environment's own resting point.
-    const bare = simulateShipHeat({ ...baseParams, environment: 'frozen', heatGeneration: 0, heatDissipation: 0 })
-    expect(bare.timeToColdSeconds).toBe(0)
-    expect(bare.timeToCriticalColdSeconds).toBeNull()
-
-    const withRadiator = simulateShipHeat({ ...baseParams, environment: 'frozen', heatGeneration: 0, heatDissipation: 100000 })
-    expect(withRadiator.timeToColdSeconds).toBe(0)
-    expect(withRadiator.timeToCriticalColdSeconds).toBeNull()
-  })
-
-  it('no environment ever reaches Cold/Critical Cold except Frozen\'s own already-there equilibrium, even with an extreme radiator and near-zero efficiency', () => {
     for (const env of ['space', 'temperate', 'hot', 'veryHot'] as ShipEnvironmentId[]) {
       const r = simulateShipHeat({
         environment: env,
@@ -304,15 +324,16 @@ describe('simulateShipHeat', () => {
     }
   })
 
-  it('starts from the environment\'s own equilibrium heat -- Space (no equilibrium) starts colder than Very Hot with identical parts', () => {
+  it('starts from a neutral baseline, not the environment\'s own equilibrium -- Space (no equilibrium) shows no drift at all, unlike Very Hot with identical parts', () => {
     const space = simulateShipHeat({ ...baseParams, environment: 'space', heatGeneration: 0 })
     const veryHot = simulateShipHeat({ ...baseParams, environment: 'veryHot', heatGeneration: 0 })
-    // With no active heat generation at all, Space's natural term pulls
-    // toward equilibrium heat 0 while it's already sitting at 0 -- no drift.
-    // Very Hot starts already hot (positive equilibrium), so with no
-    // generation and no dissipation it should show zero net change too,
-    // once at its own equilibrium -- both settle, but from different starts.
+    // Space's natural term always pulls toward equilibrium heat 0, and the
+    // simulation now starts at 0 too -- no drift, ever, for any parts.
     expect(space.heatChangePerSecond).toBeCloseTo(0, 6)
-    expect(veryHot.heatChangePerSecond).toBeCloseTo(0, 6)
+    expect(space.timeToOverheatSeconds).toBeNull()
+    // Very Hot pulls toward a real positive equilibrium instead, so
+    // identical parts show real climbing behaviour Space never does.
+    expect(veryHot.heatChangePerSecond).toBeGreaterThan(0)
+    expect(veryHot.timeToOverheatSeconds).not.toBeNull()
   })
 })

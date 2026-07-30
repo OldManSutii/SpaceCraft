@@ -3690,6 +3690,64 @@ natural/byproduct/control terms play out together from t=0) is a real
 hypothesis, not yet implemented or verified — flagged back to the user
 before touching it again, given this round's mistake.
 
+## Post-v2.0 refinements #48: the real fix — simulation starts neutral, not at the environment's own equilibrium
+
+Follow-up to #47's flagged hypothesis. The user confirmed directly: yes, a
+real ship's temperature starts low on arrival and climbs gradually toward a
+hot environment's resting point, rather than starting there already — which
+is what the hypothesis needed before touching `simulateShipHeat()` again.
+
+**The fix.** `currentHeat` no longer starts at
+`env.internalMidpoint * heatCapacity` (the environment's own resting
+equilibrium) — it starts at `0` (the same neutral baseline
+`displayTemperature`/`internalTemperature` are already built around, ~17.3°C
+display), for every environment including Space (which already always
+started here, since it has no equilibrium of its own). `heatStep()`'s
+`equilibriumHeat` target is untouched — it's still what the natural term
+pulls toward — only the *starting point fed into the loop* changed. This is
+a one-line change in `simulateShipHeat()`, `env` is no longer read there at
+all (only inside `heatStep()`, unchanged).
+
+**Why this was the actual bug, not the environment table (#47's wrong
+guess).** With the environment table confirmed correct (Very Hot's real
+resting point is ~300°C display, well past the ~190°C Overheat line — a
+ship idling there long enough genuinely does overheat, matching what the
+user has directly observed in-game), the old code evaluated whether the
+ship was *already* over the threshold at that raw resting value, before
+`heatStep()`'s control term (radiators, engine dissipation) ever ran once —
+so the instant "0.0s" reading and radiators having zero effect on it were
+both structural consequences of never entering the loop, not of the
+threshold or environment data being wrong.
+
+**Tests**: `shipFormulas.test.ts`'s `simulateShipHeat` block needed a real
+rewrite, not just re-passing — 4 of its cases had encoded the old, instant-
+at-equilibrium behavior as their expectation, plus 2 in
+`shipOptimizer.test.ts`. Bumped the shared test fixture's `heatInterface`
+from a token `10` to `1000` (real ships run in the thousands — see the
+user's own ship's `59404.846`) so the natural-pull convergence is fast
+enough to actually cross a threshold within the simulated 150s/600-iteration
+horizon, now that there's real distance to climb instead of starting there.
+Each rewritten case re-derives its new expected numbers by running the
+corrected code directly (not hand-computed) — see each test's own comment
+for what it now demonstrates: Very Hot's bare-hull climb to Overheat is now
+a real ~34.8s (test fixture units) instead of an instant `0`; Frozen's climb
+to Cold is a real ~11.6s and — a genuinely interesting confirmed finding —
+completely unaffected by however strong a radiator is installed, since the
+control term's warming branch is capped by `heatGeneration`, not
+`heatDissipation`: a radiator has nothing to fight a pure cold pull with no
+heat source generating anything to dissipate.
+
+**Verified**: `npm run typecheck` and `npm run test` pass (520/520).
+Live-verified under `xvfb-run` + a fresh-profile Playwright Electron driver
+against the user's real exported build (`The Floater`, Very Hot): with its
+4 installed Medium Radiators, Time to Overheat now reads **Never**
+(Temperature Change/sec **+0.83°C** — still climbing from the neutral start,
+just not fast enough to cross within the simulated window) instead of the
+old **0.0s**. With the same build's radiators removed, Time to Overheat now
+reads a real **46.2s** instead of either the old **0.0s** or a
+never-changing constant — confirming radiators now genuinely determine the
+outcome, which was the user's second original complaint.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.
