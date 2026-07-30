@@ -284,18 +284,6 @@ const HEAT = {
   assumedThrust: 1
 }
 
-/** Internal simulation units -> display °C. Ported from the reference tool's `V()`. */
-export function displayTemperature(internal: number): number {
-  const quad = internal >= 0 ? 0.05927 : -0.00773
-  return 17.3 + 0.5 * internal + quad * internal * internal
-}
-
-/** Display °C -> internal simulation units -- the algebraic inverse of displayTemperature(). Ported from the reference tool's `Y()`. */
-export function internalTemperature(display: number): number {
-  const quad = display >= 17.3 ? 0.05927 : -0.00773
-  return (-0.5 + Math.sqrt(0.25 - 4 * quad * (17.3 - display))) / (2 * quad)
-}
-
 export type ShipEnvironmentId = 'space' | 'frozen' | 'temperate' | 'hot' | 'veryHot'
 
 interface ShipEnvironmentDef {
@@ -304,58 +292,6 @@ interface ShipEnvironmentDef {
   bucket: 'space' | 'planetCold' | 'planetHotOrDefault'
   internalMidpoint: number | null
   internalRange: { min: number; max: number } | null
-}
-
-/**
- * Real in-game display-°C planet temperature bands, straight from the CDB's
- * own planet-type definitions (`PlanetTemperate`/`PlanetHot1`/`PlanetHot2`,
- * Frozen's own cold-tier equivalent) — genuine player-facing Celsius
- * readings, e.g. Very Hot really is a 55-75°C planet in the game's own
- * terms. These are NOT pre-converted "internal" simulation units the way
- * `tuning_constants`' own state thresholds (`OverheatTemperature`,
- * `ColdTemperature`, `CriticalHeatTemperature`, `CriticalColdTemperature`)
- * already are, so — same as this file's own `overheatThresholdDisplay`
- * (190) — they need converting via `internalTemperature()` before use as
- * `heatStep()`'s equilibrium target, below.
- *
- * **Bug fixed here**: these display bands used to be assigned directly to
- * `internalMidpoint`/`internalRange` with no conversion at all, silently
- * treating real Celsius readings as if they were already internal units.
- * Since Very Hot's raw display midpoint (65) sits *above* the Overheat
- * internal threshold (~49.9), and `simulateShipHeat()` starts its forward
- * simulation from `internalMidpoint` itself, every ship registered "Time to
- * Overheat: 0.0s" the instant it entered Very Hot — regardless of installed
- * radiators, since the threshold was already "crossed" before the
- * simulation loop (which is where radiators actually apply) ever ran. A
- * user-reported ship showed `temperatureChangePerSecond: -4.14` (genuinely
- * cooling) alongside `timeToOverheatSeconds: 0` in the same reading — an
- * impossible combination that's what surfaced this. Correctly converted,
- * Very Hot's internal equilibrium is ~24.5 — comfortably under the Overheat
- * threshold, so a ship's own generation/dissipation balance (not just which
- * planet it's on) determines whether and when it actually overheats, same
- * as every other environment. See docs/V2-ROADMAP.md's refinements entry
- * for the full repro.
- */
-const SHIP_ENVIRONMENT_DISPLAY_BANDS: Record<Exclude<ShipEnvironmentId, 'space'>, { min: number; max: number }> = {
-  frozen: { min: -75, max: -55 },
-  temperate: { min: -10, max: 10 },
-  hot: { min: 30, max: 40 },
-  veryHot: { min: 55, max: 75 }
-}
-
-function planetEnvironmentDef(
-  id: Exclude<ShipEnvironmentId, 'space'>,
-  label: string,
-  bucket: 'planetCold' | 'planetHotOrDefault'
-): ShipEnvironmentDef {
-  const { min, max } = SHIP_ENVIRONMENT_DISPLAY_BANDS[id]
-  return {
-    id,
-    label,
-    bucket,
-    internalMidpoint: internalTemperature((min + max) / 2),
-    internalRange: { min: internalTemperature(min), max: internalTemperature(max) }
-  }
 }
 
 /**
@@ -368,10 +304,10 @@ function planetEnvironmentDef(
  */
 export const SHIP_ENVIRONMENTS: ShipEnvironmentDef[] = [
   { id: 'space', label: 'Space', bucket: 'space', internalMidpoint: null, internalRange: null },
-  planetEnvironmentDef('frozen', 'Frozen', 'planetCold'),
-  planetEnvironmentDef('temperate', 'Temperate', 'planetHotOrDefault'),
-  planetEnvironmentDef('hot', 'Hot', 'planetHotOrDefault'),
-  planetEnvironmentDef('veryHot', 'Very Hot', 'planetHotOrDefault')
+  { id: 'frozen', label: 'Frozen', bucket: 'planetCold', internalMidpoint: -65, internalRange: { min: -75, max: -55 } },
+  { id: 'temperate', label: 'Temperate', bucket: 'planetHotOrDefault', internalMidpoint: 0, internalRange: { min: -10, max: 10 } },
+  { id: 'hot', label: 'Hot', bucket: 'planetHotOrDefault', internalMidpoint: 35, internalRange: { min: 30, max: 40 } },
+  { id: 'veryHot', label: 'Very Hot', bucket: 'planetHotOrDefault', internalMidpoint: 65, internalRange: { min: 55, max: 75 } }
 ]
 
 export const DEFAULT_SHIP_ENVIRONMENT: ShipEnvironmentId = 'temperate'
@@ -384,11 +320,23 @@ export function shipEnvironmentDef(id: ShipEnvironmentId): ShipEnvironmentDef {
   return SHIP_ENVIRONMENTS_BY_ID[id]
 }
 
-/** Display-°C range for an environment's picker label, e.g. "Very Hot (55 to 75°C)" — round-trips back to SHIP_ENVIRONMENT_DISPLAY_BANDS' own real CDB values. Space has no fixed equilibrium range. */
+/** Display-°C range for an environment's picker label, e.g. "Hot (35 to 47°C)". Space has no fixed equilibrium range. */
 export function shipEnvironmentDisplayRange(id: ShipEnvironmentId): { min: number; max: number } | null {
   const range = shipEnvironmentDef(id).internalRange
   if (!range) return null
   return { min: Math.round(displayTemperature(range.min)), max: Math.round(displayTemperature(range.max)) }
+}
+
+/** Internal simulation units -> display °C. Ported from the reference tool's `V()`. */
+export function displayTemperature(internal: number): number {
+  const quad = internal >= 0 ? 0.05927 : -0.00773
+  return 17.3 + 0.5 * internal + quad * internal * internal
+}
+
+/** Display °C -> internal simulation units -- the algebraic inverse of displayTemperature(). Ported from the reference tool's `Y()`. */
+export function internalTemperature(display: number): number {
+  const quad = display >= 17.3 ? 0.05927 : -0.00773
+  return (-0.5 + Math.sqrt(0.25 - 4 * quad * (17.3 - display))) / (2 * quad)
 }
 
 export interface ShipHeatParams {

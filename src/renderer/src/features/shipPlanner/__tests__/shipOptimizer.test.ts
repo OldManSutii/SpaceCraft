@@ -540,7 +540,7 @@ describe('runAutoFill', () => {
 
   it('threads a build\'s environment through the search, changing Time to Overheat between Frozen and Very Hot', () => {
     const build = {
-      parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'heat-module__heater': 20 }
+      parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'heat-module__heater': 1 }
     }
     const locked = { 'hull-a': true, 'cockpit__small': true, 'generator__basic': true, 'battery__basic': true, 'heat-module__heater': true }
     const goal = { objectiveKey: 'totalPieceCount', direction: 'minimize' as const, constraints: [] }
