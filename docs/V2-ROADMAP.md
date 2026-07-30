@@ -3638,6 +3638,58 @@ gaps (13/13, 9/9, 11/11, 16/16, 14/14 px respectively), confirming true
 centering rather than an accidental match. CSS-only change; typecheck clean,
 520/520 tests unaffected.
 
+## Post-v2.0 refinements #47: a heat-sim fix landed, then reverted — wrong root cause, real bug still open
+
+The user reported an impossible reading on a real exported build (`The
+Floater`, environment Very Hot): `temperatureChangePerSecond: -4.14`
+(genuinely cooling) alongside `timeToOverheatSeconds: 0` — and separately,
+that adding more radiators kept lowering the displayed rate but never moved
+Time to Overheat off `0.0s`.
+
+**First hypothesis (wrong, shipped and reverted).** `SHIP_ENVIRONMENTS`'
+`internalMidpoint`/`internalRange` looked like they'd been assigned directly
+from the CDB's own planet-type Celsius bands (`PlanetHot2` "Very Hot"
+55-75°C) with no `internalTemperature()` conversion — plausible, since the
+Overheat threshold *does* go through that exact conversion, and an old
+roadmap passage described the planet bands with a literal "°C" suffix. Ran
+with it, converted the bands, rewrote 5 tests to match, verified clean
+end-to-end (typecheck, 520/520 tests, live Playwright check against the
+user's real build showing "Never" instead of "0.0s"), shipped it.
+
+**The user then corrected this with direct evidence**: they've personally
+observed in-game Very Hot temperatures over 224°C, some over 300°C —
+which is *exactly* what the old, unconverted code already predicted
+(`displayTemperature(65)` ≈ 300.2°C, `displayTemperature(55)` ≈ 224.1°C).
+The environment bands were never display-Celsius needing conversion; they
+were already the correct internal values all along, and the "224 to 388°C"
+label the fix "corrected" away was the accurate one. Reverted the whole
+change (`git revert 933c03e`) rather than patching around it — back to
+520/520 passing on the pre-fix code. Lesson for next time: the numerical
+coincidence that seemed to confirm the fix (Temperate's converted
+equilibrium landing suspiciously close to the Cold threshold) was true but
+not evidence of a units bug — it was a red herring chased instead of
+locating a real player-observable ground truth (an actual in-game
+temperature reading) before shipping.
+
+**Where this leaves the real bug.** With the environment table confirmed
+correct, Very Hot's real internal equilibrium (65) genuinely does sit above
+the Overheat threshold (~49.9 internal, ~190°C display) — a ship idling
+there for long enough really would settle around 300°C, past Overheat, matching
+what the user has seen in-game. That part of the model looks right. The
+open question is *why the simulation reports this instantly* rather than as
+a real climb: `simulateShipHeat()` starts its forward simulation with
+`currentHeat` set to the environment's raw equilibrium heat
+(`env.internalMidpoint * heatCapacity`) — i.e. it evaluates whether the
+ship is *already* over the threshold at that exact starting value, before
+`heatStep()`'s control term (radiators, engine dissipation) ever runs once.
+That would explain both symptoms: the instant "0.0s" reading, and radiators
+having no effect on it (they only apply *inside* the loop that never
+starts). Whether the right fix is to instead start the simulation from a
+different baseline (e.g. a "just arrived" neutral state, letting the
+natural/byproduct/control terms play out together from t=0) is a real
+hypothesis, not yet implemented or verified — flagged back to the user
+before touching it again, given this round's mistake.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.
