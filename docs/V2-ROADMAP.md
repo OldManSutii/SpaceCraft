@@ -3617,6 +3617,27 @@ Combined Output panel confirmed free of power/footprint/counts with correct
 `.active` class on click; Crafting Plan button confirmed sitting immediately
 left of Patch Loadout in the running app.
 
+## Post-v2.0 refinements #46: centering the Added Parts action buttons
+
+Ship Planner's Added Parts table (`AddedPartsList.tsx`) has five per-row
+action cells — Combat mode, Active, Lock, Patches, Remove — each a fixed-width
+grid column (`.added-parts-table .plan-row`'s `grid-template-columns`). None
+of those five cells had ever set their own horizontal alignment, so each
+`<button>` (or empty cell, for the two conditionally-rendered toggles) sat at
+its column's left edge by default — exactly the "left-aligned in their
+columns" the user suspected. Since "Combat mode"/"Patches"/"Hide patches" are
+much wider labels than "Lock"/"Active"/"Remove", left-alignment read as
+uneven spacing between adjacent buttons even though each column's own width
+was consistent.
+
+Added `display: flex; justify-content: center` to `.plan-cell.mode/.active/
+.lock/.patches/.action`, scoped to `.added-parts-table`. Verified live:
+measured each button's left/right gap within its own cell via
+`getBoundingClientRect()` — all five columns now show identical left/right
+gaps (13/13, 9/9, 11/11, 16/16, 14/14 px respectively), confirming true
+centering rather than an accidental match. CSS-only change; typecheck clean,
+520/520 tests unaffected.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.

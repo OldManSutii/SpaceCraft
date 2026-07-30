@@ -235,6 +235,20 @@
 .ship-planner-view .plan-mats-table.added-parts-table .plan-row {
   grid-template-columns: 2fr 90px 120px 80px 70px 100px 90px;
 }
+/* Combat mode / Active / Lock / Patches / Remove: each cell is only as wide
+   as its own grid column, and a plain <button> inside a grid-item <span>
+   sits at the column's left edge by default -- fine for the name/qty
+   columns, but for these five it read as ragged since each button/label is
+   a different width. Centered instead so the gap on both sides of every
+   button matches the table's own outer padding. */
+.ship-planner-view .added-parts-table .plan-cell.mode,
+.ship-planner-view .added-parts-table .plan-cell.active,
+.ship-planner-view .added-parts-table .plan-cell.lock,
+.ship-planner-view .added-parts-table .plan-cell.patches,
+.ship-planner-view .added-parts-table .plan-cell.action {
+  display: flex;
+  justify-content: center;
+}
 .ship-planner-view .plan-cell .toggle-label {
   display: flex;
   align-items: center;
