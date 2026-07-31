@@ -31,6 +31,25 @@
     "footprint": -50
   },
   {
+    "key": "corporation_command_center",
+    "name": "Corporation Command Center",
+    "category": "Command",
+    "w": 2,
+    "h": 2,
+    "overlay": false,
+    "power": 0,
+    "footprint": -100,
+    "icon": "B_ControlBase_Corpo1",
+    "corpOnly": true,
+    "mats": {
+      "Stainless Plate": 2000,
+      "Inert Plate": 2000,
+      "Structural Beam": 4000,
+      "Magnetic Coil": 6000,
+      "Concrete": 10000
+    }
+  },
+  {
     "key": "pathway_stand",
     "name": "Pathway Stand",
     "category": "Base Building",

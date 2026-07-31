@@ -16,6 +16,7 @@ export default function LayoutBar(): React.JSX.Element {
   const renameLayout = useBasePlannerStore((s) => s.renameLayout)
   const deleteLayout = useBasePlannerStore((s) => s.deleteLayout)
   const toggleActive = useBasePlannerStore((s) => s.toggleActive)
+  const toggleCorp = useBasePlannerStore((s) => s.toggleCorp)
   const moveLayoutOrder = useBasePlannerStore((s) => s.moveLayoutOrder)
   const [reorderOpen, setReorderOpen] = useState(false)
   const [promptAction, setPromptAction] = useState<PromptAction | null>(null)
@@ -70,6 +71,15 @@ export default function LayoutBar(): React.JSX.Element {
         onClick={() => current && toggleActive(current.id)}
       >
         Active base
+      </button>
+      <button
+        type="button"
+        className={`layout-active-toggle${current?.corp ? ' active' : ''}`}
+        title="Mark this base as belonging to a corporation — unlocks corp-only buildings and applies any Corp Licence footprint bonuses"
+        aria-pressed={!!current?.corp}
+        onClick={() => current && toggleCorp(current.id)}
+      >
+        Corp base
       </button>
       <button type="button" onClick={() => setPromptAction('new')}>
         + New

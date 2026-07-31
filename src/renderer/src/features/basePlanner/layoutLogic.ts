@@ -147,7 +147,13 @@ export interface SummaryTotals {
   powerByType: Record<string, number>
 }
 
-export function computeSummary(layout: LayoutData): SummaryTotals {
+/**
+ * `bonusFootprint` is extra capacity from outside the layout itself — today
+ * only corporation licences on a corp base (see corpLicenses.ts). Added to
+ * the available side rather than to any building, since nothing on the grid
+ * provides it.
+ */
+export function computeSummary(layout: LayoutData, bonusFootprint = 0): SummaryTotals {
   let totalPower = 0
   let totalFootprint = 0
   let powerUsed = 0
@@ -185,6 +191,8 @@ export function computeSummary(layout: LayoutData): SummaryTotals {
     counts[key] = (counts[key] || 0) + qty
   }
 
+  fpAvail += bonusFootprint
+  totalFootprint -= bonusFootprint
   return { netPower: -totalPower, powerUsed, powerAvail, netFootprint: -totalFootprint, fpUsed, fpAvail, materials, counts, powerByType }
 }
 

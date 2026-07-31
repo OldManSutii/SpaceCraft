@@ -6,7 +6,9 @@ import FloatToolbar from '../features/basePlanner/components/FloatToolbar'
 import BulkToolbar from '../features/basePlanner/components/BulkToolbar'
 import LayoutBar from '../features/basePlanner/components/LayoutBar'
 import GridControls from '../features/basePlanner/components/GridControls'
-import { SummaryPanel, MaterialsPanel, CountsPanel, PowerBreakdownPanel } from '../features/basePlanner/components/SidePanels'
+import { SummaryPanel, MaterialsPanel, CountsPanel, PowerBreakdownPanel, ProductionRatesPanel } from '../features/basePlanner/components/SidePanels'
+import { corpFootprintBonus } from '../features/basePlanner/corpLicenses'
+import { useBlueprintOwnershipStore } from '../features/craftingCalculator/blueprintStore'
 import CombinedOutputView from '../features/basePlanner/components/CombinedOutputView'
 import { BMAP } from '../features/basePlanner/data'
 import { alertDialog } from '../lib/nativeDialogs'
@@ -15,6 +17,12 @@ import '../features/basePlanner/basePlanner.css'
 export default function BasePlannerView(): React.JSX.Element {
   const hydrated = useBasePlannerStore((s) => s.hydrated)
   const layout = useBasePlannerStore((s) => s.activeLayout())
+  const layouts = useBasePlannerStore((s) => s.layoutsState.layouts)
+  const activeLayoutId = useBasePlannerStore((s) => s.layoutsState.activeLayoutId)
+  const ownedCorpLicenses = useBlueprintOwnershipStore((s) => s.ownedCorpLicenses)
+  const currentLayout = layouts.find((l) => l.id === activeLayoutId)
+  const isCorpBase = !!currentLayout?.corp
+  const bonusFootprint = corpFootprintBonus(currentLayout, ownedCorpLicenses)
   const placeBuilding = useBasePlannerStore((s) => s.placeBuilding)
   const moveBuilding = useBasePlannerStore((s) => s.moveBuilding)
   const rotateBuilding = useBasePlannerStore((s) => s.rotateBuilding)
@@ -168,6 +176,7 @@ export default function BasePlannerView(): React.JSX.Element {
 
       <div className="bp-body">
         <Palette
+          isCorpBase={isCorpBase}
           armedKey={armedKey}
           armedVariantChoice={armedVariantChoice}
           armedMaterialChoice={armedMaterialChoice}
@@ -232,10 +241,11 @@ export default function BasePlannerView(): React.JSX.Element {
         </div>
 
         <div className="bp-side">
-          <SummaryPanel layout={layout} />
+          <SummaryPanel layout={layout} bonusFootprint={bonusFootprint} />
           <MaterialsPanel layout={layout} />
           <PowerBreakdownPanel layout={layout} />
           <CountsPanel layout={layout} />
+          <ProductionRatesPanel layout={layout} />
         </div>
       </div>
     </div>

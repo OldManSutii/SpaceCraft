@@ -366,6 +366,7 @@
 .base-planner-view .summary-panel,
 .base-planner-view .counts-panel,
 .base-planner-view .power-panel,
+.base-planner-view .production-rates-panel,
 .base-planner-view .materials-panel {
   background: var(--panel);
   border: 1px solid var(--border);
@@ -534,4 +535,42 @@
   color: var(--text);
   padding: 6px 8px;
   font-size: 12px;
+}
+
+/* Production rates is the one side panel with four columns rather than two,
+   so its rows override .row's space-between with an explicit grid — the name
+   takes the slack, the three figures stay right-aligned and aligned with
+   each other. */
+.base-planner-view .row.rates-row,
+.base-planner-view .row.rates-head {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 8px;
+}
+.base-planner-view .row.rates-row > span:not(:first-child),
+.base-planner-view .row.rates-head > span:not(:first-child) {
+  text-align: right;
+  min-width: 52px;
+  font-family: var(--font-mono);
+}
+.base-planner-view .row.rates-head {
+  color: var(--text-muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.base-planner-view .row.rates-row .pos {
+  color: var(--green);
+}
+.base-planner-view .row.rates-row .neg {
+  color: var(--red-warn);
+}
+/* A corp-only building shown off a corp base: visible so the player can see
+   what marking one would unlock, but plainly not armable. */
+.base-planner-view .palette .item--corp-locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.base-planner-view .palette .item--corp-locked:hover {
+  border-color: var(--border);
 }

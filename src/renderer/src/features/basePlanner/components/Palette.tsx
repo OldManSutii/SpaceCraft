@@ -50,6 +50,7 @@ export default function Palette({
   armedOptionsChoice,
   armedRecipeChoice,
   onArm,
+  isCorpBase,
   onSetVariant,
   onSetMaterial,
   onSetOption,
@@ -61,6 +62,8 @@ export default function Palette({
   armedOptionsChoice: Record<string, Record<string, string>>
   armedRecipeChoice: Record<string, string>
   onArm: (key: string) => void
+  /** Whether the open layout is a corporation base — corpOnly buildings are shown but not armable elsewhere. */
+  isCorpBase: boolean
   onSetVariant: (key: string, value: string) => void
   onSetMaterial: (key: string, value: string) => void
   onSetOption: (key: string, fieldKey: string, value: string) => void
@@ -90,8 +93,17 @@ export default function Palette({
               const selectedRecipeKey = isRecipe ? armedRecipeChoice[b.key] || (b.config as { default: string }).default : ''
               const selectedRecipe = recipeOptions.find((o) => o.key === selectedRecipeKey)
 
+              // Shown but not armable off a corp base, rather than hidden:
+              // the player should be able to see what a corp base would let
+              // them build before deciding to mark one.
+              const corpBlocked = !!b.corpOnly && !isCorpBase
               return (
-                <div key={b.key} className={`item${armedKey === b.key ? ' armed' : ''}`} onClick={() => onArm(b.key)}>
+                <div
+                  key={b.key}
+                  className={`item${armedKey === b.key ? ' armed' : ''}${corpBlocked ? ' item--corp-locked' : ''}`}
+                  title={corpBlocked ? `${b.name} can only be built on a base marked as a Corp Base.` : undefined}
+                  onClick={() => !corpBlocked && onArm(b.key)}
+                >
                   <div className="ic">
                     <BuildingIcon def={b} variantVal={typeVal} material={armedMaterialChoice[b.key]} />
                   </div>

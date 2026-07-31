@@ -4619,3 +4619,84 @@ ship that cannot accelerate at all). Live-verified under `xvfb-run` + a
 fresh-profile Playwright Electron driver: the Engine section reads Weight /
 Force 2,939.2 / 5,000, Speed 9.65, Boost Speed 14.50, Maneuverability 37.95,
 Agility -13 and **Acceleration Time 2.95s**.
+
+## Post-v2.0 refinements #58: corporation bases, and two more merged Engine cards
+
+**Ship Planner.** Two more card merges, same pattern as #53's Weight / Force:
+- **Thrust / Boost (raw)** — `397.24 / 553.392 (720 / 900)`. Attenuated pair
+  first, raw sum in brackets: the attenuated figures are what the ship
+  delivers, the raw ones are only there to show what the multi-engine 0.8^i
+  rule is costing.
+- **Speed / Boosted** — `9.65 / 14.50`.
+
+**Base Planner: corporation bases.** A new `Layout.corp` flag, toggled by a
+"Corp base" pill beside "Active base", off by default. It is deliberately a
+*second, independent* flag rather than a third state of the existing one:
+"active" means "actually built, feed my machine counts to the Crafting
+Calculator", and a corp base may or may not be built yet.
+
+**Corporation Command Center**, confirmed against the CDB rather than taken
+from the request:
+
+| | |
+|---|---|
+| CDB id | `B_ControlBase_Corpo1`, `type: BaseBuilding_Command` (→ the Command section) |
+| Footprint | `MaxBuildPoints: 100` → `footprint: -100` (negative is this file's "grants capacity" convention) |
+| Recipe (`BaseHQ_Corpo`) | 2000 Plate1, 2000 Plate2, 4000 Beam1, 6000 Coil, 10000 Concrete |
+| Resolved names | Stainless Plate, Inert Plate, Structural Beam, Magnetic Coil, Concrete |
+
+All five match what was asked for. **No icon shipped**: the CDB gives its
+sprite-sheet coordinates (`sprite_sheet_icon_64.png` at 15,8) but the sheet
+itself isn't in the extracted data set, and the bundled icons are decoded
+from a legacy tool's own base64 map, which has no corp entry. Rather than
+fetch a third-party image, the entry carries the correct icon key
+`B_ControlBase_Corpo1`, so `IconImg`'s initials fallback renders "CCC" today
+and the real art appears the moment an asset with that name is added — no
+code change.
+
+New `BuildingDef.corpOnly` gates it. Enforced **twice, on purpose**: the
+palette shows the tile dimmed and unarmable off a corp base (visible, so a
+player can see what marking one would unlock), and `placeBuilding` refuses
+independently — the palette is UI, but the restriction is the game's, and an
+imported layout or a stale armed key would otherwise route around it.
+
+**Production Rates panel.** A fourth collapsible side panel showing what this
+one base consumes and produces per hour, per material, with the net. Reuses
+`computeLayoutOutputRates`/`computeLayoutInputRates` — the same pair the
+Combined Output view builds its totals from — so the two can never disagree
+about a single base. Net is shown per material rather than just the two
+sides because that's the number a player acts on: positive is exportable
+surplus, negative is a shortfall to import. Deliberately per-layout, unlike
+Combined Output: the question here is whether *this* base is self-consistent.
+
+**Corp Licenses.** A new section in the Permit Manager, currently one entry:
+**Industrial Centers**, 2,000 LP, "Footprint Capacity +50". Held in the same
+ownership store as permits and blueprints so it rides along with
+backup/restore for free, but kept out of three places on purpose:
+
+- out of `derive()` — a licence grants a numeric effect, not recipes, so it
+  never touches `ownedRecipeKeys`;
+- out of the permit search box and the "Mark all owned"/"Mark all unowned"
+  buttons, which act on recipe permits — bundling them would make "Mark all
+  owned" quietly hand out base capacity;
+- out of the "default to all owned" rule the other ownership kinds use.
+  Permits and blueprints default owned so a fresh install shows the full
+  catalog; a corp licence changes a base's footprint *budget*, and silently
+  granting capacity nobody bought would make invalid layouts look valid.
+
+`computeSummary` gained an optional `bonusFootprint`, added to the available
+side only — it is capacity, not a building, so nothing else in the summary
+moves. `corpFootprintBonus()` returns 0 for a personal base however many
+licences are held: the licences belong to the corporation, and only its own
+sites benefit.
+
+**Verified**: `npm run typecheck` clean; 561/561 tests (up from 554 — the
+bonus-footprint summary invariants, and a corpLicenses suite covering the
+corp-only gating, an unknown persisted licence id, multi-licence stacking,
+and the Industrial Centers figures). Live-verified under `xvfb-run` + a
+fresh-profile Playwright Electron driver, end to end: the two merged Engine
+cards read as specified and the four old ones are gone; the Corp base pill
+toggles; the Command Center is dimmed off a corp base and armable on one;
+footprint runs 60 → 110 with the licence on a corp base, stays 60 on a
+personal base with the same licence held, and reaches 210 once the Command
+Center is placed; and the Production Rates panel renders and expands.

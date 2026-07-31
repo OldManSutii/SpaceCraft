@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { isItemVisible } from '../features/craftingCalculator/dataAccess'
 import { useBlueprintOwnershipStore } from '../features/craftingCalculator/blueprintStore'
 import { PERMITS_BY_ID, SELECTABLE_PERMITS, type PermitDef } from '../features/craftingCalculator/permits'
+import { CORP_LICENSES } from '../features/basePlanner/corpLicenses'
 import OwnershipBadge from './OwnershipBadge'
 import { useEscapeKey } from '../lib/useEscapeKey'
 
@@ -35,6 +36,8 @@ export default function PermitManager({ onClose }: { onClose: () => void }): Rea
   const setPermitOwned = useBlueprintOwnershipStore((s) => s.setPermitOwned)
   const markAllPermitsOwned = useBlueprintOwnershipStore((s) => s.markAllPermitsOwned)
   const markAllPermitsUnowned = useBlueprintOwnershipStore((s) => s.markAllPermitsUnowned)
+  const ownedCorpLicenses = useBlueprintOwnershipStore((s) => s.ownedCorpLicenses)
+  const setCorpLicenseOwned = useBlueprintOwnershipStore((s) => s.setCorpLicenseOwned)
 
   const permits = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -99,6 +102,37 @@ export default function PermitManager({ onClose }: { onClose: () => void }): Rea
                     <span className="sub permit-row-unlocks">
                       {unlocks.length > 0 ? `Unlocks: ${unlocks.join(', ')}` : 'Unlocks nothing currently visible'}
                     </span>
+                  </span>
+                  <OwnershipBadge owned={owned} />
+                </label>
+              </div>
+            )
+          })}
+        </div>
+
+        {/* Kept out of the search box and the bulk buttons above, both of
+            which act on recipe permits: corp licences are a different
+            currency (LP), a different owner (the corporation), and grant a
+            numeric effect rather than recipes. Bundling them would make
+            "Mark all owned" quietly hand out base capacity. */}
+        <div className="corp-license-section">
+          <div className="corp-license-heading">Corp Licenses</div>
+          <div className="prompt-dialog-message">
+            Bought by the corporation with Licence Points. Their effects apply only to bases marked as a Corp Base in the
+            Base Planner.
+          </div>
+          {CORP_LICENSES.map((license) => {
+            const owned = ownedCorpLicenses.has(license.id)
+            return (
+              <div className="blueprint-manager-item" key={license.id}>
+                <label className="blueprint-manager-recipe-row permit-row">
+                  <input type="checkbox" checked={owned} onChange={(e) => setCorpLicenseOwned(license.id, e.target.checked)} />
+                  <span className="permit-row-main">
+                    <span className="blueprint-manager-item-name">
+                      {license.name}
+                      <span className="sub"> · {license.costLP.toLocaleString()} LP</span>
+                    </span>
+                    <span className="sub permit-row-unlocks">{license.effect}</span>
                   </span>
                   <OwnershipBadge owned={owned} />
                 </label>

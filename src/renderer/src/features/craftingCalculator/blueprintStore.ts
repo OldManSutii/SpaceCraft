@@ -48,6 +48,18 @@ interface BlueprintOwnershipStore {
    * recipe: there is no recipe to key on. See patchLogic.patchSource.
    */
   ownedDropPatches: Set<string>
+  /**
+   * Corporation licence ids (see basePlanner/corpLicenses.ts). Held here
+   * alongside every other kind of ownership so they ride along with
+   * backup/restore for free, but kept out of `derive()` — a licence grants a
+   * numeric effect, not recipes, so it never touches `ownedRecipeKeys`.
+   *
+   * Defaults to **empty**, unlike permits and blueprints: those default to
+   * "all owned" so a fresh install shows the full catalog, whereas a corp
+   * licence changes a base's footprint budget, and silently handing out
+   * capacity nobody has bought would quietly make invalid layouts look valid.
+   */
+  ownedCorpLicenses: Set<string>
   /** Derived from the two above on every mutation — never written directly. */
   ownedRecipeKeys: Set<string>
   hydrated: boolean
@@ -62,6 +74,8 @@ interface BlueprintOwnershipStore {
   markAllUnowned: () => void
   markAllPermitsOwned: () => void
   markAllPermitsUnowned: () => void
+  isCorpLicenseOwned: (licenseId: string) => boolean
+  setCorpLicenseOwned: (licenseId: string, owned: boolean) => void
   isDropPatchOwned: (patchKey: string) => boolean
   setDropPatchOwned: (patchKey: string, owned: boolean) => void
   markAllDropPatchesOwned: () => void
@@ -81,10 +95,19 @@ export const useBlueprintOwnershipStore = create<BlueprintOwnershipStore>()(
     (set, get) => ({
       ...derive(new Set(allPermitIds()), new Set(allBlueprintRecipeKeys())),
       ownedDropPatches: new Set(allDropPatchKeys()),
+      ownedCorpLicenses: new Set(),
       hydrated: false,
 
       isOwned: (key) => get().ownedRecipeKeys.has(key),
       isPermitOwned: (permitId) => get().ownedPermits.has(permitId),
+      isCorpLicenseOwned: (licenseId) => get().ownedCorpLicenses.has(licenseId),
+      setCorpLicenseOwned: (licenseId, owned) =>
+        set((st) => {
+          const next = new Set(st.ownedCorpLicenses)
+          if (owned) next.add(licenseId)
+          else next.delete(licenseId)
+          return { ownedCorpLicenses: next }
+        }),
       isDropPatchOwned: (patchKey) => get().ownedDropPatches.has(patchKey),
       setDropPatchOwned: (patchKey, owned) =>
         set((st) => {
@@ -137,19 +160,24 @@ export const useBlueprintOwnershipStore = create<BlueprintOwnershipStore>()(
       partialize: (s) => ({
         ownedPermits: Array.from(s.ownedPermits),
         ownedBlueprints: Array.from(s.ownedBlueprints),
-        ownedDropPatches: Array.from(s.ownedDropPatches)
+        ownedDropPatches: Array.from(s.ownedDropPatches),
+        ownedCorpLicenses: Array.from(s.ownedCorpLicenses)
       }),
       merge: (persisted, current) => {
         const saved = persisted as
-          | { ownedPermits?: string[]; ownedBlueprints?: string[]; ownedRecipeKeys?: string[]; ownedDropPatches?: string[] }
+          | { ownedPermits?: string[]; ownedBlueprints?: string[]; ownedRecipeKeys?: string[]; ownedDropPatches?: string[]; ownedCorpLicenses?: string[] }
           | undefined
         // Absent in every format before drop patches existed. Defaulting to
         // "all owned" matches this store's own fresh-install default and
         // keeps an upgrade from silently emptying a player's patch options.
         const ownedDropPatches = new Set(saved?.ownedDropPatches ?? allDropPatchKeys())
+        // Empty on every older format, and on a fresh install — see
+        // ownedCorpLicenses' own doc comment for why this one doesn't
+        // default to "all owned" the way the others do.
+        const ownedCorpLicenses = new Set(saved?.ownedCorpLicenses ?? [])
 
         if (saved?.ownedPermits || saved?.ownedBlueprints) {
-          return { ...current, ...derive(new Set(saved.ownedPermits ?? []), new Set(saved.ownedBlueprints ?? [])), ownedDropPatches, hydrated: true }
+          return { ...current, ...derive(new Set(saved.ownedPermits ?? []), new Set(saved.ownedBlueprints ?? [])), ownedDropPatches, ownedCorpLicenses, hydrated: true }
         }
 
         if (saved?.ownedRecipeKeys) {
@@ -165,12 +193,12 @@ export const useBlueprintOwnershipStore = create<BlueprintOwnershipStore>()(
           const ownedPermits = new Set(
             SELECTABLE_PERMITS.filter((p) => p.recipeKeys.length > 0 && p.recipeKeys.every((k) => old.has(k))).map((p) => p.id)
           )
-          return { ...current, ...derive(ownedPermits, ownedBlueprints), ownedDropPatches, hydrated: true }
+          return { ...current, ...derive(ownedPermits, ownedBlueprints), ownedDropPatches, ownedCorpLicenses, hydrated: true }
         }
 
         // No persisted file at all (fresh install) -> everything owned, the
         // same default this store has always had.
-        return { ...current, ...derive(new Set(allPermitIds()), new Set(allBlueprintRecipeKeys())), ownedDropPatches, hydrated: true }
+        return { ...current, ...derive(new Set(allPermitIds()), new Set(allBlueprintRecipeKeys())), ownedDropPatches, ownedCorpLicenses, hydrated: true }
       }
     }
   )

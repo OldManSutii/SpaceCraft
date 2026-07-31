@@ -27,6 +27,8 @@ interface BasePlannerStore {
   deleteLayout: () => void
   moveLayoutOrder: (from: number, to: number) => void
   toggleActive: (id: string) => void
+  /** Marks a layout as a corporation base — see Layout.corp. */
+  toggleCorp: (id: string) => void
   addLayoutLink: (fromLayoutId: string, toLayoutId: string, note?: string) => void
   removeLayoutLink: (id: string) => void
 
@@ -126,6 +128,14 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
           return { layoutsState: { ...st.layoutsState, layouts } }
         }),
 
+      toggleCorp: (id) =>
+        set((st) => ({
+          layoutsState: {
+            ...st.layoutsState,
+            layouts: st.layoutsState.layouts.map((l) => (l.id === id ? { ...l, corp: !l.corp } : l))
+          }
+        })),
+
       toggleActive: (id) =>
         set((st) => ({
           layoutsState: {
@@ -163,6 +173,13 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
       placeBuilding: (key, col, row, w, h, rot, variant, material, optionsChoice, recipeChoice) => {
         const def = BMAP[key]
         if (!def) return
+        // Enforced here as well as in the palette: the palette disables the
+        // tile, but a build could still reach this via an imported layout or
+        // a stale armed key, and the rule is the game's, not the UI's.
+        if (def.corpOnly) {
+          const current = get().layoutsState.layouts.find((l) => l.id === get().layoutsState.activeLayoutId)
+          if (!current?.corp) return
+        }
         const layout = get().activeLayout()
         if (!fitsInBounds(layout, col, row, w, h) || collides(layout, col, row, w, h)) return
 

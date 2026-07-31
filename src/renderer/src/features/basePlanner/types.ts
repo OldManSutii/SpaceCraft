@@ -58,6 +58,8 @@ export interface BuildingDef {
   icon: string
   mats: Record<string, number>
   config?: BuildingConfig
+  /** Placeable only on a base marked as a corporation base (see Layout.corp) — the game restricts these to corp-owned sites. */
+  corpOnly?: boolean
 }
 
 /** One building instance's per-placement, config-driven settings. */
@@ -96,6 +98,13 @@ export interface Layout {
   data: LayoutData
   /** Marks this layout as an actually-built base (roadmap Item 3), distinct from activeLayoutId ("open in editor") -- feeds the Crafting Calculator machine-count sync. Undefined/false = not active. */
   active?: boolean
+  /**
+   * Marks this base as belonging to a corporation. Gates the buildings the
+   * game itself restricts to corp bases (see BuildingDef.corpOnly) and the
+   * footprint bonus corp licenses grant (see corpLicenses.ts). Off by
+   * default — most bases are personal.
+   */
+  corp?: boolean
 }
 
 /**

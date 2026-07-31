@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { BMAP } from '../data'
-import { computeSummary } from '../layoutLogic'
+import { computeLayoutInputRates, computeLayoutOutputRates, computeSummary } from '../layoutLogic'
+import { fmt } from '../../craftingCalculator/format'
 import type { LayoutData } from '../types'
 
-export function SummaryPanel({ layout }: { layout: LayoutData }): React.JSX.Element {
-  const summary = useMemo(() => computeSummary(layout), [layout])
+export function SummaryPanel({ layout, bonusFootprint = 0 }: { layout: LayoutData; bonusFootprint?: number }): React.JSX.Element {
+  const summary = useMemo(() => computeSummary(layout, bonusFootprint), [layout, bonusFootprint])
 
   return (
     <div className="summary-panel">
@@ -143,6 +144,78 @@ export function CountsPanel({ layout }: { layout: LayoutData }): React.JSX.Eleme
                 <span>Total buildings</span>
                 <span>{total}</span>
               </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * What this one base consumes and produces per hour, from the recipes its
+ * machines are set to.
+ *
+ * Deliberately per-layout, unlike the Combined Output view which sums every
+ * active base: the question this answers is "is *this* base self-consistent"
+ * — whether a smelter here is being fed by an extractor here. It reuses the
+ * same `computeLayoutOutputRates`/`computeLayoutInputRates` pair that view
+ * builds its totals from, so the two can never disagree about one base.
+ *
+ * Net is shown per material rather than only the two sides, because that is
+ * the number a player acts on: a positive net is exportable surplus, a
+ * negative one is a shortfall this base has to import.
+ */
+export function ProductionRatesPanel({ layout }: { layout: LayoutData }): React.JSX.Element {
+  const [collapsed, setCollapsed] = useState(true)
+  const outputs = useMemo(() => computeLayoutOutputRates(layout), [layout])
+  const inputs = useMemo(() => computeLayoutInputRates(layout), [layout])
+
+  const rows = useMemo(() => {
+    const names = [...new Set([...Object.keys(outputs), ...Object.keys(inputs)])]
+    return names
+      .map((name) => {
+        const made = outputs[name] || 0
+        const used = inputs[name] || 0
+        return { name, made, used, net: made - used }
+      })
+      .sort((a, b) => b.net - a.net || a.name.localeCompare(b.name))
+  }, [outputs, inputs])
+
+  return (
+    <div className={`production-rates-panel${collapsed ? ' collapsed' : ''}`}>
+      <div className="panel-toggle" onClick={() => setCollapsed((c) => !c)}>
+        <div className="panel-toggle-main">
+          <span className="chevron">{collapsed ? '▸' : '▾'}</span>
+          <span>Production rates</span>
+        </div>
+      </div>
+      {!collapsed && (
+        <div className="panel-body">
+          {rows.length === 0 ? (
+            <div className="row">
+              <span>—</span>
+              <span>set recipes on this base&apos;s machines to see rates</span>
+            </div>
+          ) : (
+            <>
+              <div className="row rates-head">
+                <span>Material</span>
+                <span>Made /hr</span>
+                <span>Used /hr</span>
+                <span>Net /hr</span>
+              </div>
+              {rows.map((r) => (
+                <div className="row rates-row" key={r.name}>
+                  <span>{r.name}</span>
+                  <span>{r.made ? fmt(r.made) : '—'}</span>
+                  <span>{r.used ? fmt(r.used) : '—'}</span>
+                  <span className={r.net > 0 ? 'pos' : r.net < 0 ? 'neg' : undefined}>
+                    {r.net > 0 ? '+' : ''}
+                    {fmt(r.net)}
+                  </span>
+                </div>
+              ))}
             </>
           )}
         </div>

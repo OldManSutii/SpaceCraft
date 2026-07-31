@@ -245,6 +245,24 @@ describe('computeMaterialsTotals / computeSummary', () => {
     expect(summary.netFootprint).toBe(7)
     expect(summary.counts).toEqual({ hub: 1, smelter: 1 })
   })
+
+  it('adds bonus footprint to the available side only, leaving what is used alone', () => {
+    const layout = blankLayout({
+      placed: [
+        { id: 1, key: 'hub', col: 0, row: 0, w: 1, h: 1, rot: false },
+        { id: 2, key: 'smelter', col: 1, row: 0, w: 1, h: 1, rot: false }
+      ]
+    })
+    const base = computeSummary(layout)
+    const withLicence = computeSummary(layout, 50)
+    expect(withLicence.fpAvail).toBe(base.fpAvail + 50)
+    expect(withLicence.fpUsed).toBe(base.fpUsed) // capacity, not consumption
+    expect(withLicence.netFootprint).toBe(base.netFootprint + 50)
+    // Nothing else moves -- it is footprint capacity, not a building.
+    expect(withLicence.netPower).toBe(base.netPower)
+    expect(withLicence.counts).toEqual(base.counts)
+    expect(withLicence.materials).toEqual(base.materials)
+  })
 })
 
 describe('summedBuildingCountsAcrossActiveLayouts', () => {

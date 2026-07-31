@@ -657,3 +657,20 @@ button.danger:hover {
   opacity: 0.4;
   cursor: default;
 }
+
+/* Corp licences sit below the permit list in the same dialog but are a
+   separate kind of thing (LP, corp-owned, numeric effect), so they get a
+   rule and heading rather than blending into the scrolling list above. */
+.corp-license-section {
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.corp-license-heading {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}

@@ -382,10 +382,14 @@ export default function ShipTotalsPanel(): React.JSX.Element {
       <div className="plan-section-label">Engine</div>
       <div className="hull-totals-grid">
         <Stat label="Weight / Force" value={`${fmt(t.raw.weight ?? 0)} / ${fmt(t.engineForce)}`} status={t.isUnderpowered ? 'critical' : undefined} />
-        <Stat label="Thrust (attenuated)" value={`${fmt(t.attenuatedThrust)} / ${fmt(t.raw.thrust ?? 0)} raw`} />
-        <Stat label="Boost Thrust (attenuated)" value={`${fmt(t.attenuatedBoostThrust)} / ${fmt(t.raw.boostThrust ?? 0)} raw`} />
-        <Stat label="Speed" value={t.maxSpeed.toFixed(2)} />
-        <Stat label="Boost Speed" value={t.maxBoostSpeed.toFixed(2)} />
+        {/* Attenuated first, raw in brackets — the attenuated pair is what
+            the ship actually delivers, the raw sum is only there to show how
+            much the multi-engine 0.8^i rule is costing. */}
+        <Stat
+          label="Thrust / Boost (raw)"
+          value={`${fmt(t.attenuatedThrust)} / ${fmt(t.attenuatedBoostThrust)} (${fmt(t.raw.thrust ?? 0)} / ${fmt(t.raw.boostThrust ?? 0)})`}
+        />
+        <Stat label="Speed / Boosted" value={`${t.maxSpeed.toFixed(2)} / ${t.maxBoostSpeed.toFixed(2)}`} />
         <Stat label="Maneuverability" value={t.maneuverability.toFixed(2)} status={maneuverabilityStatus} />
         {/* Rounded, not truncated to decimals: the game's own attribute sheet
             flags CurrentAgility_Display as DisplayInt, so -12.79 shows as
