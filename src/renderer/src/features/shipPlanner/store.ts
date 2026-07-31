@@ -5,6 +5,7 @@ import { insertAfter, moveInOrder, reconcileOrder } from '../../lib/registryOrde
 import { DEFAULT_DUAL_MODE } from './shipLogic'
 import { dedupePatchGroups, defaultAllocationsFor } from './patchLogic'
 import { usePatchLoadoutStore } from './patchLoadoutStore'
+import { shipEnvironmentPresetTempC } from './shipFormulas'
 import type { ShipEnvironmentId } from './shipFormulas'
 import type { PatchAllocation, ShipBuild, ShipParts, ShipPlannerState } from './types'
 
@@ -60,7 +61,8 @@ export function clampAllocations(allocations: PatchAllocation[], maxTotal: numbe
  * Phase 5 added `lockedParts` (see ShipBuild's own doc comment) — same
  * stale-entry hygiene as `modeOverrides`/`activeOverrides` below. Phase 6
  * added `environment` — a plain scalar field (not a per-key record), so it
- * just carries through as-is, no stale-entry cleanup needed.
+ * just carries through as-is, no stale-entry cleanup needed. Phase 7 added
+ * `environmentTempC` alongside it, same plain-scalar treatment.
  */
 function migrateBuild(build: ShipBuild & { pieces?: Record<string, number>; patches?: Record<string, string[] | PatchAllocation[]> }): ShipBuild {
   const parts = build.parts ?? build.pieces ?? {}
@@ -95,7 +97,7 @@ function migrateBuild(build: ShipBuild & { pieces?: Record<string, number>; patc
   for (const [partKey, locked] of Object.entries(rawLockedParts)) {
     if ((parts[partKey] ?? 0) > 0) lockedParts[partKey] = locked
   }
-  return { id: build.id, name: build.name, parts, patches, modeOverrides, activeOverrides, lockedParts, environment: build.environment }
+  return { id: build.id, name: build.name, parts, patches, modeOverrides, activeOverrides, lockedParts, environment: build.environment, environmentTempC: build.environmentTempC }
 }
 
 interface ShipPlannerStore extends ShipPlannerState {
@@ -118,6 +120,8 @@ interface ShipPlannerStore extends ShipPlannerState {
   setPartLocked: (partKey: string, locked: boolean) => void
   /** Sets the build's heat-simulation environment — see ShipBuild.environment. */
   setEnvironment: (environment: ShipEnvironmentId) => void
+  /** Exact external temperature in display °C (see ShipBuild.environmentTempC). undefined clears the override, falling back to the environment band's midpoint. */
+  setEnvironmentTempC: (environmentTempC: number | undefined) => void
   /** Bulk-replaces the active build's `parts` with an Auto-Fill search result (see shipOptimizer.ts's runAutoFill) — implemented as one setPartQty call per key that actually changed, so every existing per-key cleanup (patch-allocation shrink-clamp, stale mode/active/lock override removal) applies for free, exactly as if the player had edited each quantity by hand. */
   applyAutoFillParts: (parts: ShipParts) => void
   clearBuild: () => void
@@ -229,11 +233,30 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
           return { builds: { ...st.builds, [st.activeBuildId]: { ...build, lockedParts } } }
         }),
 
+      // Picking an environment is a *preset*: it sets the bucket AND jumps the
+      // temperature to that environment's worst case, which is the number a
+      // player most often wants to plan against (see
+      // shipEnvironmentPresetTempC). Space has no external temperature, so its
+      // override is cleared rather than set.
       setEnvironment: (environment) =>
         set((st) => {
           const build = st.builds[st.activeBuildId]
           if (!build) return st
-          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, environment } } }
+          const presetTempC = shipEnvironmentPresetTempC(environment)
+          const next = { ...build, environment }
+          if (presetTempC === null) delete next.environmentTempC
+          else next.environmentTempC = presetTempC
+          return { builds: { ...st.builds, [st.activeBuildId]: next } }
+        }),
+
+      setEnvironmentTempC: (environmentTempC) =>
+        set((st) => {
+          const build = st.builds[st.activeBuildId]
+          if (!build) return st
+          const next = { ...build }
+          if (environmentTempC === undefined || !Number.isFinite(environmentTempC)) delete next.environmentTempC
+          else next.environmentTempC = environmentTempC
+          return { builds: { ...st.builds, [st.activeBuildId]: next } }
         }),
 
       applyAutoFillParts: (parts) => {

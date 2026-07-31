@@ -14,7 +14,7 @@ import {
   SHIP_ENVIRONMENTS,
   DEFAULT_SHIP_ENVIRONMENT,
   shipEnvironmentDisplayRange,
-  type ShipEnvironmentId
+  resolveExternalTempC
 } from '../shipFormulas'
 import AddedPartsList from './AddedPartsList'
 import AutoFillModal from './AutoFillModal'
@@ -34,6 +34,7 @@ function Stat({ label, value, status }: { label: string; value: string; status?:
 export default function ShipTotalsPanel(): React.JSX.Element {
   const activeBuild = useShipPlannerStore((s) => s.activeBuild())
   const setEnvironment = useShipPlannerStore((s) => s.setEnvironment)
+  const setEnvironmentTempC = useShipPlannerStore((s) => s.setEnvironmentTempC)
   const sendToCraftingPlan = useSendToCraftingPlan()
   const showUnobtainable = useSettingsStore((s) => s.showUnobtainable)
   const ownedRecipeKeys = useBlueprintOwnershipStore((s) => s.ownedRecipeKeys)
@@ -51,10 +52,14 @@ export default function ShipTotalsPanel(): React.JSX.Element {
         activeBuild.patches ?? {},
         activeBuild.modeOverrides ?? {},
         activeBuild.activeOverrides ?? {},
-        activeBuild.environment ?? DEFAULT_SHIP_ENVIRONMENT
+        activeBuild.environment ?? DEFAULT_SHIP_ENVIRONMENT,
+        activeBuild.environmentTempC
       ),
-    [activeBuild.parts, activeBuild.patches, activeBuild.modeOverrides, activeBuild.activeOverrides, activeBuild.environment, showUnobtainable, ownedRecipeKeys]
+    [activeBuild.parts, activeBuild.patches, activeBuild.modeOverrides, activeBuild.activeOverrides, activeBuild.environment, activeBuild.environmentTempC, showUnobtainable, ownedRecipeKeys]
   )
+  // Null for Space, which has no external temperature at all -- the input is
+  // disabled there rather than hidden, so the row's layout doesn't jump.
+  const externalTempC = resolveExternalTempC(activeBuild.environment ?? DEFAULT_SHIP_ENVIRONMENT, activeBuild.environmentTempC)
   const hasAddedParts = Object.values(activeBuild.parts).some((qty) => qty > 0)
   const materialRows = Object.entries(t.materialsNeeded)
 
@@ -158,23 +163,45 @@ export default function ShipTotalsPanel(): React.JSX.Element {
 
       <div className="plan-panel-header">
         <div className="plan-section-label">Heat</div>
-        <label className="ship-environment-picker">
+        <div className="ship-environment-picker">
           <span>Environment:</span>
-          <select
-            value={activeBuild.environment ?? DEFAULT_SHIP_ENVIRONMENT}
-            onChange={(e) => setEnvironment(e.target.value as ShipEnvironmentId)}
-          >
-            {SHIP_ENVIRONMENTS.map((env) => {
-              const range = shipEnvironmentDisplayRange(env.id)
-              return (
-                <option key={env.id} value={env.id}>
-                  {env.label}
-                  {range ? ` (${range.min} to ${range.max}°C)` : ''}
-                </option>
-              )
-            })}
-          </select>
-        </label>
+          {SHIP_ENVIRONMENTS.map((env) => {
+            const range = shipEnvironmentDisplayRange(env.id)
+            const selected = (activeBuild.environment ?? DEFAULT_SHIP_ENVIRONMENT) === env.id
+            return (
+              <button
+                key={env.id}
+                type="button"
+                className={`env-preset-btn${selected ? ' active' : ''}`}
+                aria-pressed={selected}
+                title={
+                  range
+                    ? `${env.label} planets run ${range.min} to ${range.max}°C. Sets the temperature to this band's worst case — type an exact reading over it for a specific planet.`
+                    : `${env.label} has no external temperature — the ship settles toward its own neutral point.`
+                }
+                onClick={() => setEnvironment(env.id)}
+              >
+                {env.label}
+              </button>
+            )
+          })}
+          <label className="env-temp-field">
+            <input
+              type="number"
+              step={1}
+              aria-label="External temperature in °C"
+              title="The planet's actual temperature, as read in-game. Planets in the same band differ a lot, and it changes with altitude — an exact reading models a specific trip far better than the band alone."
+              disabled={externalTempC === null}
+              value={externalTempC ?? ''}
+              placeholder="n/a"
+              onChange={(e) => {
+                const v = parseFloat(e.target.value)
+                setEnvironmentTempC(Number.isFinite(v) ? v : undefined)
+              }}
+            />
+            <span className="env-temp-unit">°C</span>
+          </label>
+        </div>
       </div>
       <div className="hull-totals-grid">
         <Stat label="Heat Capacity" value={`${fmt(t.raw.heatCapacity ?? 0)} MJ/K`} />

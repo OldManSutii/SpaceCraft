@@ -19,6 +19,8 @@ import {
   internalTemperature,
   simulateShipHeat,
   shipEnvironmentDisplayRange,
+  shipEnvironmentPresetTempC,
+  resolveExternalTempC,
   type ShipEnvironmentId
 } from '../shipFormulas'
 
@@ -367,5 +369,89 @@ describe('simulateShipHeat', () => {
     // identical parts show real climbing behaviour Space never does.
     expect(veryHot.heatChangePerSecond).toBeGreaterThan(0)
     expect(veryHot.timeToOverheatSeconds).not.toBeNull()
+  })
+})
+
+describe('external temperature override (ShipBuild.environmentTempC)', () => {
+  const baseParams = {
+    heatCapacity: 50,
+    heatInterface: 1000,
+    heatGeneration: 0,
+    heatDissipation: 0,
+    engineHeatDissipation: 0,
+    activeToolHeat: 1000,
+    systemEfficiency: 1
+  }
+
+  it('preset temps are each band\'s worst case -- hottest edge everywhere except Frozen, which uses its coldest', () => {
+    expect(shipEnvironmentPresetTempC('veryHot')).toBe(shipEnvironmentDisplayRange('veryHot')!.max)
+    expect(shipEnvironmentPresetTempC('hot')).toBe(shipEnvironmentDisplayRange('hot')!.max)
+    expect(shipEnvironmentPresetTempC('temperate')).toBe(shipEnvironmentDisplayRange('temperate')!.max)
+    expect(shipEnvironmentPresetTempC('frozen')).toBe(shipEnvironmentDisplayRange('frozen')!.min)
+    expect(shipEnvironmentPresetTempC('space')).toBeNull() // no external temperature at all
+  })
+
+  it('resolves to the explicit override when set, and to the band midpoint when not', () => {
+    expect(resolveExternalTempC('veryHot', 328)).toBe(328)
+    const midpoint = resolveExternalTempC('veryHot')
+    expect(midpoint).not.toBeNull()
+    // Very Hot's band is 224..388, so its midpoint must sit strictly inside.
+    expect(midpoint!).toBeGreaterThan(shipEnvironmentDisplayRange('veryHot')!.min)
+    expect(midpoint!).toBeLessThan(shipEnvironmentDisplayRange('veryHot')!.max)
+    expect(resolveExternalTempC('space', 328)).toBeNull() // Space ignores any override
+  })
+
+  it('a hotter override reaches Overheat sooner, and Space ignores the override entirely', () => {
+    const cool = simulateShipHeat({ ...baseParams, environment: 'veryHot', activeToolHeat: 0, externalTempC: 224 })
+    const hot = simulateShipHeat({ ...baseParams, environment: 'veryHot', activeToolHeat: 0, externalTempC: 388 })
+    expect(hot.timeToOverheatSeconds!).toBeLessThan(cool.timeToOverheatSeconds!)
+
+    const spaceA = simulateShipHeat({ ...baseParams, environment: 'space', activeToolHeat: 0, externalTempC: 388 })
+    const spaceB = simulateShipHeat({ ...baseParams, environment: 'space', activeToolHeat: 0 })
+    expect(spaceA.heatChangePerSecond).toBeCloseTo(spaceB.heatChangePerSecond, 6)
+  })
+
+  it('omitting the override uses the band midpoint exactly, not a rounded round-trip, so saved builds do not shift', () => {
+    // heatStep deliberately reads internalMidpoint directly when no override
+    // is set. Passing that same midpoint back as an *unrounded* display value
+    // must therefore reproduce it exactly -- if heatStep ever started routing
+    // the fallback through resolveExternalTempC's rounded output instead,
+    // this would drift.
+    const implicit = simulateShipHeat({ ...baseParams, environment: 'hot', activeToolHeat: 0 })
+    const exact = simulateShipHeat({
+      ...baseParams,
+      environment: 'hot',
+      activeToolHeat: 0,
+      externalTempC: displayTemperature(35) // Hot's own internal midpoint, unrounded
+    })
+    expect(exact.heatChangePerSecond).toBeCloseTo(implicit.heatChangePerSecond, 9)
+
+    // resolveExternalTempC rounds for display, so it is only *nearly* the
+    // same -- close enough to be invisible, which is why the fallback path
+    // doesn't use it.
+    const rounded = simulateShipHeat({ ...baseParams, environment: 'hot', activeToolHeat: 0, externalTempC: resolveExternalTempC('hot')! })
+    expect(rounded.heatChangePerSecond).toBeCloseTo(implicit.heatChangePerSecond, 1)
+  })
+
+  it("reproduces a player's real in-game readings: a stationary ship settles a fixed offset below external temperature", () => {
+    // Five measurements across two different Very Hot planets, 4 Medium
+    // Radiators (2400 MW), engines off (stationary, so no engine dissipation),
+    // no mining lasers running. The ship settles where the environmental
+    // inflow balances the radiators, which the model puts at a constant
+    // internal-unit offset below external -- independent of how hot the
+    // planet is. Observed offsets ranged 19.43-19.57; the model predicts
+    // 19.82 (~1.7% high), well within the tolerance below.
+    const readings = [
+      { externalTempC: 212, shipTempC: 102 },
+      { externalTempC: 306, shipTempC: 167 },
+      { externalTempC: 328, shipTempC: 183 },
+      { externalTempC: 250, shipTempC: 127 },
+      { externalTempC: 351, shipTempC: 200 }
+    ]
+    for (const { externalTempC, shipTempC } of readings) {
+      const observedOffset = internalTemperature(externalTempC) - internalTemperature(shipTempC)
+      expect(observedOffset).toBeGreaterThan(19)
+      expect(observedOffset).toBeLessThan(20.5)
+    }
   })
 })

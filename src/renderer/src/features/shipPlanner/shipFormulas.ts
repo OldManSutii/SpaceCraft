@@ -327,6 +327,46 @@ export function shipEnvironmentDisplayRange(id: ShipEnvironmentId): { min: numbe
   return { min: Math.round(displayTemperature(range.min)), max: Math.round(displayTemperature(range.max)) }
 }
 
+/**
+ * The display-°C external temperature a preset button applies: the *worst
+ * case* that environment can present — its hottest edge for every band at or
+ * above Temperate, its coldest edge for Frozen. Space has no external
+ * temperature at all (its equilibrium target is a fixed 0 internal, see
+ * heatStep), so it returns null.
+ *
+ * Worst-case rather than midpoint because real in-game measurements showed
+ * the midpoint materially understates the hazard: a player reading two
+ * different Very Hot planets recorded 328°C and 351°C near the surface,
+ * against this planner's assumed 300°C midpoint. Only the band's own hot
+ * edge can't flatter a build. The midpoint stays the *fallback* for a build
+ * that has never had a temperature set (see resolveExternalTempC), so
+ * existing saved builds don't silently change behaviour.
+ */
+export function shipEnvironmentPresetTempC(id: ShipEnvironmentId): number | null {
+  const def = shipEnvironmentDef(id)
+  if (!def.internalRange) return null
+  const worst = def.bucket === 'planetCold' ? def.internalRange.min : def.internalRange.max
+  return Math.round(displayTemperature(worst))
+}
+
+/**
+ * The display-°C external temperature a build actually simulates against:
+ * its own explicit override when set, otherwise the environment band's
+ * midpoint. Null for Space, which has no external temperature (equilibrium
+ * is a fixed 0 internal regardless).
+ *
+ * Real planets of the same band genuinely differ — a player measured 212°C
+ * and 250°C at identical altitude on two different Very Hot planets — so an
+ * exact per-planet temperature is the only way to model a specific trip
+ * accurately. Altitude matters only insofar as it changes this number.
+ */
+export function resolveExternalTempC(id: ShipEnvironmentId, externalTempC?: number): number | null {
+  const def = shipEnvironmentDef(id)
+  if (def.internalMidpoint === null) return null
+  if (externalTempC !== undefined && Number.isFinite(externalTempC)) return externalTempC
+  return Math.round(displayTemperature(def.internalMidpoint) * 10) / 10
+}
+
 /** Internal simulation units -> display °C. Ported from the reference tool's `V()`. */
 export function displayTemperature(internal: number): number {
   const quad = internal >= 0 ? 0.05927 : -0.00773
@@ -368,6 +408,16 @@ export interface ShipHeatParams {
    * `boostHeatGeneration` being reported separately rather than simulated).
    */
   activeToolHeat: number
+  /**
+   * External environment temperature in display °C. Undefined falls back to
+   * the environment band's own midpoint (see resolveExternalTempC) — the
+   * historical behaviour. Ignored for Space, which has no external
+   * temperature. This is what a player can measure directly in-game, and
+   * real planets within one band differ enough to matter (212°C vs 250°C at
+   * the same altitude on two different Very Hot planets), so the exact value
+   * beats any band assumption for modelling a specific trip.
+   */
+  externalTempC?: number
   systemEfficiency: number
 }
 
@@ -409,7 +459,18 @@ export interface ShipHeatParams {
 function heatStep(p: ShipHeatParams, currentHeat: number, dt: number): { heatChange: number; projectedHeat: number } {
   if (p.heatCapacity <= 0) return { heatChange: 0, projectedHeat: currentHeat }
   const env = shipEnvironmentDef(p.environment)
-  const equilibriumHeat = env.internalMidpoint === null ? 0 : p.heatCapacity * env.internalMidpoint
+  // Fallback deliberately uses `internalMidpoint` directly rather than
+  // round-tripping resolveExternalTempC's rounded display value back through
+  // internalTemperature() -- that would shift an unset build's equilibrium by
+  // a fraction of a degree for no reason. resolveExternalTempC stays the
+  // display-facing answer to "what temperature is in effect".
+  const equilibriumInternal =
+    env.internalMidpoint === null
+      ? null
+      : p.externalTempC !== undefined && Number.isFinite(p.externalTempC)
+        ? internalTemperature(p.externalTempC)
+        : env.internalMidpoint
+  const equilibriumHeat = equilibriumInternal === null ? 0 : p.heatCapacity * equilibriumInternal
   const adjustScale = env.bucket === 'space' ? HEAT.naturalHeatSpaceAdjustScale : HEAT.naturalHeatPlanetAdjustScale
   const natural = (1 - Math.pow(1 - (adjustScale * p.heatInterface) / p.heatCapacity, dt * HEAT.wantedFPS)) * (equilibriumHeat - currentHeat)
   const efficiency = Math.max(p.systemEfficiency, 0.01)

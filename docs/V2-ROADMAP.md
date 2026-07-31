@@ -3923,6 +3923,91 @@ corrected to `activeHeatGeneration`, the accurate stat for a running tool).
 Live radiator sweep above run against the real built app under `xvfb-run` +
 a fresh-profile Playwright Electron driver.
 
+## Post-v2.0 refinements #51: the heat model, validated against real gameplay — and an exact temperature input
+
+The user ran timed in-game measurements to settle the remaining overheating
+discrepancy, and the data **validates the heat model** rather than faulting
+it. Five readings across two Very Hot planets (4 Medium Radiators, ship
+stationary, no mining lasers running):
+
+| Planet | Alt | External °C | Ship °C |
+|---|---|---|---|
+| Mimion 1 | 7500 | 212 | 102 |
+| Mimion 1 | 2500 | 306 | 167 |
+| Mimion 1 | 100 | 328 | 183 |
+| Sysex 3 | 7500 | 250 | 127 |
+| Sysex 3 | 2500 | 351 | 200 |
+
+**Three independent confirmations**, all from this one dataset:
+
+1. **Steady-state offset.** A stationary ship settles a *constant* offset
+   below external temperature, independent of how hot the planet is — the
+   signature of this model's exponential-approach term balanced against
+   radiator dissipation. Converting each pair into internal units, the
+   observed offsets are 19.43/19.49/19.48/19.57/19.47 — a spread of 0.14
+   across a 139°C range of planet temperatures. The model predicts 19.82,
+   i.e. **1.7% high**. Encoded as a regression test.
+2. **Transient.** From a 17°C start at Mimion 1 @7500 the model reaches
+   99.9% of its settling point at 3m56s; the user timed "approx 4m05s".
+3. **Starting temperature.** The user noted entering atmosphere at 17°C.
+   `displayTemperature(0)` = 17.3°C — confirming refinements #48's
+   neutral-baseline start was exactly right.
+
+**What was actually wrong: the environment input, not the physics.** The
+planner pinned each band to a single midpoint (Very Hot = 300°C). Real
+planets differ substantially *within* a band — Mimion 1 and Sysex 3 read
+212°C vs 250°C at the *same* altitude — and altitude moves the figure
+further (212 -> 328 on Mimion 1). Altitude itself turns out not to be a
+modellable variable: per the user, it only selects a temperature, and the
+mapping is per-planet. The temperature is the thing worth modelling.
+
+**Implemented (the user's own preferred option of three).** The environment
+`<select>` is replaced by preset buttons plus an exact temperature field, laid
+out as the user specified — presets immediately left of the number input:
+
+- `ShipBuild.environmentTempC` (display °C), optional. Absent falls back to
+  the band midpoint, so **saved builds do not shift**; a regression test pins
+  that the fallback reads `internalMidpoint` directly rather than
+  round-tripping a rounded display value.
+- Preset buttons set the bucket *and* jump the temperature to that band's
+  **worst case** (Very Hot -> 388°C, Frozen -> its coldest edge), since the
+  midpoint demonstrably flatters a build. Space has no external temperature,
+  so its input is disabled rather than hidden.
+- `environment` still selects the *bucket* — which decides how System
+  Efficiency scales active-tool heat, and whether the Space
+  equilibrium-toward-zero formula applies. Only the temperature is new.
+- Threaded through `computeShipTotals` and the whole Auto-Fill search, so a
+  heat-goal search optimises against the same scenario the panel displays.
+  `ShipTotals.heatEnvironmentTempC` exposes the resolved figure.
+
+**One real model bug found, deliberately not fixed this round.**
+`HEAT.assumedThrust = 1` hardcodes "engines at full thrust", so the planner
+always credits `engineHeatDissipation` (300 MW here). The user observed that
+engine dissipation only applies while actually moving, and the data proves
+it: the implied dissipation across all five readings is ~2360 MW, matching
+the radiators alone (2400), not radiators + engines (2700). Sysex 3 @2500 is
+a clean counter-example — the user *was* overheating there (ship 200°C, above
+the 190°C threshold), and:
+
+- crediting engine dissipation (current behaviour) settles at 181.8°C -> "Never" (**wrong**)
+- radiators only (engines off, as measured) settles at 197.7°C -> overheats at ~129s (**matches**)
+
+Left alone because the fix needs a product decision — whether to model
+stationary vs in-motion as a user toggle, or simply stop assuming full
+thrust — and this file has already cost two wrong guesses this week (#47's
+reverted units change, #49's partially-wrong efficiency move). Flagged to the
+user with the evidence rather than guessed at.
+
+**Verified**: `npm run typecheck` clean; 527/527 tests (up from 522 — 5 new,
+covering preset worst-case selection, override resolution, hotter-override
+ordering, Space ignoring the override, the exact-midpoint fallback
+invariant, and the five real readings as a golden dataset). Live-verified
+under `xvfb-run` + a fresh-profile Playwright Electron driver: preset buttons
+set 388/132/-64°C and disable the input for Space; typing each measured
+planet temperature reproduces the right qualitative outcome, and with the
+mining lasers toggled off (matching the measurement conditions) all five
+readings correctly report no overheat within the simulated window.
+
 ## Backlog (queued, not yet started)
 
 Nothing queued.

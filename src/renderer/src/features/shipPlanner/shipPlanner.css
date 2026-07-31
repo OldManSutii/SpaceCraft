@@ -98,7 +98,42 @@
   font-size: 12px;
   color: var(--text-muted);
 }
-.ship-planner-view .ship-environment-picker select {
+.ship-planner-view .ship-environment-picker {
+  flex-wrap: wrap;
+}
+/* Environment preset buttons — same pill-toggle idiom as the Base Planner's
+   "Active base" and the Crafting Calculator's "Assigned machines only": teal
+   when selected, muted otherwise. Each sets both the bucket and that band's
+   worst-case temperature. */
+.ship-planner-view .env-preset-btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 5px 9px;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ship-planner-view .env-preset-btn:hover {
+  color: var(--text);
+  border-color: var(--amber);
+}
+.ship-planner-view .env-preset-btn.active {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+/* The exact temperature sits immediately right of the presets — a preset is
+   a starting point, this is the real number the simulation runs against. */
+.ship-planner-view .env-temp-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 2px;
+}
+.ship-planner-view .env-temp-field input[type='number'] {
+  width: 74px;
   background: var(--panel-alt);
   border: 1px solid var(--border);
   color: var(--text);
@@ -106,6 +141,19 @@
   padding: 5px 8px;
   font-family: var(--font-mono);
   font-size: 12px;
+}
+.ship-planner-view .env-temp-field input[type='number']:focus {
+  outline: 1.5px solid var(--teal);
+  border-color: var(--teal);
+}
+.ship-planner-view .env-temp-field input[type='number']:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ship-planner-view .env-temp-unit {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
 }
 .ship-planner-view .hull-stat {
   display: flex;

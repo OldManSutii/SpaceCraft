@@ -231,6 +231,22 @@ export interface ShipBuild {
    * the per-key overrides above.
    */
   environment?: ShipEnvironmentId
+  /**
+   * Exact external temperature in display °C for the heat simulation,
+   * overriding `environment`'s own band midpoint. Absent means "use the
+   * midpoint" (see shipFormulas.ts's resolveExternalTempC), which is what
+   * every build did before this field existed — so older saved builds keep
+   * their previous numbers rather than silently shifting.
+   *
+   * Exists because real planets in the same band differ substantially: a
+   * player measured 212°C and 250°C at the same altitude on two different
+   * Very Hot planets, and 328°C vs 351°C near their surfaces, against a band
+   * midpoint of 300°C. `environment` still selects the *bucket* (which
+   * decides how System Efficiency scales active-tool heat, and whether the
+   * Space equilibrium-toward-zero formula applies); this is only the
+   * temperature that bucket sits at.
+   */
+  environmentTempC?: number
 }
 
 export interface ShipPlannerState {

@@ -13,6 +13,7 @@ import {
   maneuverability,
   isUnderpowered,
   simulateShipHeat,
+  resolveExternalTempC,
   DEFAULT_SHIP_ENVIRONMENT,
   type ShipEnvironmentId
 } from './shipFormulas'
@@ -277,6 +278,8 @@ export interface ShipTotals {
   netHeat: number
   /** Which environment this simulation ran against — see ShipBuild.environment / shipFormulas.ts's SHIP_ENVIRONMENTS. */
   heatEnvironment: ShipEnvironmentId
+  /** The external temperature (display °C) actually simulated against — the build's own override when set, else the environment band's midpoint. Null for Space, which has no external temperature. */
+  heatEnvironmentTempC: number | null
   /** Instantaneous heat change per second at the environment's own equilibrium starting point — see simulateShipHeat(). */
   heatChangePerSecond: number
   /** Instantaneous display-°C change per second, same starting point as heatChangePerSecond. */
@@ -345,7 +348,8 @@ export function computeShipTotals(
   patches: Record<string, PatchAllocation[]> = {},
   modeOverrides: Record<string, string> = {},
   activeOverrides: Record<string, boolean> = {},
-  environment: ShipEnvironmentId = DEFAULT_SHIP_ENVIRONMENT
+  environment: ShipEnvironmentId = DEFAULT_SHIP_ENVIRONMENT,
+  environmentTempC?: number
 ): ShipTotals {
   const raw: Record<string, number> = {}
   let totalPieceCount = 0
@@ -486,6 +490,7 @@ export function computeShipTotals(
     heatDissipation: raw.heatDissipation ?? 0,
     engineHeatDissipation: raw.engineHeatDissipation ?? 0,
     activeToolHeat: raw.activeHeatGeneration ?? 0,
+    externalTempC: environmentTempC,
     systemEfficiency: efficiency
   })
   // True total draw, hoisted because both the returned totals and the
@@ -526,6 +531,7 @@ export function computeShipTotals(
     boostHeatGeneration: raw.boostHeatGeneration ?? 0,
     netHeat: combinedHeatGeneration - (raw.heatDissipation ?? 0),
     heatEnvironment: environment,
+    heatEnvironmentTempC: resolveExternalTempC(environment, environmentTempC),
     heatChangePerSecond: heatSim.heatChangePerSecond,
     temperatureChangePerSecond: heatSim.temperatureChangePerSecond,
     timeToOverheatSeconds: heatSim.timeToOverheatSeconds,
