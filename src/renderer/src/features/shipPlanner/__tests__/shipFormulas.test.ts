@@ -9,6 +9,8 @@ import {
   attenuatedBoostThrust,
   maxSpeed,
   maxBoostSpeed,
+  maxCombatSpeed,
+  agility,
   maneuverability,
   isUnderpowered,
   isIntegrityCritical,
@@ -80,6 +82,57 @@ describe('Golden build 2: Steel 4x3x1 + "Cart Pusher" Thruster + Fusion Generato
 
   it('is not underpowered (Engine Force 300 >= Ship Weight 20)', () => {
     expect(isUnderpowered(weight, 300)).toBe(false)
+  })
+})
+
+describe('Agility, and the combat medium it is derived from', () => {
+  // The player's real ship, every figure below confirmed against the game's
+  // own display. Agility reads -13 in the ship editor.
+  const floater = {
+    attenuatedThrust: 397.24018560000004,
+    engineForce: 5000,
+    weight: 2939.2,
+    efficiency: 0.6661818738518064
+  }
+  const call = <T,>(f: (a: number, b: number, c: number, d: number) => T): T =>
+    f(floater.attenuatedThrust, floater.engineForce, floater.weight, floater.efficiency)
+
+  it("reproduces the game's own reading: Agility -13", () => {
+    const value = call(agility)
+    expect(value).toBeCloseTo(-12.7873, 3)
+    expect(Math.round(value)).toBe(-13)
+    // Not a knife edge -- the value would have to move 0.22 to round to -14,
+    // so this is a real match rather than a lucky rounding.
+    expect(Math.abs(value - -12.5)).toBeGreaterThan(0.2)
+  })
+
+  it('is a difference, not a score: a heavy ship goes negative, a light one positive', () => {
+    // Same engines, a tenth of the weight -- the weight penalty collapses and
+    // the speed term dominates.
+    expect(agility(floater.attenuatedThrust, floater.engineForce, 300, floater.efficiency)).toBeGreaterThan(0)
+    // And piling on weight drives it further down.
+    expect(agility(floater.attenuatedThrust, floater.engineForce, 6000, floater.efficiency)).toBeLessThan(call(agility))
+  })
+
+  it('the combat medium is NOT a flat multiple of the space medium -- its own factor constant appears twice', () => {
+    const combat = call(maxCombatSpeed)
+    const space = call(maxSpeed)
+    expect(space).toBeCloseTo(9.65, 2) // game shows 9.65
+    expect(combat).toBeCloseTo(0.49188, 5)
+
+    // Scaling space speed by the ratio of the two default speeds (0.5/10) is
+    // the natural-looking wrong answer: it lands 2% low, which is enough to
+    // render Agility as -14 instead of -13.
+    const naive = space * 0.05
+    expect(naive).toBeCloseTo(0.48240, 5)
+    expect(Math.round(100 * (naive - 0.5 / 1.3) - 0.008 * floater.weight)).toBe(-14)
+  })
+
+  it('a ship with no thrust sits exactly at the combat medium floor, so its speed term contributes nothing', () => {
+    // speedFactor 0 collapses the medium formula to defaultSpeed / (1 + factor),
+    // which is precisely combatMinSpeed -- so Agility is pure weight penalty.
+    const idle = agility(0, 0, 1000, 1)
+    expect(idle).toBeCloseTo(-0.008 * 1000, 9)
   })
 })
 

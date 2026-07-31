@@ -50,6 +50,7 @@ const DERIVED_STATS: GoalStat[] = [
   { key: 'maxSpeed', label: 'Top Speed', get: (t) => t.maxSpeed },
   { key: 'maxBoostSpeed', label: 'Boost Speed', get: (t) => t.maxBoostSpeed },
   { key: 'maneuverability', label: 'Maneuverability', get: (t) => t.maneuverability },
+  { key: 'agility', label: 'Agility', get: (t) => t.agility },
   { key: 'powerUsage', label: 'Power Usage (Total)', get: (t) => t.powerUsage },
   { key: 'powerUsageEngines', label: 'Power Usage (Engines)', get: (t) => t.powerUsageEngines },
   { key: 'powerUsageBoost', label: 'Power Usage (Boost)', get: (t) => t.powerUsageBoost },

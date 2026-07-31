@@ -387,6 +387,11 @@ export default function ShipTotalsPanel(): React.JSX.Element {
         <Stat label="Speed" value={t.maxSpeed.toFixed(2)} />
         <Stat label="Boost Speed" value={t.maxBoostSpeed.toFixed(2)} />
         <Stat label="Maneuverability" value={t.maneuverability.toFixed(2)} status={maneuverabilityStatus} />
+        {/* Rounded, not truncated to decimals: the game's own attribute sheet
+            flags CurrentAgility_Display as DisplayInt, so -12.79 shows as
+            -13 exactly as it does in the ship editor. Routinely negative on
+            a heavy ship — it's a difference, not a score. */}
+        <Stat label="Agility" value={fmt(Math.round(t.agility))} />
       </div>
 
       {hasMiningLasers && (

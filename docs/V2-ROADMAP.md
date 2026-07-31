@@ -4465,3 +4465,89 @@ the zero-charge-speed pack, and a golden test on the real pack asserting
 fresh-profile Playwright Electron driver: the card reads **4,500.54 MA**
 against the game's 4500.54, with Storage 321,000 MAs, Theoretical Efficiency
 70% and Self-Discharge 0.01%/s unchanged.
+
+## Post-v2.0 refinements #56: Agility lands, and the speed formula turns out to have been half-written all along
+
+The follow-up disassembly supplied the one missing piece — `maxCombatSpeed`,
+a stored ship stat (`logic.ShipStats` field #19, written once in `calcStats`,
+no runtime combat state) — and it resolves both the Agility card and a
+long-standing bit of cargo-culting in this planner's own speed formula.
+
+**The medium formula, generalised.** Every travel medium derives its top
+speed from one shared `speedFactor` (a single `i = 50×thrust + 3×(force −
+weight)` and a single `speedFactor *= efficiency`, both computed once before
+any speed is taken) via:
+
+```
+speed = defaultSpeed × (1 + factorConst × speedFactor^power) / (1 + factorConst)
+```
+
+The medium's own factor constant appears **twice** — scaling the powered term
+*and* setting the denominator. `maxSpeed()` has carried that denominator as a
+hardcoded `/2` since it was first written, because Space's factor is 1 and
+`(1 + 1×X)/(1+1)` is indistinguishable from `(1 + X)/2` with only one medium
+to look at. Combat's factor of 0.3 gives `/1.3`, and having a second case
+made the shape visible. Both are now expressed through one `mediumTopSpeed()`
+helper; the Space arithmetic is bit-identical and its golden tests are
+untouched.
+
+This is also exactly why refinements #55's candidate search failed. Assuming
+the two media differed only by their default speeds gives `maxSpeed × 0.5/10`
+= 0.4824030 against a true 0.4919231 — 2% low, and enough to render Agility
+as **-14** instead of -13. That near-miss is pinned as a regression test, so
+anyone tempted by the simpler-looking relation gets a failure instead of an
+off-by-one.
+
+**Agility**, from `ent.Unit.getAgility` (findex 8898):
+
+```
+Agility = 100 × (maxCombatSpeed − combatMinSpeed) − 0.008 × weight
+```
+
+reproducing **-12.7873** for the reference ship against the disassembly's own
+-12.787309, displaying as **-13** exactly as the game does. It is a
+*difference*, not a score, so a heavy ship is routinely negative — the card
+shows negatives plainly rather than clamping.
+
+Three findings are encoded as behaviour rather than left as trivia:
+
+- `combatMinSpeed` divides by `(1 + ShipStatCombatSpeedFactor)`, **not**
+  `ThrustPower`. Both are 1.3 today so the arithmetic is identical, but they
+  are different constants and would diverge under retuning — so the code
+  reads the one the game reads. It also falls straight out of the medium
+  formula at `speedFactor` 0, which a test pins.
+- `AgilityIgnoreWeightThroughEngineForce` is confirmed absent from the
+  shipped data (one occurrence across all 218 sheets, its own definition
+  row), so `ignoredWeight` is 0 and the `MaxWeightPercentIgnoredForAgility`
+  (0.4) cap is dead code. The weight penalty applies to raw weight.
+- The ship editor's stats panel passes the stance flag **explicitly false**,
+  while the HUD and combat leave it defaulted true — so
+  `GainAgilityFromSlippery` (+40) never appears in the panel figure. The same
+  ship reads -13 in the editor and +27.22 in combat under that stance. This
+  planner matches the panel, and says so in the formula's doc comment, since
+  a +40 discrepancy against a HUD reading would otherwise look like a bug.
+
+Displayed as a rounded integer, which is data-confirmed rather than assumed:
+`CurrentAgility_Display` carries CDB flag bit 1 (`DisplayInt`). Also added to
+`GOAL_STATS`, so Auto-Fill can optimise for it.
+
+### Still open: Acceleration Time
+
+The same session recovered the structure —
+`AccelerationTime = 1 / (∫ShipAccelCurve × 0.7 × accelFactor)` with
+`accelFactor = 3 × (thrust/weight)^0.5` (1.102893 for the reference ship,
+which independently confirms our attenuated-thrust figure of 397.24) — but
+stopped short of decoding the spline's control-point encoding, and left the
+integral uncalibrated rather than inventing a value. Since the curve is
+constant, `AccelerationTime × accelFactor` is a fixed constant, so **one
+observed Acceleration Time from any ship calibrates it**. Not implemented
+until there is one. The CDB's `statCategory` sheet lists it in the Engine
+panel beside Maneuvrability, so there is a natural home waiting.
+
+**Verified**: `npm run typecheck` clean; 550/550 tests (up from 546 — the real
+-13 reading with its rounding margin, the sign behaviour across light and
+heavy ships, the naive-multiple near-miss rendering -14, and the zero-thrust
+case collapsing to a pure weight penalty). Live-verified under `xvfb-run` +
+a fresh-profile Playwright Electron driver: the Engine section reads Weight /
+Force 2,939.2 / 5,000, Speed 9.65, Boost Speed 14.50, Maneuverability 37.95
+and **Agility -13**, and Agility appears in the Auto-Fill objective list.

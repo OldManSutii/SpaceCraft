@@ -24,7 +24,25 @@ const C = {
   speedFactorForceScale: 3,
   speedFactorScale: 0.15,
   defaultSpaceSpeed: 10,
+  // `ShipStatSpaceSpeedFactor`. Long written into maxSpeed() as a bare "/2"
+  // denominator; it is really this constant appearing on both sides of
+  // mediumTopSpeed(), which only became visible once the combat medium (0.3,
+  // hence /1.3) gave a second case to compare against. Same arithmetic as
+  // before for Space — 1 × X is X, and /(1+1) is /2.
+  spaceSpeedFactor: 1,
   spaceSpeedPower: 0.6,
+  // The combat medium, from the same three-constant pattern
+  // (`ShipStatDefaultCombatSpeed`/`ShipStatCombatSpeedFactor`/
+  // `ShipStatCombatSpeedPower`). Only reachable through Agility today — the
+  // planner has no combat section — but it is a real stored ship stat.
+  defaultCombatSpeed: 0.5,
+  combatSpeedFactor: 0.3,
+  combatSpeedPower: 0.6,
+  // Agility, all from the game's own `constant` sheet and all read by
+  // `ent.Unit.getAgility` — see agility() for the two terms that exist in the
+  // formula but can never contribute in the shipped data.
+  gainAgilityFromSpeed: 100,
+  loseAgilityFromWeight: 0.008,
   boostSpeedFactorScale: 0.1,
   boostSpeedFactorThrustScale: 50,
   defaultSpaceBoostSpeed: 5,
@@ -126,10 +144,81 @@ export function attenuatedBoostThrust(individualBoostThrustValues: number[]): nu
   return sorted.reduce((sum, t, i) => sum + t * Math.pow(C.multiBoostThrustScale, i), 0)
 }
 
-export function maxSpeed(attenuatedThrustTotal: number, engineForce: number, shipWeight: number, efficiency: number): number {
+/**
+ * The one `speedFactor` every travel medium's top speed is derived from —
+ * computed once in the game's own `calcStats` and shared, not recomputed per
+ * medium. Confirmed by disassembly: a single `i = 50×thrust + 3×(force −
+ * weight)` and a single `speedFactor *= efficiency` precede every speed
+ * getter.
+ */
+function speedFactor(attenuatedThrustTotal: number, engineForce: number, shipWeight: number, efficiency: number): number {
   const i = Math.max(0, C.speedFactorThrustScale * attenuatedThrustTotal + C.speedFactorForceScale * (engineForce - shipWeight))
-  const factor = shipWeight === 0 ? 0 : (C.speedFactorScale * i) / shipWeight
-  return (C.defaultSpaceSpeed * (1 + Math.pow(factor * efficiency, C.spaceSpeedPower))) / 2
+  return shipWeight === 0 ? 0 : ((C.speedFactorScale * i) / shipWeight) * efficiency
+}
+
+/**
+ * Top speed in one travel medium:
+ * `defaultSpeed × (1 + factorConst × speedFactor^power) / (1 + factorConst)`.
+ *
+ * The medium's own factor constant appears **twice** — scaling the powered
+ * term and setting the denominator — which is why one medium's speed is not
+ * a flat multiple of another's. Space's factor is 1, so its denominator is
+ * the familiar `/2`; combat's is 0.3, giving `/1.3`. Assuming they only
+ * differed by their default speeds is what made an earlier attempt at
+ * `maxCombatSpeed` come out 2% low (0.4824 against a true 0.4919) — enough
+ * to render Agility as -14 instead of -13.
+ *
+ * A useful consequence: at `speedFactor` 0 this collapses to
+ * `defaultSpeed / (1 + factorConst)`, which is exactly the medium's floor
+ * speed — see combatMinSpeed().
+ */
+function mediumTopSpeed(defaultSpeed: number, factorConst: number, power: number, factor: number): number {
+  return (defaultSpeed * (1 + factorConst * Math.pow(factor, power))) / (1 + factorConst)
+}
+
+export function maxSpeed(attenuatedThrustTotal: number, engineForce: number, shipWeight: number, efficiency: number): number {
+  const factor = speedFactor(attenuatedThrustTotal, engineForce, shipWeight, efficiency)
+  return mediumTopSpeed(C.defaultSpaceSpeed, C.spaceSpeedFactor, C.spaceSpeedPower, factor)
+}
+
+/** Top speed inside the combat medium — the input to Agility, and a real stored ship stat (`logic.ShipStats` field #19), not a value invented for this planner. */
+export function maxCombatSpeed(attenuatedThrustTotal: number, engineForce: number, shipWeight: number, efficiency: number): number {
+  const factor = speedFactor(attenuatedThrustTotal, engineForce, shipWeight, efficiency)
+  return mediumTopSpeed(C.defaultCombatSpeed, C.combatSpeedFactor, C.combatSpeedPower, factor)
+}
+
+/** The combat medium's floor speed, `ShipStatDefaultCombatSpeed / (1 + ShipStatCombatSpeedFactor)` — what any ship does with no thrust at all. Both constants happen to make this 0.5/1.3 today; they are separate constants and would diverge if the game retuned either. */
+function combatMinSpeed(): number {
+  return C.defaultCombatSpeed / (1 + C.combatSpeedFactor)
+}
+
+/**
+ * The game's Agility stat — its dodge chance in combat, and routinely
+ * negative on a heavy ship, since it is a difference rather than a score:
+ *
+ * ```
+ * 100 × (maxCombatSpeed − combatMinSpeed) + slipperyBonus − 0.008 × (weight − ignoredWeight)
+ * ```
+ *
+ * Two terms are deliberately omitted, both confirmed absent rather than
+ * assumed away:
+ *
+ * - `ignoredWeight` would be capped at `MaxWeightPercentIgnoredForAgility`
+ *   (0.4) of the ship's weight, but it is sourced from an item attribute
+ *   (`AgilityIgnoreWeightThroughEngineForce`) that **no item in the shipped
+ *   data carries** — one occurrence across all 218 CDB sheets, its own
+ *   definition row. It resolves to 0, so the cap is currently dead code and
+ *   the weight penalty applies to raw weight.
+ * - `GainAgilityFromSlippery` (+40) applies only under a stance flag that
+ *   the game's **stats panel passes explicitly false**, while its HUD and
+ *   combat leave it defaulted true. This planner matches the panel, so the
+ *   bonus never applies here — the same ship reads -13 in the ship editor
+ *   and +27.22 in combat under that stance. Worth knowing before comparing
+ *   this figure against anything read off the HUD.
+ */
+export function agility(attenuatedThrustTotal: number, engineForce: number, shipWeight: number, efficiency: number): number {
+  const combatSpeed = maxCombatSpeed(attenuatedThrustTotal, engineForce, shipWeight, efficiency)
+  return C.gainAgilityFromSpeed * (combatSpeed - combatMinSpeed()) - C.loseAgilityFromWeight * shipWeight
 }
 
 export function maxBoostSpeed(baseMaxSpeed: number, attenuatedBoostThrustTotal: number, shipWeight: number): number {
