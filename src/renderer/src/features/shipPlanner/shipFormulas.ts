@@ -43,6 +43,17 @@ const C = {
   // formula but can never contribute in the shipped data.
   gainAgilityFromSpeed: 100,
   loseAgilityFromWeight: 0.008,
+  // Acceleration, from `ShipStatAccelFactorMult`/`ShipStatAccelFactorPower`.
+  accelFactorMult: 3,
+  accelFactorPower: 0.5,
+  /**
+   * `1 / (∫ShipAccelCurve × 0.7)` — the whole curve term of Acceleration
+   * Time, which is constant because the curve is. **Null until one real
+   * in-game Acceleration Time reading calibrates it**; see
+   * accelerationTime() for why it isn't derived from the curve's own control
+   * points. To fill in: `observedSeconds × accelFactor(thatShip)`.
+   */
+  accelCurveCalibration: null as number | null,
   boostSpeedFactorScale: 0.1,
   boostSpeedFactorThrustScale: 50,
   defaultSpaceBoostSpeed: 5,
@@ -185,6 +196,48 @@ export function maxSpeed(attenuatedThrustTotal: number, engineForce: number, shi
 export function maxCombatSpeed(attenuatedThrustTotal: number, engineForce: number, shipWeight: number, efficiency: number): number {
   const factor = speedFactor(attenuatedThrustTotal, engineForce, shipWeight, efficiency)
   return mediumTopSpeed(C.defaultCombatSpeed, C.combatSpeedFactor, C.combatSpeedPower, factor)
+}
+
+/**
+ * `ShipStatAccelFactorMult × (thrust / weight)^ShipStatAccelFactorPower` —
+ * how hard the ship accelerates, before the engine response curve is applied.
+ * Independently corroborated: the disassembly reports 1.102893 for the
+ * reference ship, which back-solves to an attenuated thrust of 397.24 —
+ * exactly this planner's own figure, arrived at from the opposite direction.
+ */
+export function accelFactor(attenuatedThrustTotal: number, shipWeight: number): number {
+  if (shipWeight <= 0) return 0
+  return C.accelFactorMult * Math.pow(attenuatedThrustTotal / shipWeight, C.accelFactorPower)
+}
+
+/**
+ * Seconds to reach top speed:
+ * `1 / (∫ShipAccelCurve × 0.7 × accelFactor)`.
+ *
+ * `ShipAccelCurve` is constant, so the whole integral term collapses to one
+ * number and the stat is just `k / accelFactor`. **That constant is not yet
+ * known**, so this returns null and the Acceleration Time card doesn't
+ * render — rather than showing a figure derived from a guess.
+ *
+ * Why it isn't simply computed here: the curve *is* in the CDB export
+ * (`ShipAccelCurve`, four control points from (0.0084, 0.2937) to (1.0016,
+ * 0.4708)), but its control-point encoding is six floats per key with a
+ * sentinel (-1e10) and an unidentified mode field, and the disassembly
+ * session that recovered the rest of this formula deliberately stopped short
+ * of decoding it. Integrating those four points under three plausible
+ * interpolation schemes (linear, Catmull-Rom, flat-tangent) gives 2.936 to
+ * 2.954 seconds for the reference ship — agreeing to 0.6%, which is close
+ * enough to be tempting and not close enough to ship. Two formulas this
+ * round were wrong by ~2% in ways that changed a displayed integer, so this
+ * one waits for evidence.
+ *
+ * **One observed Acceleration Time from any ship calibrates it permanently**:
+ * `accelCurveCalibration = observedSeconds × accelFactor(thatShip)`.
+ */
+export function accelerationTime(attenuatedThrustTotal: number, shipWeight: number): number | null {
+  if (C.accelCurveCalibration === null) return null
+  const factor = accelFactor(attenuatedThrustTotal, shipWeight)
+  return factor <= 0 ? null : C.accelCurveCalibration / factor
 }
 
 /** The combat medium's floor speed, `ShipStatDefaultCombatSpeed / (1 + ShipStatCombatSpeedFactor)` — what any ship does with no thrust at all. Both constants happen to make this 0.5/1.3 today; they are separate constants and would diverge if the game retuned either. */

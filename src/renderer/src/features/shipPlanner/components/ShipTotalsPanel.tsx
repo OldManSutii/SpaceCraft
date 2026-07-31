@@ -392,6 +392,9 @@ export default function ShipTotalsPanel(): React.JSX.Element {
             -13 exactly as it does in the ship editor. Routinely negative on
             a heavy ship — it's a difference, not a score. */}
         <Stat label="Agility" value={fmt(Math.round(t.agility))} />
+        {/* Absent, not blank, until the engine response curve is calibrated —
+            an always-empty card is worse than no card. */}
+        {t.accelerationTime !== null && <Stat label="Acceleration Time" value={`${t.accelerationTime.toFixed(2)}s`} />}
       </div>
 
       {hasMiningLasers && (

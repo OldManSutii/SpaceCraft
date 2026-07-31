@@ -11,6 +11,8 @@ import {
   maxBoostSpeed,
   maxCombatSpeed,
   agility,
+  accelFactor,
+  accelerationTime,
   maneuverability,
   isUnderpowered,
   isIntegrityCritical,
@@ -126,6 +128,22 @@ describe('Agility, and the combat medium it is derived from', () => {
     const naive = space * 0.05
     expect(naive).toBeCloseTo(0.48240, 5)
     expect(Math.round(100 * (naive - 0.5 / 1.3) - 0.008 * floater.weight)).toBe(-14)
+  })
+
+  it('accelFactor matches the figure the disassembly independently reports for this ship', () => {
+    // The disassembly gives accelFactor = 1.102893, computed from the game's
+    // own attenuated thrust. Ours lands on the same number from our own
+    // thrust total -- two independent routes to the same value, which
+    // corroborates the attenuated-thrust figure as much as the formula.
+    expect(accelFactor(floater.attenuatedThrust, floater.weight)).toBeCloseTo(1.102893, 6)
+  })
+
+  it('Acceleration Time reports nothing at all while its curve integral is uncalibrated, rather than a guess', () => {
+    // The engine response curve is in the CDB but its control-point encoding
+    // is undecoded; plausible interpolations span 2.936-2.954s for this ship.
+    // Until one real reading pins it, this must stay null so the card is
+    // absent rather than wrong -- see accelerationTime()'s doc comment.
+    expect(accelerationTime(floater.attenuatedThrust, floater.weight)).toBeNull()
   })
 
   it('a ship with no thrust sits exactly at the combat medium floor, so its speed term contributes nothing', () => {

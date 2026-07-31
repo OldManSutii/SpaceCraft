@@ -12,6 +12,7 @@ import {
   maxBoostSpeed,
   maxCombatSpeed,
   agility,
+  accelerationTime,
   maneuverability,
   isUnderpowered,
   simulateShipHeat,
@@ -518,6 +519,8 @@ export interface ShipTotals {
   maxBoostSpeed: number
   /** Top speed inside the combat medium — a real stored ship stat, and the input Agility is derived from. */
   maxCombatSpeed: number
+  /** Seconds to reach top speed, or null while the engine response curve's integral is uncalibrated — see shipFormulas.accelerationTime(). */
+  accelerationTime: number | null
   /** The game's Agility (dodge chance) as its ship-editor panel reports it — routinely negative on a heavy ship, since it is a difference not a score. See shipFormulas.agility(). */
   agility: number
   maneuverability: number
@@ -809,6 +812,7 @@ export function computeShipTotals(
     maxBoostSpeed: maxBoostSpeed(speed, boostThrustTotal, weight),
     maxCombatSpeed: maxCombatSpeed(thrustTotal, engineForce, weight, efficiency),
     agility: agility(thrustTotal, engineForce, weight, efficiency),
+    accelerationTime: accelerationTime(thrustTotal, weight),
     maneuverability: maneuverability(raw.steeringStrength ?? 0, weight),
     isUnderpowered: isUnderpowered(weight, engineForce),
 

@@ -4551,3 +4551,56 @@ case collapsing to a pure weight penalty). Live-verified under `xvfb-run` +
 a fresh-profile Playwright Electron driver: the Engine section reads Weight /
 Force 2,939.2 / 5,000, Speed 9.65, Boost Speed 14.50, Maneuverability 37.95
 and **Agility -13**, and Agility appears in the Auto-Fill objective list.
+
+## Post-v2.0 refinements #57: Acceleration Time, built but not calibrated
+
+Everything for the Acceleration Time card is in place except one number,
+which needs a real in-game reading rather than a derivation.
+
+**What's confirmed and implemented.**
+`accelFactor = ShipStatAccelFactorMult × (thrust / weight)^ShipStatAccelFactorPower`
+= `3 × (thrust/weight)^0.5`. This is worth more than the card it feeds: the
+disassembly independently reports 1.102893 for the reference ship, and our
+own attenuated-thrust total (397.24, derived from the multi-engine 0.8^i rule)
+reproduces it to six decimals. Two unrelated routes to the same number, which
+corroborates the attenuated-thrust figure as much as the acceleration formula.
+
+`accelerationTime = 1 / (∫ShipAccelCurve × 0.7 × accelFactor)`. Since the
+curve is constant the whole integral term collapses to a single constant, so
+the stat is just `k / accelFactor`.
+
+**What's missing, and why it isn't being guessed.** `ShipAccelCurve` *is* in
+the CDB export — four control points from (0.0084, 0.2937) to (1.0016,
+0.4708) — but its encoding is six floats per key with a -1e10 sentinel and an
+unidentified mode field, and the disassembly session that recovered
+everything else deliberately stopped short of decoding it. Integrating those
+four points under three plausible interpolation schemes:
+
+| scheme | integral | Acceleration Time |
+|---|---|---|
+| linear | 0.438489 | 2.9540 s |
+| Catmull-Rom | 0.441211 | 2.9358 s |
+| flat-tangent | 0.438489 | 2.9540 s |
+
+They agree to 0.6% — close enough to be tempting, and not close enough to
+ship. Two formulas this same round were wrong by ~2% in ways that changed a
+displayed integer (the reverted heat-units change in #47, and the naive
+combat-speed relation in #56 that would have rendered Agility as -14). That
+spread also assumes the curve clamps outside its control range and that the
+integral is taken over [0, 1] — neither verified.
+
+`C.accelCurveCalibration` is therefore `null`, `accelerationTime()` returns
+null, and the card renders **not at all** rather than showing a dash: an
+always-empty card is worse than no card. One observed Acceleration Time from
+any ship fills it in permanently —
+`accelCurveCalibration = observedSeconds × accelFactor(thatShip)` — and the
+card appears with no other change. Prediction for the reference ship if the
+curve reading is right: **≈2.94–2.95 s**, which doubles as a check on the
+formula's assumed domain (a wildly different reading would mean the shape,
+not just the constant, is off).
+
+**Verified**: `npm run typecheck` clean; 552/552 tests (up from 550 — the
+accelFactor cross-check against the disassembly's 1.102893, and an explicit
+assertion that Acceleration Time stays null while uncalibrated). Live-verified
+under `xvfb-run` + a fresh-profile Playwright Electron driver: the Engine
+section is unchanged and carries no Acceleration Time card.
