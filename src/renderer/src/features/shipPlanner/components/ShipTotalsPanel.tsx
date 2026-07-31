@@ -35,6 +35,7 @@ export default function ShipTotalsPanel(): React.JSX.Element {
   const activeBuild = useShipPlannerStore((s) => s.activeBuild())
   const setEnvironment = useShipPlannerStore((s) => s.setEnvironment)
   const setEnvironmentTempC = useShipPlannerStore((s) => s.setEnvironmentTempC)
+  const setInMotion = useShipPlannerStore((s) => s.setInMotion)
   const sendToCraftingPlan = useSendToCraftingPlan()
   const showUnobtainable = useSettingsStore((s) => s.showUnobtainable)
   const ownedRecipeKeys = useBlueprintOwnershipStore((s) => s.ownedRecipeKeys)
@@ -53,13 +54,15 @@ export default function ShipTotalsPanel(): React.JSX.Element {
         activeBuild.modeOverrides ?? {},
         activeBuild.activeOverrides ?? {},
         activeBuild.environment ?? DEFAULT_SHIP_ENVIRONMENT,
-        activeBuild.environmentTempC
+        activeBuild.environmentTempC,
+        activeBuild.inMotion ?? false
       ),
-    [activeBuild.parts, activeBuild.patches, activeBuild.modeOverrides, activeBuild.activeOverrides, activeBuild.environment, activeBuild.environmentTempC, showUnobtainable, ownedRecipeKeys]
+    [activeBuild.parts, activeBuild.patches, activeBuild.modeOverrides, activeBuild.activeOverrides, activeBuild.environment, activeBuild.environmentTempC, activeBuild.inMotion, showUnobtainable, ownedRecipeKeys]
   )
   // Null for Space, which has no external temperature at all -- the input is
   // disabled there rather than hidden, so the row's layout doesn't jump.
   const externalTempC = resolveExternalTempC(activeBuild.environment ?? DEFAULT_SHIP_ENVIRONMENT, activeBuild.environmentTempC)
+  const inMotion = activeBuild.inMotion ?? false
   const hasAddedParts = Object.values(activeBuild.parts).some((qty) => qty > 0)
   const materialRows = Object.entries(t.materialsNeeded)
 
@@ -201,6 +204,19 @@ export default function ShipTotalsPanel(): React.JSX.Element {
             />
             <span className="env-temp-unit">°C</span>
           </label>
+          <button
+            type="button"
+            className={`env-motion-btn${inMotion ? ' active' : ''}`}
+            aria-pressed={inMotion}
+            title={
+              inMotion
+                ? 'Engines running: their Engine Heat Dissipation counts toward cooling. Click for stationary.'
+                : "Stationary: engines contribute no cooling, matching in-game readings taken parked. Click for in motion."
+            }
+            onClick={() => setInMotion(!inMotion)}
+          >
+            {inMotion ? 'In motion' : 'Stationary'}
+          </button>
         </div>
       </div>
       <div className="hull-totals-grid">

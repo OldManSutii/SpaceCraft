@@ -371,12 +371,13 @@ function evaluate(
   activeOverrides: Record<string, boolean>,
   environment: ShipEnvironmentId,
   environmentTempC: number | undefined,
+  inMotion: boolean,
   constraints: GoalConstraint[],
   ratioConstraints: RatioConstraint[],
   optimalFtlEngine: boolean,
   requireFtlEngine: boolean
 ): EvalResult {
-  const totals = computeShipTotals(parts, resolvePatches(parts), modeOverrides, activeOverrides, environment, environmentTempC)
+  const totals = computeShipTotals(parts, resolvePatches(parts), modeOverrides, activeOverrides, environment, environmentTempC, inMotion)
   // Gap uses the search-proxy reading (unclamped for a saturating stat like System
   // Efficiency/Integrity) so the search always sees a gradient, even while the
   // *displayed* value is pinned at its floor/ceiling. Whether the constraint is
@@ -533,6 +534,7 @@ function bestMove(
   activeOverrides: Record<string, boolean>,
   environment: ShipEnvironmentId,
   environmentTempC: number | undefined,
+  inMotion: boolean,
   constraints: GoalConstraint[],
   ratioConstraints: RatioConstraint[],
   optimalFtlEngine: boolean,
@@ -542,7 +544,7 @@ function bestMove(
   let best: Move | null = null
   let bestScore = EPSILON
   for (const candidateParts of candidateMoves(baseParts, candidates, bySlot)) {
-    const evalResult = evaluate(candidateParts, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine)
+    const evalResult = evaluate(candidateParts, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine)
     const s = score(evalResult)
     if (s > bestScore) {
       bestScore = s
@@ -583,6 +585,7 @@ function repairToConvergence(
   activeOverrides: Record<string, boolean>,
   environment: ShipEnvironmentId,
   environmentTempC: number | undefined,
+  inMotion: boolean,
   constraints: GoalConstraint[],
   ratioConstraints: RatioConstraint[],
   optimalFtlEngine: boolean,
@@ -595,7 +598,7 @@ function repairToConvergence(
   let current = startParts
   let currentEval = startEval
   for (let i = 0; i < maxSteps && currentEval.violationScore > EPSILON; i++) {
-    const step = bestMove(current, repairCandidates, repairBySlot, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, (ev) => currentEval.violationScore - ev.violationScore)
+    const step = bestMove(current, repairCandidates, repairBySlot, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, (ev) => currentEval.violationScore - ev.violationScore)
     if (!step) break
     current = step.parts
     currentEval = step.evalResult
@@ -678,6 +681,7 @@ export function runAutoFill(
     activeOverrides?: Record<string, boolean>
     environment?: ShipEnvironmentId
     environmentTempC?: number
+    inMotion?: boolean
   },
   lockedParts: Record<string, boolean>,
   goal: AutoFillGoal,
@@ -719,6 +723,7 @@ export function runAutoFill(
   const activeOverrides = build.activeOverrides ?? {}
   const environment = build.environment ?? DEFAULT_SHIP_ENVIRONMENT
   const environmentTempC = build.environmentTempC
+  const inMotion = build.inMotion ?? false
   const candidates = buildCandidatePool(ownedRecipesOnly, optimalFtlEngine).filter((c) => !lockedParts[c.key])
   const bySlot = groupBySlot(candidates)
   const ratioConstraints = goal.ratioConstraints ?? []
@@ -746,10 +751,10 @@ export function runAutoFill(
   }
 
   const sweep = (baseParts: ShipParts, score: (ev: EvalResult) => number): Move | null =>
-    bestMove(baseParts, candidates, bySlot, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, score)
+    bestMove(baseParts, candidates, bySlot, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, score)
 
   let current: ShipParts = { ...build.parts }
-  let currentEval = evaluate(current, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine)
+  let currentEval = evaluate(current, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine)
   let iterations = 0
 
   for (; iterations < maxIterations; iterations++) {
@@ -784,7 +789,7 @@ export function runAutoFill(
         const gapBest = sweep(current, (ev) => currentEval.constraintGap - ev.constraintGap)
         if (gapBest && gapBest.evalResult.constraintGap < currentEval.constraintGap - EPSILON) {
           const increasedKeys = Object.keys(gapBest.parts).filter((k) => (gapBest.parts[k] ?? 0) > (current[k] ?? 0))
-          const repaired = repairToConvergence(gapBest.parts, gapBest.evalResult, candidates, bySlot, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, MAX_REPAIR_STEPS, increasedKeys)
+          const repaired = repairToConvergence(gapBest.parts, gapBest.evalResult, candidates, bySlot, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, MAX_REPAIR_STEPS, increasedKeys)
           if (repaired.evalResult.violationScore < currentEval.violationScore - EPSILON) chosen = repaired
         }
       }
@@ -807,7 +812,7 @@ export function runAutoFill(
       let combo: Move | null = null
       if (rawBest && rawBest.evalResult.violationScore > EPSILON) {
         const increasedKeys = Object.keys(rawBest.parts).filter((k) => (rawBest.parts[k] ?? 0) > (current[k] ?? 0))
-        const repaired = repairToConvergence(rawBest.parts, rawBest.evalResult, candidates, bySlot, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, MAX_REPAIR_STEPS, increasedKeys)
+        const repaired = repairToConvergence(rawBest.parts, rawBest.evalResult, candidates, bySlot, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, MAX_REPAIR_STEPS, increasedKeys)
         if (repaired.evalResult.violationScore <= EPSILON) {
           const comboGain = objectiveSign * (objectiveValue(repaired.evalResult) - objectiveValue(currentEval))
           if (comboGain > EPSILON) combo = repaired
@@ -831,7 +836,7 @@ export function runAutoFill(
     current,
     currentEval,
     userParts,
-    (p) => evaluate(p, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine),
+    (p) => evaluate(p, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine),
     objectiveValue,
     objectiveSign
   )
@@ -961,6 +966,7 @@ export function runAutoFillSearch(
     activeOverrides?: Record<string, boolean>
     environment?: ShipEnvironmentId
     environmentTempC?: number
+    inMotion?: boolean
   },
   lockedParts: Record<string, boolean>,
   goal: AutoFillGoal,
@@ -990,6 +996,7 @@ export function* runAutoFillSearchSteps(
     activeOverrides?: Record<string, boolean>
     environment?: ShipEnvironmentId
     environmentTempC?: number
+    inMotion?: boolean
   },
   lockedParts: Record<string, boolean>,
   goal: AutoFillGoal,

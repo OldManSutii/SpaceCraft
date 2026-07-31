@@ -50,7 +50,8 @@ export default function BuildSelectorBar(): React.JSX.Element {
   function handleExport(): void {
     // computedTotals is a read-only snapshot for reference (e.g. sharing a build
     // for troubleshooting) -- ignored on import, which only ever re-derives from
-    // name/parts/patches/modeOverrides/activeOverrides/lockedParts/environment.
+    // name/parts/patches/modeOverrides/activeOverrides/lockedParts/environment
+    // (plus the environment's temperature override and in-motion flag).
     const exported = {
       name: activeBuild.name,
       parts: activeBuild.parts,
@@ -59,12 +60,16 @@ export default function BuildSelectorBar(): React.JSX.Element {
       activeOverrides: activeBuild.activeOverrides ?? {},
       lockedParts: activeBuild.lockedParts ?? {},
       environment: activeBuild.environment ?? DEFAULT_SHIP_ENVIRONMENT,
+      environmentTempC: activeBuild.environmentTempC,
+      inMotion: activeBuild.inMotion ?? false,
       computedTotals: computeShipTotals(
         activeBuild.parts,
         activeBuild.patches ?? {},
         activeBuild.modeOverrides ?? {},
         activeBuild.activeOverrides ?? {},
-        activeBuild.environment ?? DEFAULT_SHIP_ENVIRONMENT
+        activeBuild.environment ?? DEFAULT_SHIP_ENVIRONMENT,
+        activeBuild.environmentTempC,
+        activeBuild.inMotion ?? false
       )
     }
     const blob = new Blob([JSON.stringify(exported, null, 2)], { type: 'application/json' })

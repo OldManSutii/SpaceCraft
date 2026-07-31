@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useShipPlannerStore, clampAllocations, freshState, reconcileBuildOrder } from '../store'
 import { DEFAULT_DUAL_MODE } from '../shipLogic'
+import { shipEnvironmentPresetTempC } from '../shipFormulas'
 
 describe('clampAllocations', () => {
   it('passes allocations through unchanged when their total fits', () => {
@@ -248,6 +249,47 @@ describe('useShipPlannerStore setEnvironment', () => {
 
     useShipPlannerStore.getState().setPartQty('test-part-key', 0) // cleanup
     useShipPlannerStore.getState().setEnvironment('temperate')
+  })
+
+  it('picking an environment is a preset: it jumps the temperature to that band\'s worst case, and Space clears it', () => {
+    useShipPlannerStore.getState().setEnvironment('veryHot')
+    expect(useShipPlannerStore.getState().activeBuild().environmentTempC).toBe(shipEnvironmentPresetTempC('veryHot'))
+
+    // Typing an exact reading over the preset sticks -- the preset is a
+    // starting point, not a lock.
+    useShipPlannerStore.getState().setEnvironmentTempC(351)
+    expect(useShipPlannerStore.getState().activeBuild().environmentTempC).toBe(351)
+
+    // Space has no external temperature at all, so there is nothing to keep.
+    useShipPlannerStore.getState().setEnvironment('space')
+    expect(useShipPlannerStore.getState().activeBuild().environmentTempC).toBeUndefined()
+
+    useShipPlannerStore.getState().setEnvironment('temperate') // cleanup back to default
+    useShipPlannerStore.getState().setEnvironmentTempC(undefined)
+  })
+})
+
+describe('useShipPlannerStore setInMotion', () => {
+  it('stores only the non-default in-motion case, matching the absent-means-default convention', () => {
+    expect(useShipPlannerStore.getState().activeBuild().inMotion).toBeUndefined()
+
+    useShipPlannerStore.getState().setInMotion(true)
+    expect(useShipPlannerStore.getState().activeBuild().inMotion).toBe(true)
+
+    useShipPlannerStore.getState().setInMotion(false)
+    expect(useShipPlannerStore.getState().activeBuild()).not.toHaveProperty('inMotion')
+  })
+
+  it('importBuildData carries an imported temperature override and in-motion flag through', () => {
+    useShipPlannerStore.getState().importBuildData({ parts: { 'test-part-key': 1 }, environment: 'veryHot', environmentTempC: 351, inMotion: true })
+    const build = useShipPlannerStore.getState().activeBuild()
+    expect(build.environmentTempC).toBe(351)
+    expect(build.inMotion).toBe(true)
+
+    useShipPlannerStore.getState().setPartQty('test-part-key', 0) // cleanup
+    useShipPlannerStore.getState().setEnvironment('temperate')
+    useShipPlannerStore.getState().setEnvironmentTempC(undefined)
+    useShipPlannerStore.getState().setInMotion(false)
   })
 })
 

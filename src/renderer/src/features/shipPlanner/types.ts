@@ -247,6 +247,14 @@ export interface ShipBuild {
    * temperature that bucket sits at.
    */
   environmentTempC?: number
+  /**
+   * Whether the heat simulation assumes the ship is under thrust. Absent
+   * means stationary — the worst case, and the condition the planner
+   * previously got wrong by always assuming full thrust (see
+   * ShipHeatParams.inMotion). Only affects whether `engineHeatDissipation`
+   * counts.
+   */
+  inMotion?: boolean
 }
 
 export interface ShipPlannerState {

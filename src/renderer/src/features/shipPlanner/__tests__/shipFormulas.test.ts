@@ -455,3 +455,51 @@ describe('external temperature override (ShipBuild.environmentTempC)', () => {
     }
   })
 })
+
+describe('stationary vs in motion (ShipBuild.inMotion)', () => {
+  // The user's real ship, all figures read off the planner for that build:
+  // 4 Medium Radiators (2400 MW), 300 MW of Engine Heat Dissipation, mining
+  // lasers switched off.
+  const floater = {
+    environment: 'veryHot' as const,
+    heatCapacity: 4148,
+    heatInterface: 58505.075,
+    heatGeneration: 0,
+    heatDissipation: 2400,
+    engineHeatDissipation: 300,
+    activeToolHeat: 0,
+    systemEfficiency: 0.666
+  }
+
+  it('engine dissipation only counts while the engines are running', () => {
+    // On a hot planet there is real heat inflow for the cooling side to bite
+    // on -- the dissipation terms are clamped to never overshoot into
+    // negative heat, so a ship with nothing coming in shows no difference at
+    // all regardless of what its radiators or engines could have removed.
+    const stationary = simulateShipHeat({ ...floater, externalTempC: 351, inMotion: false })
+    const moving = simulateShipHeat({ ...floater, externalTempC: 351, inMotion: true })
+    // Exactly the engines' contribution, nothing else -- the engine term is a
+    // flat MW figure, not something the environment scales.
+    expect(stationary.heatChangePerSecond - moving.heatChangePerSecond).toBeCloseTo(floater.engineHeatDissipation, 6)
+    // Omitting the flag is the same as stationary: the ship is parked unless
+    // the user says otherwise, which is the condition mining happens in.
+    const unset = simulateShipHeat({ ...floater, externalTempC: 351 })
+    expect(unset.heatChangePerSecond).toBeCloseTo(stationary.heatChangePerSecond, 9)
+  })
+
+  it("matches the reading the old always-thrusting assumption got wrong: Sysex 3 at 2500m", () => {
+    // The user was parked at 2500m over Sysex 3 (external 351°C) and *was*
+    // overheating -- ship temperature 200°C, past the 190°C threshold. With
+    // engine dissipation credited unconditionally (the previous behaviour)
+    // the model settles below the threshold and reports "Never", flatly
+    // contradicting the observation. Stationary, it overheats in about two
+    // minutes, which is what actually happened.
+    const parked = simulateShipHeat({ ...floater, externalTempC: 351, inMotion: false })
+    expect(parked.timeToOverheatSeconds).not.toBeNull()
+    expect(parked.timeToOverheatSeconds!).toBeGreaterThan(60)
+    expect(parked.timeToOverheatSeconds!).toBeLessThan(180)
+
+    const underThrust = simulateShipHeat({ ...floater, externalTempC: 351, inMotion: true })
+    expect(underThrust.timeToOverheatSeconds).toBeNull()
+  })
+})

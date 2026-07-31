@@ -4100,3 +4100,54 @@ No CI/CD exists yet, so this is a clean slate. Recommended: one long-lived `v2.0
 - Run `npm run typecheck` and `npm run test` (Vitest) after each item — existing suite already covers `craftLogic`, `layoutLogic`, `importParsing`; extend with new `__tests__/` files as listed per item above.
 - `npm run dev` to manually exercise each new/changed tool in the running Electron app: place an Assembler and confirm real output/hr (2a); tag two bases active and sync machines into Crafting Calculator, checking the resolved alias table (3); toggle blueprint ownership and confirm auto-plans skip unowned recipes (4); import a batch of Corp Requests screenshots and confirm confidence highlighting + faster batch time (5); create a ship build, leave slots unfilled, confirm auto-generation fills them to "operable" (1).
 - For the overlay (6), manually verify the window is click-through, doesn't block the main app, and capture-on-demand produces a correct parsed snapshot before considering continuous polling.
+
+## Post-v2.0 refinements #52: the stationary/in-motion toggle — closing the one bug #51 left open
+
+Refinements #51 identified but deliberately didn't fix a real model bug:
+`HEAT.assumedThrust = 1` hardcoded "engines at full thrust," so the planner
+always credited `engineHeatDissipation` toward cooling even for a ship
+parked in orbit. The evidence was already conclusive (implied dissipation
+across the five real readings ≈2360 MW, matching the radiators alone at
+2400, not radiators + engines at 2700); what was missing was the product
+decision. The user made it: **add the toggle.**
+
+**The mechanic is a pure benefit, so the toggle is honest.** Checked before
+implementing: no item in the game's data carries `EngineHeatGeneration` at
+all, and exactly one — `ThrusterMK1` ("Grasshopper" Thruster) — carries
+`EngineHeatDissipation` (50). There is no counterbalancing thrust heat to
+model, so "in motion" simply adds the engines' dissipation and nothing else.
+
+**Stationary is the default**, for three reasons that agree: it's the worst
+case, it's the condition mining actually happens in, and it's the condition
+the user's own measurements were taken under. `ShipBuild.inMotion` follows
+the same absent-means-default convention as every other override — the store
+only writes the flag when it's `true`.
+
+- `ShipHeatParams.inMotion` gates the engine term:
+  `p.inMotion ? p.engineHeatDissipation * |assumedThrust| * dt : 0`.
+  Nothing else in the model changes.
+- Threaded through `computeShipTotals` (`ShipTotals.heatInMotion`) and the
+  whole Auto-Fill search, same as `environmentTempC` before it, so a
+  heat-goal search optimises against the scenario the panel displays.
+- UI: a pill button at the end of the environment row reading
+  "Stationary"/"In motion", styled to match the preset buttons (teal when
+  active) — the row now reads presets → exact temperature → what the ship is
+  doing in it.
+- Build export/import now carries `environmentTempC` and `inMotion`; the
+  export was silently dropping the temperature override added in #51.
+
+**The regression test is the counter-example that proved the bug.** Sysex 3
+@2500 with the user's real ship (external 351°C, 2400 MW radiators, 300 MW
+engines, lasers off): stationary overheats in 121s, in motion never
+overheats. The old always-thrusting behaviour reported "Never" for a
+scenario the user was demonstrably overheating in.
+
+**Verified**: `npm run typecheck` clean; 532/532 tests (up from 527 — 5 new,
+covering the engine term's exact contribution, absent-flag-means-stationary,
+the Sysex 3 counter-example both ways, the environment-preset worst-case
+jump, and `setInMotion`/import round-tripping). Live-verified under
+`xvfb-run` + a fresh-profile Playwright Electron driver: the toggle flips
+label, `aria-pressed` and `.active` styling; at 351°C Very Hot it moves Time
+to Overheat 73.8s → 88.9s and back (lower than the test's 121s because the
+loaded build has its mining lasers switched on); and the flag survives both a
+tab switch and a full app restart.

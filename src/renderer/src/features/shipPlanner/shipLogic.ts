@@ -280,6 +280,8 @@ export interface ShipTotals {
   heatEnvironment: ShipEnvironmentId
   /** The external temperature (display °C) actually simulated against — the build's own override when set, else the environment band's midpoint. Null for Space, which has no external temperature. */
   heatEnvironmentTempC: number | null
+  /** Whether this simulation assumed the ship was under thrust — see ShipBuild.inMotion. Engine dissipation only counts when true. */
+  heatInMotion: boolean
   /** Instantaneous heat change per second at the environment's own equilibrium starting point — see simulateShipHeat(). */
   heatChangePerSecond: number
   /** Instantaneous display-°C change per second, same starting point as heatChangePerSecond. */
@@ -349,7 +351,8 @@ export function computeShipTotals(
   modeOverrides: Record<string, string> = {},
   activeOverrides: Record<string, boolean> = {},
   environment: ShipEnvironmentId = DEFAULT_SHIP_ENVIRONMENT,
-  environmentTempC?: number
+  environmentTempC?: number,
+  inMotion = false
 ): ShipTotals {
   const raw: Record<string, number> = {}
   let totalPieceCount = 0
@@ -491,6 +494,7 @@ export function computeShipTotals(
     engineHeatDissipation: raw.engineHeatDissipation ?? 0,
     activeToolHeat: raw.activeHeatGeneration ?? 0,
     externalTempC: environmentTempC,
+    inMotion,
     systemEfficiency: efficiency
   })
   // True total draw, hoisted because both the returned totals and the
@@ -532,6 +536,7 @@ export function computeShipTotals(
     netHeat: combinedHeatGeneration - (raw.heatDissipation ?? 0),
     heatEnvironment: environment,
     heatEnvironmentTempC: resolveExternalTempC(environment, environmentTempC),
+    heatInMotion: inMotion,
     heatChangePerSecond: heatSim.heatChangePerSecond,
     temperatureChangePerSecond: heatSim.temperatureChangePerSecond,
     timeToOverheatSeconds: heatSim.timeToOverheatSeconds,

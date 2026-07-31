@@ -281,6 +281,9 @@ const HEAT = {
   simStepSeconds: 0.25,
   simMaxIterations: 600,
   wantedFPS: 60,
+  // Thrust magnitude assumed when the ship is under power. Only consulted
+  // when ShipHeatParams.inMotion is set -- a stationary ship contributes no
+  // engine dissipation at all, see that field's own doc comment.
   assumedThrust: 1
 }
 
@@ -418,6 +421,26 @@ export interface ShipHeatParams {
    * beats any band assumption for modelling a specific trip.
    */
   externalTempC?: number
+  /**
+   * Whether the ship is under thrust. `EngineHeatDissipation` is described by
+   * the game's own attribute sheet as "a specialized engine can use the
+   * natural heat conduction of the atmosphere to cool down faster **while in
+   * motion**", and a player's measurements confirmed it: five stationary
+   * readings implied ~2360 MW of cooling, matching their radiators alone
+   * (2400) rather than radiators plus engines (2700). Defaults to false
+   * (stationary) — the worst case for overheating, the condition mining is
+   * usually done in, and the one the planner previously got wrong by always
+   * assuming full thrust.
+   *
+   * Only dissipation is gated: no item in the game data carries
+   * `EngineHeatGeneration` at all (checked every row — the sole engine heat
+   * stat in the export is the Grasshopper Thruster's `EngineHeatDissipation:
+   * 50`), so motion in this model is purely a cooling benefit with no
+   * counterbalancing thrust heat. `boostHeatGeneration` is separate again and
+   * only applies while boosting, which this planner reports but doesn't
+   * simulate.
+   */
+  inMotion?: boolean
   systemEfficiency: number
 }
 
@@ -484,7 +507,7 @@ function heatStep(p: ShipHeatParams, currentHeat: number, dt: number): { heatCha
   const beforeControl = currentHeat + naturalPlusActive
   let control = 0
   if (beforeControl > 0) {
-    const engineTerm = p.engineHeatDissipation * Math.abs(HEAT.assumedThrust) * dt
+    const engineTerm = p.inMotion ? p.engineHeatDissipation * Math.abs(HEAT.assumedThrust) * dt : 0
     control = -Math.min(p.heatDissipation * dt + engineTerm, beforeControl)
   } else if (beforeControl < 0) {
     control = Math.min(p.heatGeneration * dt, -beforeControl)
