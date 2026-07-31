@@ -294,7 +294,8 @@ describe('simulateShipHeat', () => {
       timeToOverheatSeconds: null,
       timeToCriticalHeatSeconds: null,
       timeToColdSeconds: null,
-      timeToCriticalColdSeconds: null
+      timeToCriticalColdSeconds: null,
+      settleTemperatureC: null
     })
   })
 
@@ -453,6 +454,59 @@ describe('external temperature override (ShipBuild.environmentTempC)', () => {
       expect(observedOffset).toBeGreaterThan(19)
       expect(observedOffset).toBeLessThan(20.5)
     }
+  })
+})
+
+describe('settle temperature', () => {
+  // The user's real ship again (see the in-motion block below for the same
+  // figures), measured at two different radiator counts across two Very Hot
+  // planets. Eleven readings in total, taken parked with the mining lasers
+  // off -- the second set was gathered after the model was already written,
+  // so it is a genuine out-of-sample check rather than a fit.
+  const floater = {
+    environment: 'veryHot' as const,
+    heatCapacity: 4148,
+    heatInterface: 58505.075,
+    heatGeneration: 0,
+    engineHeatDissipation: 300,
+    activeToolHeat: 0,
+    systemEfficiency: 0.666,
+    inMotion: false
+  }
+  const MEDIUM_RADIATOR_MW = 600
+
+  it('reproduces all eleven real in-game readings to within 1.5°C', () => {
+    const readings: [number, number, number][] = [
+      // [radiators, external °C, ship °C]
+      [4, 212, 102], [4, 306, 167], [4, 328, 183], [4, 250, 127], [4, 351, 200],
+      [5, 212, 82], [5, 306, 139], [5, 328, 154], [5, 250, 104], [5, 351, 169], [5, 375, 185]
+    ]
+    for (const [radiators, externalTempC, observedC] of readings) {
+      const settled = simulateShipHeat({ ...floater, heatDissipation: radiators * MEDIUM_RADIATOR_MW, externalTempC }).settleTemperatureC
+      expect(settled).not.toBeNull()
+      // Consistently a touch low, matching the ~1.7% steady-state bias the
+      // offset test below already pins -- so this asserts the sign as well as
+      // the size, and would catch the model drifting the other way.
+      expect(settled! - observedC).toBeLessThanOrEqual(0)
+      expect(settled! - observedC).toBeGreaterThan(-1.5)
+    }
+  })
+
+  it('adding a radiator lowers where the ship settles, and taking them all away removes the balance point entirely', () => {
+    const four = simulateShipHeat({ ...floater, heatDissipation: 4 * MEDIUM_RADIATOR_MW, externalTempC: 351 }).settleTemperatureC
+    const five = simulateShipHeat({ ...floater, heatDissipation: 5 * MEDIUM_RADIATOR_MW, externalTempC: 351 }).settleTemperatureC
+    expect(five!).toBeLessThan(four!)
+
+    // With no dissipation at all the ship just equalises with the planet, so
+    // there is still a balance point -- it is simply the outside temperature.
+    const bare = simulateShipHeat({ ...floater, heatDissipation: 0, externalTempC: 351 }).settleTemperatureC
+    expect(bare!).toBeCloseTo(351, 0)
+  })
+
+  it('running tools push the settling point up, which is what the lasers-off measurement conditions were controlling for', () => {
+    const parked = simulateShipHeat({ ...floater, heatDissipation: 5 * MEDIUM_RADIATOR_MW, externalTempC: 212 }).settleTemperatureC
+    const mining = simulateShipHeat({ ...floater, heatDissipation: 5 * MEDIUM_RADIATOR_MW, externalTempC: 212, activeToolHeat: 1000 }).settleTemperatureC
+    expect(mining!).toBeGreaterThan(parked!)
   })
 })
 

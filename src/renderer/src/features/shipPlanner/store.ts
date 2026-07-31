@@ -116,6 +116,8 @@ interface ShipPlannerStore extends ShipPlannerState {
   setPartMode: (partKey: string, mode: string) => void
   /** Sets a hasActiveSkill part key's active/inactive override — see ShipBuild.activeOverrides. Passing `true` (the default) removes the override entirely, same "absent key means default" convention as setPartMode. */
   setPartActive: (partKey: string, active: boolean) => void
+  /** Bulk form of setPartActive, for the Power section's whole-system group toggles (see shipLogic.SHIP_SYSTEM_GROUPS) — one store write for the whole group rather than one per part. */
+  setPartsActive: (partKeys: string[], active: boolean) => void
   /** Sets a part key's Auto-Fill lock — see ShipBuild.lockedParts. Passing `false` (the default) removes the override entirely, same "absent key means default" convention as setPartMode/setPartActive. */
   setPartLocked: (partKey: string, locked: boolean) => void
   /** Sets the build's heat-simulation environment — see ShipBuild.environment. */
@@ -222,6 +224,18 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
           const activeOverrides = { ...(build.activeOverrides ?? {}) }
           if (active) delete activeOverrides[partKey]
           else activeOverrides[partKey] = false
+          return { builds: { ...st.builds, [st.activeBuildId]: { ...build, activeOverrides } } }
+        }),
+
+      setPartsActive: (partKeys, active) =>
+        set((st) => {
+          const build = st.builds[st.activeBuildId]
+          if (!build) return st
+          const activeOverrides = { ...(build.activeOverrides ?? {}) }
+          for (const partKey of partKeys) {
+            if (active) delete activeOverrides[partKey]
+            else activeOverrides[partKey] = false
+          }
           return { builds: { ...st.builds, [st.activeBuildId]: { ...build, activeOverrides } } }
         }),
 

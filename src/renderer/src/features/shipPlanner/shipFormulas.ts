@@ -527,6 +527,8 @@ export interface ShipHeatResult {
   timeToColdSeconds: number | null
   /** Same simulation, past Cold -- the game's more severe `CriticalCold` tier. Always >= timeToColdSeconds when both are non-null. `Freeze` (between Cold and CriticalCold in the game's own state machine) has no modeled crossing point -- see this section's own top-level doc comment for why. */
   timeToCriticalColdSeconds: number | null
+  /** Display °C the ship eventually settles at, once inflow and dissipation balance -- see settleHeat(). Null when there is no balance point (heat rises without bound) or the ship has no heat capacity. */
+  settleTemperatureC: number | null
 }
 
 /**
@@ -575,6 +577,44 @@ function simulateTimeToThresholds(
 }
 
 /**
+ * The temperature the ship eventually settles at: the heat pool where one
+ * timestep produces no net change, i.e. where the environmental inflow
+ * (Term A), running tools (Term B) and the radiators/heaters (the control
+ * term) exactly balance.
+ *
+ * Solved by bisection rather than by simulating forward until the change
+ * goes to zero. `heatStep`'s net change is monotonically non-increasing in
+ * the current heat -- Term A's pull toward equilibrium shrinks as heat
+ * rises, Term B doesn't depend on heat at all, and the control term only
+ * ever gets more negative -- so a sign change brackets exactly one root and
+ * ~200 halvings resolve it to floating-point precision. Forward simulation
+ * would have to run for however long the approach takes (minutes of game
+ * time at 0.25s steps) and would only ever get asymptotically close.
+ *
+ * Returns null when the ship has no heat capacity (nothing to hold heat) or
+ * when no balance point exists in the searched range -- a ship whose
+ * dissipation can never catch up rises without bound.
+ */
+export function settleHeat(p: ShipHeatParams): number | null {
+  if (p.heatCapacity <= 0) return null
+  const net = (heat: number): number => heatStep(p, heat, HEAT.simStepSeconds).heatChange
+  // Bracket generously in internal-temperature units: the game's own ladder
+  // spans roughly -50..75, and a hot planet with no radiators can settle
+  // well past that.
+  let lo = -1000 * p.heatCapacity
+  let hi = 5000 * p.heatCapacity
+  const netLo = net(lo)
+  const netHi = net(hi)
+  if (netLo < 0 || netHi > 0) return null // no crossing inside the bracket
+  for (let i = 0; i < 200; i++) {
+    const mid = (lo + hi) / 2
+    if (net(mid) > 0) lo = mid
+    else hi = mid
+  }
+  return (lo + hi) / 2
+}
+
+/**
  * Starts from a neutral baseline (0 internal, ~17.3°C display -- the same
  * reference point `displayTemperature`/`internalTemperature` are built
  * around) and forward-simulates toward both the hot-side ladder
@@ -606,7 +646,8 @@ export function simulateShipHeat(p: ShipHeatParams): ShipHeatResult {
       timeToOverheatSeconds: null,
       timeToCriticalHeatSeconds: null,
       timeToColdSeconds: null,
-      timeToCriticalColdSeconds: null
+      timeToCriticalColdSeconds: null,
+      settleTemperatureC: null
     }
   }
   const currentHeat = 0
@@ -623,6 +664,7 @@ export function simulateShipHeat(p: ShipHeatParams): ShipHeatResult {
 
   const rising = simulateTimeToThresholds(p, currentHeat, 'rising', overheatThresholdHeat, criticalHeatThresholdHeat)
   const falling = simulateTimeToThresholds(p, currentHeat, 'falling', coldThresholdHeat, criticalColdThresholdHeat)
+  const settleInternal = settleHeat(p)
 
   return {
     heatChangePerSecond: oneSecond.heatChange,
@@ -630,6 +672,7 @@ export function simulateShipHeat(p: ShipHeatParams): ShipHeatResult {
     timeToOverheatSeconds: rising.near,
     timeToCriticalHeatSeconds: rising.far,
     timeToColdSeconds: falling.near,
-    timeToCriticalColdSeconds: falling.far
+    timeToCriticalColdSeconds: falling.far,
+    settleTemperatureC: settleInternal === null ? null : displayTemperature(settleInternal / p.heatCapacity)
   }
 }

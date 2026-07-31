@@ -54,6 +54,31 @@ const SHIP_PARTS: ShipPartDef[] = [
     category: 'Ammunition',
     stats: {}
   },
+  // Two battery types with deliberately different characteristics, so the
+  // capacity-weighted averaging has something to weight: the big one is 100x
+  // the capacity of the small one and should dominate the ship's figures.
+  {
+    key: 'battery__big-cell',
+    itemName: 'Big Cell',
+    category: 'Battery',
+    stats: {
+      powerStorage: { value: 10000, unit: 'MAs' },
+      maxChargeSpeed: { value: 1000, unit: 'MA' },
+      theoreticalEfficiency: { value: 0.7, unit: '%' },
+      selfDischarge: { value: 0.0001, unit: '%/s' }
+    }
+  },
+  {
+    key: 'battery__small-cell',
+    itemName: 'Small Cell',
+    category: 'Battery',
+    stats: {
+      powerStorage: { value: 100, unit: 'MAs' },
+      maxChargeSpeed: { value: 500, unit: 'MA' },
+      theoreticalEfficiency: { value: 1, unit: '%' },
+      selfDischarge: { value: 0.008, unit: '%/s' }
+    }
+  },
   {
     key: 'mining-laser__basic-laser',
     itemName: 'Basic Laser',
@@ -444,11 +469,17 @@ describe('power usage breakdown by category', () => {
     expect(totals.powerUsageBoost).toBe(60 + 25 * 3) // 60 + 75 = 135
   })
 
-  it('splits the shared powerUsage stat key by category into Mining Lasers vs every other module', () => {
+  it('splits the shared powerUsage stat key by category into Mining Lasers, Shields, and every other module', () => {
     const totals = computeShipTotals({ 'mining-laser__basic-laser': 2, 'radar__weak-detector': 1, 'shield__basic-shield': 1 })
     expect(totals.powerUsageMiningLasers).toBe(200) // 100 * 2, Mining Laser category only
-    expect(totals.powerUsageOtherModules).toBe(35) // 20 (Radar) + 15 (Shield) -- everything else sharing the same key
-    expect(totals.raw.powerUsage).toBe(235) // the unsplit raw sum, for reference -- 200 + 35
+    expect(totals.powerUsageShields).toBe(15) // the shield's own baseline draw, reported next to its regen draw
+    expect(totals.powerUsageOtherModules).toBe(20) // 20 (Radar) -- everything left sharing the same key
+    expect(totals.raw.powerUsage).toBe(235) // the unsplit raw sum, for reference -- 200 + 15 + 20
+  })
+
+  it('itemises Other Modules for the breakdown panel, excluding the two categories with their own cards', () => {
+    const totals = computeShipTotals({ 'mining-laser__basic-laser': 2, 'radar__weak-detector': 1, 'shield__basic-shield': 1 })
+    expect(totals.powerUsageOtherModulesBreakdown.map((r) => [r.category, r.qty, r.powerUsage])).toEqual([['Radar', 1, 20]])
   })
 
   it('tracks Shield Regen draw as its own bucket, previously omitted from Usage entirely', () => {
@@ -456,17 +487,90 @@ describe('power usage breakdown by category', () => {
     expect(totals.powerUsageShieldRegen).toBe(70) // 35 * 2, was never counted at all before this fix
   })
 
-  it('Usage (Total) sums every bucket -- Engines + Boost + Shield Regen + the full unsplit powerUsage', () => {
-    const totals = computeShipTotals({
+  it('Total Usage sums every bucket -- Engines + Boost + Shield Regen + the full unsplit powerUsage -- while in motion', () => {
+    const build = {
       'engine__ion-thruster': 1,
       'booster__mini-booster': 1,
       'mining-laser__basic-laser': 1,
       'radar__weak-detector': 1,
       'shield__basic-shield': 1
-    })
+    }
+    const totals = computeShipTotals(build, {}, {}, {}, 'temperate', undefined, true)
     // Engines 40, Boost 60+25=85, Shield Regen 35, powerUsage 100+20+15=135 -> total 295
     expect(totals.powerUsage).toBe(40 + 85 + 35 + 135)
     expect(totals.powerUsage).toBe(295)
+  })
+
+  it('drops Engine and Boost draw from the total while stationary -- a parked ship is not running its engines', () => {
+    const build = {
+      'engine__ion-thruster': 1,
+      'booster__mini-booster': 1,
+      'mining-laser__basic-laser': 1,
+      'radar__weak-detector': 1,
+      'shield__basic-shield': 1
+    }
+    const parked = computeShipTotals(build) // stationary is the default
+    expect(parked.powerUsage).toBe(35 + 135) // Shield Regen + powerUsage only
+    // The per-bucket figures are unchanged -- the cards still report what the
+    // engines *would* draw, they just stop counting toward the total.
+    expect(parked.powerUsageEngines).toBe(40)
+    expect(parked.powerUsageBoost).toBe(85)
+  })
+
+  it('reports battery runtime from the production-vs-usage balance, and null when production keeps up', () => {
+    // basic-laser draws 100; with no generator at all the batteries carry it.
+    const draining = computeShipTotals({ 'mining-laser__basic-laser': 1, 'battery__big-cell': 1 })
+    expect(draining.batteryRuntimeSeconds).toBeCloseTo(10000 / 100, 9)
+
+    const idle = computeShipTotals({ 'battery__big-cell': 1 })
+    expect(idle.batteryRuntimeSeconds).toBeNull() // nothing drawing -- never empties
+
+    // A generator that covers the draw means the batteries never empty either.
+    const covered = computeShipTotals({ 'mining-laser__basic-laser': 1, 'battery__big-cell': 1, 'power-generator__fusion-generator': 10 })
+    expect(covered.batteryRuntimeSeconds).toBeNull() // 150 produced vs 100 drawn
+  })
+})
+
+describe('battery stats aggregate by capacity, not by summing', () => {
+  it('Max Charge Speed sums (the CDB default), while Efficiency and Self-Discharge are capacity-weighted means', () => {
+    const totals = computeShipTotals({ 'battery__big-cell': 1, 'battery__small-cell': 1 })
+    expect(totals.powerStorage).toBe(10100)
+    expect(totals.batteryChargeSpeed).toBe(1500) // 1000 + 500 -- the attribute carries no aggregate flag
+
+    // Summing these two would give 1.7 ("170% efficient") and 0.0081; the
+    // real figure is the mean each cell contributes in proportion to how much
+    // charge it actually holds, so the 100x-larger cell all but decides it.
+    expect(totals.batteryEfficiency!).toBeCloseTo((10000 * 0.7 + 100 * 1) / 10100, 12)
+    expect(totals.batteryEfficiency!).toBeCloseTo(0.703, 3)
+    expect(totals.batterySelfDischarge!).toBeCloseTo((10000 * 0.0001 + 100 * 0.008) / 10100, 12)
+  })
+
+  it('a patch that changes a cell\'s capacity changes how much that cell counts toward the ship average', () => {
+    // Same two cells, but ten of the small ones: their combined 1000 MAs is
+    // now a tenth of the pack, and the average moves measurably toward theirs.
+    const one = computeShipTotals({ 'battery__big-cell': 1, 'battery__small-cell': 1 })
+    const ten = computeShipTotals({ 'battery__big-cell': 1, 'battery__small-cell': 10 })
+    expect(ten.batteryEfficiency!).toBeGreaterThan(one.batteryEfficiency!)
+    expect(ten.batteryEfficiency!).toBeCloseTo((10000 * 0.7 + 1000 * 1) / 11000, 12)
+  })
+
+  it('a ship with no batteries reports no battery characteristics at all, rather than a misleading zero', () => {
+    const totals = computeShipTotals({ 'mining-laser__basic-laser': 1 })
+    expect(totals.batteryEfficiency).toBeNull()
+    expect(totals.batterySelfDischarge).toBeNull()
+    expect(totals.batteryChargeSpeed).toBe(0)
+  })
+})
+
+describe('whole-system group toggles', () => {
+  it('switches off a category with no in-game active skill, dropping its output but keeping it installed', () => {
+    const on = computeShipTotals({ 'power-generator__fusion-generator': 4 })
+    const off = computeShipTotals({ 'power-generator__fusion-generator': 4 }, {}, {}, { 'power-generator__fusion-generator': false })
+    expect(on.powerGenerationGenerators).toBe(60)
+    expect(off.powerGenerationGenerators).toBe(0)
+    // Still bolted to the ship: its System Requirements draw doesn't go away
+    // just because it isn't producing.
+    expect(off.systemRequirements).toBe(on.systemRequirements)
   })
 })
 

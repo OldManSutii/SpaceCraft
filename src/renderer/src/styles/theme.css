@@ -287,6 +287,10 @@ button.danger:hover {
   width: 560px;
   max-height: 80vh;
 }
+.module-power-panel {
+  width: 560px;
+  max-height: 80vh;
+}
 .blueprint-manager-bulk-row {
   display: flex;
   gap: 8px;

@@ -85,9 +85,18 @@
 }
 
 /* Totals summary */
+/* One card size for every section. Two things were making the sections look
+   like different tables: the 90px floor let the denser rows (Heat, Power)
+   pack cards half the width of the Engine row's, and `auto-fit` collapsed
+   the unused tracks on a short row so its handful of cards stretched wider
+   than everything else (Mining's 5 came out ~20% oversized). `auto-fill`
+   keeps those tracks, so every row lands on the same column grid and every
+   card is the same width — at a 150px floor that is the Engine row's own
+   ~6-across sizing, which is what fits a "1,234.5 / 6,789" value on one
+   line. */
 .ship-planner-view .hull-totals-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 10px;
   margin-bottom: 12px;
 }
@@ -178,6 +187,19 @@
   color: var(--teal);
   border-color: var(--teal);
 }
+/* The Power section's "Running:" row — same pill idiom as the environment
+   presets, wrapping rather than squeezing when a build carries every system. */
+.ship-planner-view .ship-systems-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.ship-planner-view .ship-systems-picker .env-motion-btn {
+  margin-left: 0;
+}
 .ship-planner-view .hull-stat {
   display: flex;
   flex-direction: column;
@@ -186,6 +208,24 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 8px 10px;
+}
+/* A stat card that opens a breakdown. Rendered as a <button>, so it needs the
+   button defaults stripped back to the plain card look before adding the
+   affordance. */
+.ship-planner-view button.hull-stat--clickable {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ship-planner-view button.hull-stat--clickable:hover {
+  border-color: var(--teal);
+}
+.ship-planner-view .hull-stat-note {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  font-style: italic;
 }
 .ship-planner-view .hull-stat-label {
   font-family: var(--font-mono);

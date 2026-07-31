@@ -4,8 +4,10 @@ import { computeShipTotals } from '../shipLogic'
 import { useSendToCraftingPlan } from '../handoff'
 import { useSettingsStore } from '../../../store/settings'
 import { useBlueprintOwnershipStore } from '../../craftingCalculator/blueprintStore'
-import { fmt } from '../../craftingCalculator/format'
+import { fmt, formatDuration } from '../../craftingCalculator/format'
 import { itemValue, itemCraftWeight } from '../../../data/itemInfo'
+import { SHIP_PARTS_BY_KEY } from '../data'
+import { SHIP_SYSTEM_GROUPS } from '../shipLogic'
 import {
   isIntegrityCritical,
   isIntegrityWarning,
@@ -19,16 +21,45 @@ import {
 import AddedPartsList from './AddedPartsList'
 import AutoFillModal from './AutoFillModal'
 import PatchLoadoutManager from './PatchLoadoutManager'
+import ModulePowerBreakdown from './ModulePowerBreakdown'
 
 type StatStatus = 'critical' | 'warning' | undefined
 
-function Stat({ label, value, status }: { label: string; value: string; status?: StatStatus }): React.JSX.Element {
-  return (
-    <div className={`hull-stat${status ? ` hull-stat--${status}` : ''}`}>
+/**
+ * `note` is a small qualifier under the value, for a figure that is shown
+ * but deliberately not counted (Engine draw while parked). `onClick` turns
+ * the whole card into a button — used by Other Modules, which is a residual
+ * total worth being able to open up.
+ */
+function Stat({
+  label,
+  value,
+  status,
+  note,
+  onClick
+}: {
+  label: string
+  value: string
+  status?: StatStatus
+  note?: string
+  onClick?: () => void
+}): React.JSX.Element {
+  const className = `hull-stat${status ? ` hull-stat--${status}` : ''}${onClick ? ' hull-stat--clickable' : ''}`
+  const body = (
+    <>
       <span className="hull-stat-label">{label}</span>
       <span className="hull-stat-value">{value}</span>
-    </div>
+      {note && <span className="hull-stat-note">{note}</span>}
+    </>
   )
+  if (onClick) {
+    return (
+      <button type="button" className={className} onClick={onClick} title="Show the per-module breakdown">
+        {body}
+      </button>
+    )
+  }
+  return <div className={className}>{body}</div>
 }
 
 export default function ShipTotalsPanel(): React.JSX.Element {
@@ -36,11 +67,13 @@ export default function ShipTotalsPanel(): React.JSX.Element {
   const setEnvironment = useShipPlannerStore((s) => s.setEnvironment)
   const setEnvironmentTempC = useShipPlannerStore((s) => s.setEnvironmentTempC)
   const setInMotion = useShipPlannerStore((s) => s.setInMotion)
+  const setPartsActive = useShipPlannerStore((s) => s.setPartsActive)
   const sendToCraftingPlan = useSendToCraftingPlan()
   const showUnobtainable = useSettingsStore((s) => s.showUnobtainable)
   const ownedRecipeKeys = useBlueprintOwnershipStore((s) => s.ownedRecipeKeys)
   const [showAutoFill, setShowAutoFill] = useState(false)
   const [showPatchLoadout, setShowPatchLoadout] = useState(false)
+  const [showModulePower, setShowModulePower] = useState(false)
 
   // showUnobtainable/ownedRecipeKeys feed computeShipTotals indirectly
   // (materialsNeeded -> bestRecipeInputs -> bestOwnedRecipeIndex reads both
@@ -64,6 +97,20 @@ export default function ShipTotalsPanel(): React.JSX.Element {
   const externalTempC = resolveExternalTempC(activeBuild.environment ?? DEFAULT_SHIP_ENVIRONMENT, activeBuild.environmentTempC)
   const inMotion = activeBuild.inMotion ?? false
   const hasAddedParts = Object.values(activeBuild.parts).some((qty) => qty > 0)
+
+  // Whole-system toggles: one button per group of part categories, showing
+  // only the groups this build actually carries. A group reads as on when
+  // every one of its placed parts is on, so clicking it once always takes
+  // the whole group to a single known state rather than inverting a mixture.
+  const systemGroups = useMemo(() => {
+    const activeOverrides = activeBuild.activeOverrides ?? {}
+    return SHIP_SYSTEM_GROUPS.map((group) => {
+      const partKeys = Object.entries(activeBuild.parts)
+        .filter(([key, qty]) => qty > 0 && group.categories.includes(SHIP_PARTS_BY_KEY[key]?.category as never))
+        .map(([key]) => key)
+      return { ...group, partKeys, on: partKeys.length > 0 && partKeys.every((key) => activeOverrides[key] !== false) }
+    }).filter((group) => group.partKeys.length > 0)
+  }, [activeBuild.parts, activeBuild.activeOverrides])
   const materialRows = Object.entries(t.materialsNeeded)
 
   const systemSupportStatus: StatStatus = isSystemSupportWarning(t.systemSupport, t.systemRequirements)
@@ -78,6 +125,17 @@ export default function ShipTotalsPanel(): React.JSX.Element {
   // placed, which is below the threshold but isn't a finding about the ship.
   const maneuverabilityStatus: StatStatus =
     hasAddedParts && isManeuverabilityWarning(t.maneuverability) ? 'warning' : undefined
+  // Where the ship ends up relative to the same ladder the Time to ...
+  // cards report against, so the settled figure carries its own verdict
+  // rather than needing to be read against them.
+  const shipTemperatureStatus: StatStatus =
+    t.settleTemperatureC === null
+      ? 'critical' // no balance point at all: heat rises without bound
+      : t.timeToCriticalHeatSeconds !== null
+        ? 'critical'
+        : t.timeToOverheatSeconds !== null || t.timeToColdSeconds !== null
+          ? 'warning'
+          : undefined
   const decorationStatus: StatStatus = t.decorationPointsUsed > t.decorationCapacity ? 'critical' : undefined
   const moduleSlotStatus: StatStatus = t.moduleSlotsUsed > t.moduleSlotCapacity ? 'critical' : undefined
   // Any of the 5 Mining Laser stats being present at all means a Mining Laser is in the
@@ -134,7 +192,7 @@ export default function ShipTotalsPanel(): React.JSX.Element {
   return (
     <div className="hull-totals">
       <div className="plan-panel-header">
-        <div className="plan-section-label">Current Status</div>
+        <div className="plan-section-label">Hull Status</div>
         {autoFillButton}
       </div>
       {autoFillModal}
@@ -146,7 +204,8 @@ export default function ShipTotalsPanel(): React.JSX.Element {
         <Stat label="Ship Points" value={fmt(t.shipPoints)} />
         <Stat label="Hull" value={`${fmt(t.effectiveHull)} / ${fmt(t.hullRaw)}`} />
         <Stat label="Frame" value={fmt(t.raw.frame ?? 0)} />
-        <Stat label="Weight" value={`${fmt(t.raw.weight ?? 0)} t`} />
+        <Stat label="Solid Storage" value={`${fmt(t.solidStorage)} su`} />
+        <Stat label="Fluid Storage" value={`${fmt(t.fluidStorage)} L`} />
         <Stat label="Decoration" value={`${fmt(t.decorationPointsUsed)} / ${fmt(t.decorationCapacity)} DP`} status={decorationStatus} />
         <Stat label="Module Slots" value={`${fmt(t.moduleSlotsUsed)} / ${fmt(t.moduleSlotCapacity)}`} status={moduleSlotStatus} />
       </div>
@@ -204,24 +263,20 @@ export default function ShipTotalsPanel(): React.JSX.Element {
             />
             <span className="env-temp-unit">°C</span>
           </label>
-          <button
-            type="button"
-            className={`env-motion-btn${inMotion ? ' active' : ''}`}
-            aria-pressed={inMotion}
-            title={
-              inMotion
-                ? 'Engines running: their Engine Heat Dissipation counts toward cooling. Click for stationary.'
-                : "Stationary: engines contribute no cooling, matching in-game readings taken parked. Click for in motion."
-            }
-            onClick={() => setInMotion(!inMotion)}
-          >
-            {inMotion ? 'In motion' : 'Stationary'}
-          </button>
         </div>
       </div>
       <div className="hull-totals-grid">
+        <Stat
+          label="Ship Temperature"
+          value={t.settleTemperatureC === null ? '—' : `${t.settleTemperatureC.toFixed(1)}°C`}
+          status={shipTemperatureStatus}
+        />
         <Stat label="Heat Capacity" value={`${fmt(t.raw.heatCapacity ?? 0)} MJ/K`} />
-        <Stat label="Heat Interface" value={fmt(t.heatInterfaceShip)} />
+        {/* Floored, not rounded: the game itself shows Heat Interface as a
+            whole number, and a planner reading 58,506 against an in-game
+            58,505 sends you looking for a data bug that isn't there. Only
+            the display is floored — every calculation uses the full value. */}
+        <Stat label="Heat Interface" value={fmt(Math.floor(t.heatInterfaceShip))} />
         <Stat label="Heat Generated" value={`${fmt(t.heatGeneration)} MW`} />
         <Stat label="Heat Dissipated" value={`${fmt(t.heatDissipation)} MW`} />
         <Stat label="Engine Dissipation" value={fmt(t.engineHeatDissipation)} />
@@ -251,22 +306,83 @@ export default function ShipTotalsPanel(): React.JSX.Element {
         />
       </div>
 
-      <div className="plan-section-label">Power</div>
-      <div className="hull-totals-grid">
-        <Stat label="Production (Generators)" value={`${fmt(t.powerGenerationGenerators)} MA`} />
-        <Stat label="Production (Solar)" value={`${fmt(t.powerGenerationSolar)} MA`} />
-        <Stat label="Usage (Engines)" value={`${fmt(t.powerUsageEngines)} MA`} />
-        <Stat label="Usage (Boost)" value={`${fmt(t.powerUsageBoost)} MA`} />
-        <Stat label="Usage (Mining Lasers)" value={`${fmt(t.powerUsageMiningLasers)} MA`} />
-        <Stat label="Usage (Shield Regen)" value={`${fmt(t.powerUsageShieldRegen)} MA`} />
-        <Stat label="Usage (Other Modules)" value={`${fmt(t.powerUsageOtherModules)} MA`} />
-        <Stat label="Usage (Total)" value={`${fmt(t.powerUsage)} MA`} />
-        <Stat label="Storage" value={`${fmt(t.powerStorage)} MAs`} />
+      <div className="plan-panel-header">
+        <div className="plan-section-label">Power</div>
+        {/* What the ship is *doing* belongs with the power budget, not with
+            the environment: every one of these switches changes both the
+            draw below and (for the lasers, via their active-tool heat, and
+            the engines, via their dissipation) the heat figures above. */}
+        <div className="ship-systems-picker">
+          <span>Running:</span>
+          <button
+            type="button"
+            className={`env-motion-btn${inMotion ? ' active' : ''}`}
+            aria-pressed={inMotion}
+            title={
+              inMotion
+                ? 'Engines running: they draw power, and their Engine Heat Dissipation counts toward cooling. Click for stationary.'
+                : 'Stationary: engines draw no power and contribute no cooling, matching in-game readings taken parked. Click for in motion.'
+            }
+            onClick={() => setInMotion(!inMotion)}
+          >
+            {inMotion ? 'In motion' : 'Stationary'}
+          </button>
+          {systemGroups.map((group) => (
+            <button
+              key={group.id}
+              type="button"
+              className={`env-motion-btn${group.on ? ' active' : ''}`}
+              aria-pressed={group.on}
+              title={`Switch all ${group.partKeys.length} placed ${group.label.toLowerCase()} ${group.on ? 'off' : 'on'}.`}
+              onClick={() => setPartsActive(group.partKeys, !group.on)}
+            >
+              {group.label}
+            </button>
+          ))}
+        </div>
       </div>
+      <div className="hull-totals-grid">
+        <Stat label="Generators" value={`${fmt(t.powerGenerationGenerators)} MA`} />
+        <Stat label="Solar" value={`${fmt(t.powerGenerationSolar)} MA`} />
+        <Stat
+          label="Engine / Boosted"
+          value={`${fmt(t.powerUsageEngines)} / ${fmt(t.powerUsageBoost)} MA`}
+          note={inMotion ? undefined : 'not counted while stationary'}
+        />
+        <Stat label="Mining Lasers" value={`${fmt(t.powerUsageMiningLasers)} MA`} />
+        <Stat label="Shield / Regen" value={`${fmt(t.powerUsageShields)} / ${fmt(t.powerUsageShieldRegen)} MA`} />
+        <Stat
+          label="Other Modules"
+          value={`${fmt(t.powerUsageOtherModules)} MA`}
+          onClick={() => setShowModulePower(true)}
+        />
+        <Stat label="Total Usage" value={`${fmt(t.powerUsage)} MA`} />
+        <Stat label="Storage" value={`${fmt(t.powerStorage)} MAs`} />
+        <Stat
+          label="Runtime"
+          value={t.batteryRuntimeSeconds === null ? 'Never empties' : formatDuration(t.batteryRuntimeSeconds)}
+        />
+        <Stat label="Max Charge Speed" value={`${fmt(t.batteryChargeSpeed)} MA`} />
+        <Stat
+          label="Theoretical Efficiency"
+          value={t.batteryEfficiency === null ? '—' : `${(t.batteryEfficiency * 100).toFixed(0)}%`}
+        />
+        <Stat
+          label="Self-Discharge"
+          value={t.batterySelfDischarge === null ? '—' : `${(t.batterySelfDischarge * 100).toFixed(2)}% / s`}
+        />
+      </div>
+      {showModulePower && (
+        <ModulePowerBreakdown
+          rows={t.powerUsageOtherModulesBreakdown}
+          total={t.powerUsageOtherModules}
+          onClose={() => setShowModulePower(false)}
+        />
+      )}
 
       <div className="plan-section-label">Engine</div>
       <div className="hull-totals-grid">
-        <Stat label="Engine Force" value={`${fmt(t.engineForce)} t`} status={t.isUnderpowered ? 'critical' : undefined} />
+        <Stat label="Weight / Force" value={`${fmt(t.raw.weight ?? 0)} / ${fmt(t.engineForce)}`} status={t.isUnderpowered ? 'critical' : undefined} />
         <Stat label="Thrust (attenuated)" value={`${fmt(t.attenuatedThrust)} / ${fmt(t.raw.thrust ?? 0)} raw`} />
         <Stat label="Boost Thrust (attenuated)" value={`${fmt(t.attenuatedBoostThrust)} / ${fmt(t.raw.boostThrust ?? 0)} raw`} />
         <Stat label="Speed" value={t.maxSpeed.toFixed(2)} />

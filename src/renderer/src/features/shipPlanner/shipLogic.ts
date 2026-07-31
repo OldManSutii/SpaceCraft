@@ -180,6 +180,42 @@ const MAX_AGGREGATED_STATS = new Set(['miningTier', 'lightAngle', 'scanningTier'
  * (CDB `skill` sheet: each skill's `displayAttributes` list is exactly the
  * set of stats that only apply while it's active).
  */
+/**
+ * Ship systems the planner lets you switch on and off as a whole, from the
+ * Power section's toggle row. Each maps to the part categories it covers.
+ *
+ * Two different things are being modeled here, deliberately under one
+ * control:
+ *  - `lasers`/`shields` cover categories whose parts carry a real
+ *    `hasActiveSkill` (the game genuinely has a "use this skill" state), so
+ *    the group buttons are just a bulk edit of the per-part Active toggles
+ *    that already existed.
+ *  - `generators`/`solar`/`lights` cover categories with no active skill in
+ *    the game data at all. There is no in-game per-generator on/off switch;
+ *    these are *planner scenario* switches, for answering "what does my
+ *    power budget look like at night" or "with the lights off" without
+ *    editing the build. They work through the same `activeOverrides` path,
+ *    which already skips everything outside ALWAYS_ON_STATS for an inactive
+ *    part — so switching generators off drops their `powerGeneration` while
+ *    keeping their weight, frame and System Requirements counted, which is
+ *    exactly right for a module that's installed but idle.
+ */
+export const SHIP_SYSTEM_GROUPS = [
+  { id: 'lasers', label: 'Mining lasers', categories: ['Mining Laser'] },
+  { id: 'shields', label: 'Shields', categories: ['Shield'] },
+  { id: 'generators', label: 'Generators', categories: ['Power Generator'] },
+  { id: 'solar', label: 'Solar panels', categories: ['Power Tools'] },
+  { id: 'lights', label: 'Lights', categories: ['Light'] }
+] as const
+
+/** Categories the group toggles above can switch even though their parts carry no `hasActiveSkill` — see SHIP_SYSTEM_GROUPS. */
+const SCENARIO_TOGGLEABLE_CATEGORIES: ReadonlySet<string> = new Set(['Power Generator', 'Power Tools', 'Light'])
+
+/** Whether a placed part can be switched off at all — a real in-game active skill, or one of the planner's own scenario-toggleable categories. */
+export function isPartToggleable(category: string, hasActiveSkill: boolean): boolean {
+  return hasActiveSkill || SCENARIO_TOGGLEABLE_CATEGORIES.has(category)
+}
+
 const ALWAYS_ON_STATS = new Set([
   'systemSupport',
   'systemRequirements',
@@ -219,7 +255,16 @@ function accumulateStatsGroup(
   thrustValues: number[],
   boostThrustValues: number[],
   active: boolean
-): { powerGenerationSolar: number; powerGenerationGenerators: number; powerUsageMiningLasers: number } {
+): {
+  powerGenerationSolar: number
+  powerGenerationGenerators: number
+  powerUsageMiningLasers: number
+  powerUsageShields: number
+  /** Σ powerStorage over this group's battery-carrying units — the denominator for the two capacity-weighted battery averages below. */
+  batteryStorage: number
+  batteryEfficiencyWeighted: number
+  batterySelfDischargeWeighted: number
+} {
   for (const [statKey, value] of Object.entries(statsBag)) {
     if (!active && !ALWAYS_ON_STATS.has(statKey)) continue
     if (MAX_AGGREGATED_STATS.has(statKey)) {
@@ -238,7 +283,31 @@ function accumulateStatsGroup(
     else if (category === 'Power Generator') powerGenerationGenerators = powerGen * qty
   }
   const powerUsageMiningLasers = active && category === 'Mining Laser' && statsBag.powerUsage ? statsBag.powerUsage * qty : 0
-  return { powerGenerationSolar, powerGenerationGenerators, powerUsageMiningLasers }
+  // The Shield category's own baseline draw, split out of the shared
+  // `powerUsage` key the same way Mining Lasers are — it is the shield just
+  // being switched on, distinct from `regenPowerConsumption` (the extra draw
+  // while it is actively regenerating), and the two are reported as one
+  // "Shield / Regen" pair rather than the baseline vanishing into "Other
+  // Modules".
+  const powerUsageShields = active && category === 'Shield' && statsBag.powerUsage ? statsBag.powerUsage * qty : 0
+  // Batteries' Theoretical Efficiency and Self-Discharge are per-cell
+  // properties, so a ship's figure is the capacity-weighted average of its
+  // cells, not a sum (summing gives nonsense like "480% efficient"). Weighted
+  // by each unit's own Power Storage *after* patches — a Battery Patch:
+  // Overload III doubles a BESS Module's capacity, which doubles how much
+  // that cell's characteristics count toward the ship average.
+  const storage = statsBag.powerStorage ?? 0
+  const hasBatteryStats = storage > 0 && (statsBag.theoreticalEfficiency !== undefined || statsBag.selfDischarge !== undefined)
+  const batteryStorage = hasBatteryStats ? storage * qty : 0
+  return {
+    powerGenerationSolar,
+    powerGenerationGenerators,
+    powerUsageMiningLasers,
+    powerUsageShields,
+    batteryStorage,
+    batteryEfficiencyWeighted: batteryStorage * (statsBag.theoreticalEfficiency ?? 0),
+    batterySelfDischargeWeighted: batteryStorage * (statsBag.selfDischarge ?? 0)
+  }
 }
 
 export interface ShipTotals {
@@ -294,6 +363,8 @@ export interface ShipTotals {
   timeToColdSeconds: number | null
   /** Past Cold -- the game's more severe Critical Cold tier. Currently unreachable by any build given this planner's 5 environments (none has a cold enough resting point) — see simulateShipHeat()'s own doc comment. */
   timeToCriticalColdSeconds: number | null
+  /** The display °C this ship eventually settles at in the selected environment — see shipFormulas.settleHeat(). Null when heat rises without bound. */
+  settleTemperatureC: number | null
 
   powerGenerationSolar: number
   powerGenerationGenerators: number
@@ -312,19 +383,41 @@ export interface ShipTotals {
    * Engine/Booster/Shield-regen draw entirely — see docs/V2-ROADMAP.md for
    * the CDB confirmation (`IsPowerContributor` flag) that all of these are
    * meant to count toward the same overall total.
+   *
+   * Scenario-dependent: Engine and Boost draw drop out while the ship is
+   * stationary (see ShipBuild.inMotion). Use `powerUsageAllSystems` for
+   * anything that must not move with that switch.
    */
   powerUsage: number
+  /** Every draw the build can produce, engines always included — what the game's own storage-covers-usage build rule is checked against, so a scenario switch can never turn an invalid ship valid. */
+  powerUsageAllSystems: number
   /** Engine category's baseline draw (CDB `EngineConsumption`) — was previously omitted from `powerUsage` entirely. */
   powerUsageEngines: number
   /** Booster + Engine boost-mode draw (CDB `BoostConsumption`) — was previously omitted from `powerUsage` entirely. */
   powerUsageBoost: number
   /** Mining Laser category's slice of the shared `powerUsage` stat key — split out by category, not a distinct CDB attribute. */
   powerUsageMiningLasers: number
-  /** Every other category sharing the `powerUsage` key (Light, Cockpit, Shield, Weapon, Tool Special, Heat Module, Heat Tools, Radar) — `raw.powerUsage` minus the Mining Laser slice. */
+  /** Shield category's slice of the shared `powerUsage` key — the shield's baseline draw while switched on, reported next to `powerUsageShieldRegen` rather than folded into Other Modules. */
+  powerUsageShields: number
+  /** Every remaining category sharing the `powerUsage` key (Light, Cockpit, Weapon, Tool Special, Heat Module, Heat Tools, Radar) — `raw.powerUsage` minus the Mining Laser and Shield slices. */
   powerUsageOtherModules: number
+  /** Per-item detail behind `powerUsageOtherModules`, for the breakdown panel. Sorted by draw, descending. */
+  powerUsageOtherModulesBreakdown: { itemName: string; category: string; qty: number; powerUsage: number }[]
   /** Shield category's regen-only draw (CDB `RegenPowerConsumption`) — was previously omitted from `powerUsage` entirely. */
   powerUsageShieldRegen: number
   powerStorage: number
+  /** Σ `BatteryChargeSpeed` (MA) — the game's default sum aggregation; the attribute carries no aggregate flag. */
+  batteryChargeSpeed: number
+  /** Capacity-weighted mean `BatteryEfficiency` across every battery-carrying part, as a 0..1 fraction. Null when the ship carries no batteries. */
+  batteryEfficiency: number | null
+  /** Capacity-weighted mean `BatteryWastage` (fraction of stored charge lost per second). Null when the ship carries no batteries. */
+  batterySelfDischarge: number | null
+  /** Seconds until the batteries run flat at the current production-vs-usage balance. Null when production covers usage (never empties) or there is nothing stored. */
+  batteryRuntimeSeconds: number | null
+  /** Σ `SolidStorage` (su) — cargo capacity for solid materials. */
+  solidStorage: number
+  /** Σ `FluidStorage` (L) — the game calls this attribute "Reservoir Size" on the item itself. */
+  fluidStorage: number
 
   engineForce: number
   /** After the multi-engine diminishing-returns rule — compare against raw.thrust (the naive linear sum) to see the effect. */
@@ -366,6 +459,11 @@ export function computeShipTotals(
   let powerGenerationSolar = 0
   let powerGenerationGenerators = 0
   let powerUsageMiningLasers = 0
+  let powerUsageShields = 0
+  let batteryStorageTotal = 0
+  let batteryEfficiencyWeighted = 0
+  let batterySelfDischargeWeighted = 0
+  const otherModuleDraw: Record<string, { itemName: string; category: string; qty: number; powerUsage: number }> = {}
   let cockpitCount = 0
   let moduleSlotCapacity = 0
   let moduleSlotsUsed = 0
@@ -393,9 +491,9 @@ export function computeShipTotals(
     } else if (INTERNAL_MODULE_CATEGORIES.has(resolved.category)) {
       moduleSlotsUsed += qty
     }
-    // Only a hasActiveSkill part can ever be inactive -- everything else always counts in full,
+    // Only a toggleable part can ever be inactive -- everything else always counts in full,
     // regardless of any stale/irrelevant activeOverrides entry that might exist for its key.
-    const active = !resolved.hasActiveSkill || (activeOverrides[key] ?? true)
+    const active = !isPartToggleable(resolved.category, resolved.hasActiveSkill) || (activeOverrides[key] ?? true)
 
     // Allocations let different quantities of the same part key carry
     // different patch loadouts (see ShipBuild.patches). Compute each
@@ -414,21 +512,33 @@ export function computeShipTotals(
     const unallocatedQty = qty - allocatedQty
 
     if (resolved.hasStats) {
+      const addGroup = (bag: Record<string, number>, groupQty: number): void => {
+        const power = accumulateStatsGroup(raw, bag, groupQty, resolved.category, thrustValues, boostThrustValues, active)
+        powerGenerationSolar += power.powerGenerationSolar
+        powerGenerationGenerators += power.powerGenerationGenerators
+        powerUsageMiningLasers += power.powerUsageMiningLasers
+        powerUsageShields += power.powerUsageShields
+        batteryStorageTotal += power.batteryStorage
+        batteryEfficiencyWeighted += power.batteryEfficiencyWeighted
+        batterySelfDischargeWeighted += power.batterySelfDischargeWeighted
+        // Everything else on the shared `powerUsage` key, itemised so the
+        // Other Modules card can be opened up. Accumulated per item name so
+        // allocations of the same part key (different patch loadouts) merge
+        // back into one row, which is how the player thinks of them.
+        const draw = active ? (bag.powerUsage ?? 0) : 0
+        if (draw > 0 && resolved.category !== 'Mining Laser' && resolved.category !== 'Shield') {
+          const row = (otherModuleDraw[resolved.itemName] ??= { itemName: resolved.itemName, category: resolved.category, qty: 0, powerUsage: 0 })
+          row.qty += groupQty
+          row.powerUsage += draw * groupQty
+        }
+      }
       for (const { patchKeys, effectiveQty } of effectiveAllocations) {
         if (effectiveQty <= 0) continue
         const patchedBag = { ...resolved.statsBag }
         if (patchKeys.length > 0) applyPatches(patchedBag, patchKeys)
-        const power = accumulateStatsGroup(raw, patchedBag, effectiveQty, resolved.category, thrustValues, boostThrustValues, active)
-        powerGenerationSolar += power.powerGenerationSolar
-        powerGenerationGenerators += power.powerGenerationGenerators
-        powerUsageMiningLasers += power.powerUsageMiningLasers
+        addGroup(patchedBag, effectiveQty)
       }
-      if (unallocatedQty > 0) {
-        const power = accumulateStatsGroup(raw, resolved.statsBag, unallocatedQty, resolved.category, thrustValues, boostThrustValues, active)
-        powerGenerationSolar += power.powerGenerationSolar
-        powerGenerationGenerators += power.powerGenerationGenerators
-        powerUsageMiningLasers += power.powerUsageMiningLasers
-      }
+      if (unallocatedQty > 0) addGroup(resolved.statsBag, unallocatedQty)
     } else {
       noStatsPieceCount += qty
     }
@@ -497,16 +607,34 @@ export function computeShipTotals(
     inMotion,
     systemEfficiency: efficiency
   })
-  // True total draw, hoisted because both the returned totals and the
-  // storage-covers-usage check below need it. See ShipTotals.powerUsage.
-  const totalPowerUsage =
-    (raw.powerConsumption ?? 0) + (raw.boostPowerConsumption ?? 0) + (raw.regenPowerConsumption ?? 0) + (raw.powerUsage ?? 0)
+  // Two totals, deliberately.
+  //
+  // `totalPowerUsageAllSystems` is every draw the build can produce, engines
+  // included — the figure the game's own storage-covers-usage build rule is
+  // checked against below. That rule decides whether a ship can be saved at
+  // all, so it must not move when the player flips a planner-side scenario
+  // switch: a build that the game would reject has to keep reporting as
+  // invalid whether or not you happen to be looking at the parked numbers.
+  //
+  // `totalPowerUsage` is the scenario total the Power section reports, where
+  // Engine and Boost draw only count while the ship is actually moving (the
+  // same `inMotion` switch the heat simulation uses). A ship parked to mine
+  // isn't spending 510 MA on engines it isn't running, and counting it made
+  // every stationary power budget look far worse than it is.
+  const enginePowerDraw = (raw.powerConsumption ?? 0) + (raw.boostPowerConsumption ?? 0)
+  const totalPowerUsageAllSystems = enginePowerDraw + (raw.regenPowerConsumption ?? 0) + (raw.powerUsage ?? 0)
+  const totalPowerUsage = totalPowerUsageAllSystems - (inMotion ? 0 : enginePowerDraw)
+  // How long the batteries last once production stops covering draw. Null
+  // when production keeps up (they never empty) — including the trivial case
+  // of a ship with nothing running at all.
+  const netDrain = totalPowerUsage - totalPowerGeneration
+  const batteryRuntime = netDrain > 0 && powerStorage > 0 ? powerStorage / netDrain : null
   const validityIssues: ShipValidityIssue[] = [
     checkCockpitCount(cockpitCount),
     ...checkInstallOnceCounts(installOnceCounts),
     checkPowerProduction(totalPowerGeneration),
     checkPowerStorage(powerStorage),
-    checkPowerStorageCoversUsage(powerStorage, totalPowerUsage),
+    checkPowerStorageCoversUsage(powerStorage, totalPowerUsageAllSystems),
     checkEngineForce(weight, engineForce),
     checkDecorationCap(decorationPointsUsed, decorationCapacity),
     checkModuleSlots(moduleSlotsUsed, moduleSlotCapacity)
@@ -543,16 +671,26 @@ export function computeShipTotals(
     timeToCriticalHeatSeconds: heatSim.timeToCriticalHeatSeconds,
     timeToColdSeconds: heatSim.timeToColdSeconds,
     timeToCriticalColdSeconds: heatSim.timeToCriticalColdSeconds,
+    settleTemperatureC: heatSim.settleTemperatureC,
 
     powerGenerationSolar,
     powerGenerationGenerators,
     powerUsage: totalPowerUsage,
+    powerUsageAllSystems: totalPowerUsageAllSystems,
     powerUsageEngines: raw.powerConsumption ?? 0,
     powerUsageBoost: raw.boostPowerConsumption ?? 0,
     powerUsageMiningLasers,
-    powerUsageOtherModules: (raw.powerUsage ?? 0) - powerUsageMiningLasers,
+    powerUsageShields,
+    powerUsageOtherModules: (raw.powerUsage ?? 0) - powerUsageMiningLasers - powerUsageShields,
+    powerUsageOtherModulesBreakdown: Object.values(otherModuleDraw).sort((a, b) => b.powerUsage - a.powerUsage),
     powerUsageShieldRegen: raw.regenPowerConsumption ?? 0,
     powerStorage,
+    batteryChargeSpeed: raw.maxChargeSpeed ?? 0,
+    batteryEfficiency: batteryStorageTotal > 0 ? batteryEfficiencyWeighted / batteryStorageTotal : null,
+    batterySelfDischarge: batteryStorageTotal > 0 ? batterySelfDischargeWeighted / batteryStorageTotal : null,
+    batteryRuntimeSeconds: batteryRuntime,
+    solidStorage: raw.solidStorage ?? 0,
+    fluidStorage: raw.reservoirSize ?? 0,
 
     engineForce,
     attenuatedThrust: thrustTotal,

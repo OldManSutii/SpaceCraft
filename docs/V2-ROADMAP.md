@@ -4151,3 +4151,132 @@ label, `aria-pressed` and `.active` styling; at 351°C Very Hot it moves Time
 to Overheat 73.8s → 88.9s and back (lower than the test's 121s because the
 loaded build has its mining lasers switched on); and the flag survives both a
 tab switch and a full app restart.
+
+## Post-v2.0 refinements #53: settled temperature, a reworked Power section, and the card grid unified
+
+A second timed dataset (same ship, 5 Medium Radiators instead of 4) arrived
+with a batch of display requests. The data first: it **validates the heat
+model out of sample**, since the model was already written when these
+readings were taken.
+
+| Radiators | External °C | Measured | Model |
+|---|---|---|---|
+| 4 | 212 / 306 / 328 / 250 / 351 | 102 / 167 / 183 / 127 / 200 | 101.2 / 166.3 / 182.3 / 126.8 / 199.1 |
+| 5 | 212 / 306 / 328 / 250 / 351 / 375 | 82 / 139 / 154 / 104 / 169 / 185 | 80.7 / 138.5 / 152.9 / 103.2 / 168.3 / 184.6 |
+
+Eleven readings, every one within 1.3°C, every error the same small
+undershoot — consistent with the ~1.7% steady-state bias refinements #51
+already pinned. Encoded as a golden test that asserts the *sign* as well as
+the size, so the model drifting the other way would fail.
+
+**Ship Temperature (new card).** `settleHeat()` solves for the heat pool
+where a timestep produces no net change, by bisection rather than by
+simulating forward until the rate decays. `heatStep`'s net change is
+monotonically non-increasing in current heat (Term A's pull weakens as heat
+rises, Term B doesn't depend on heat, the control term only gets more
+negative), so a sign change brackets exactly one root and ~200 halvings
+resolve it exactly — where forward simulation would run for minutes of game
+time and still only approach asymptotically. The card carries the same
+warning/critical colouring as the Time to ... cards it sits beside.
+
+**Power section, rebuilt.**
+- Cards renamed to bare labels ("Generators", not "Production (Generators)");
+  Engine and Boost combined into one "Engine / Boosted" card.
+- **Engine and Boost draw no longer count toward Total Usage while
+  stationary** — same `inMotion` switch the heat sim uses. A ship parked to
+  mine isn't spending 510 MA on engines it isn't running. The card still
+  shows the figures, with a "not counted while stationary" note.
+- **Two totals, deliberately.** `powerUsageAllSystems` (engines always
+  included) is what the game's storage-covers-usage *build rule* is checked
+  against; `powerUsage` is the scenario total the panel shows. A planner-side
+  scenario switch must never turn an invalid ship valid — caught by an
+  existing Auto-Fill test whose premise the first, single-total version broke.
+- **A "Running:" toggle row** above the cards: Stationary/In motion (moved
+  here from the Heat header — what the ship is *doing* belongs with the power
+  budget) plus one button per system group present in the build (mining
+  lasers, shields, generators, solar panels, lights). Lasers and shields bulk-
+  edit the per-part Active toggles that already existed; generators, solar and
+  lights have no active skill in the game data at all, so those are planner
+  *scenario* switches ("what does my budget look like at night") working
+  through the same `activeOverrides` path — which already keeps an inactive
+  part's weight, frame and System Requirements counted while dropping its
+  output. That is exactly right for a module that's installed but idle.
+- **Shield / Regen** splits the shield's baseline draw out of Other Modules
+  and reports it next to its regen draw.
+- **Other Modules is now clickable**, opening a per-item breakdown — it is a
+  residual figure, and on a real build it lumps radiators, lights, radars and
+  the cockpit together with no way to see which costs anything.
+- **Runtime**, **Max Charge Speed**, **Theoretical Efficiency**,
+  **Self-Discharge** added, matching the game's own `Power` stat category
+  (CDB `statCategory` sheet: PowerProduction, PowerStorage, BatteryChargeSpeed,
+  BatteryEfficiency, BatteryWastage).
+
+**Battery characteristics are capacity-weighted, not summed.** Efficiency and
+Self-Discharge are per-cell properties; summing them gives nonsense (The
+Floater's six cells sum to 480% efficient). Each cell contributes in
+proportion to the charge it actually holds — *after* patches, so a Battery
+Patch: Overload III doubling a BESS Module's capacity doubles how much that
+cell's characteristics count. That reproduces the player's in-game readings
+exactly: **70%** and **0.01%/s**. Max Charge Speed is left as a plain sum
+(1500/5000 MA), the CDB default for an attribute with no aggregate flag —
+see the open question below.
+
+**Display fixes.**
+- Heat Interface display floored to a whole number, matching the game (58,505,
+  not 58,505.075). Display only — every calculation uses the full value.
+- Weight card removed; Engine Force became **"Weight / Force"** (2,939.2 /
+  5,000), matching the game's own format.
+- "Current Status" → **"Hull Status"**.
+- **Solid Storage / Fluid Storage** cards added (5,000 su / 0 L on The
+  Floater). Fluid Storage is the game's `FluidStorage`, which the item tooltip
+  calls "Reservoir Size".
+- **Card grid unified.** Two things made the sections read as different
+  tables: a 90px minimum let the dense rows pack cards half the Engine row's
+  width, and `auto-fit` collapsed unused tracks so a short row (Mining's five)
+  stretched ~20% oversized. `auto-fill` at a 150px floor puts every row on the
+  same column grid — all five grids now measure 171px per card.
+
+### Two open questions, both flagged rather than guessed
+
+**Agility — not derivable from the export.** The attribute exists
+(`CurrentAgility_Display`, "Display only") and the game's own `statCategory`
+sheet confirms it belongs in the Engine panel, exactly where it was asked
+for. Four governing constants exist — `GainAgilityFromSpeed` 100,
+`LoseAgilityFromWeight` 0.008, `GainAgilityFromSlippery` 40,
+`MaxWeightPercentIgnoredForAgility` 0.4 — plus a per-item
+`AgilityIgnoreWeightThroughEngineForce`. What the export does **not** contain
+is how they combine. Given that this file has already cost two wrong guesses
+(#47's reverted units change, #49's partially-wrong efficiency move), the
+card is deliberately not shipped on an invented formula. It needs either a
+bytecode disassembly (as the heat model got) or one in-game Agility reading
+to validate a candidate against.
+
+**Max Charge Speed reads 5,000, the player's ship reads 4,500.54.** Our
+figure is the plain sum (4× BESS at 1000 + 2× Flywheel at 500), which is the
+CDB's default aggregation — the attribute carries no `AggregateByMax`,
+`AggregateByAverage` or `AggregateByPriority` flag. The observed value is
+0.900108 of that, and no combination of the loadout's own numbers reproduces
+it: not capacity weighting (~998), not System Efficiency (0.666), not
+integrity (0.255), not the 0.8^i multi-engine attenuation (3,320.64). The
+same capacity-weighted rule that nails Efficiency and Self-Discharge does not
+apply here. The most likely reading is that the in-game figure is a *live*
+value — the attribute's own description ("no matter how much current you send
+them, batteries can never charge faster than their Max Charge Speed") is a
+per-cell cap, and a partly-charged cell accepts less, which would make 5,000
+the true maximum and 4,500.54 a snapshot. Worth re-reading in-game with the
+batteries fully discharged before changing anything.
+
+**Verified**: `npm run typecheck` clean; 542/542 tests (up from 532 — 10 new,
+covering the eleven-reading settle dataset, radiator monotonicity, the
+no-dissipation equalisation case, active-tool heat raising the settling
+point, the stationary-vs-in-motion usage split, battery runtime, the three
+capacity-weighted battery aggregations, the Other Modules itemisation, and a
+scenario-toggled generator keeping its System Requirements). Live-verified
+under `xvfb-run` + a fresh-profile Playwright Electron driver against the
+player's real build: every new card renders with the expected value (Weight /
+Force 2,939.2 / 5,000; Theoretical Efficiency 70%; Self-Discharge 0.01%/s;
+Solid 5,000 su / Fluid 0 L; Heat Interface 58,505), the Weight card is gone,
+Total Usage moves 2,964.16 → 4,374.16 MA on the motion toggle, each group
+button zeroes its own figure and restores it, the breakdown panel itemises
+both real contributors (4× Medium Radiator 64 MA, 2× Headlight 0.16 MA) and
+totals correctly, and all five card grids measure 171px.

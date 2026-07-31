@@ -409,8 +409,11 @@ describe('runAutoFill', () => {
     const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }
     const result = runAutoFill(build, {}, { objectiveKey: 'raw.thrust', direction: 'maximize', constraints: [] }, TEST_MAX_ITERATIONS)
     expect(result.satisfied).toBe(true)
-    expect(result.totals.powerUsage).toBeGreaterThan(0)
-    expect(result.totals.powerStorage).toBeGreaterThanOrEqual(result.totals.powerUsage)
+    // Checked against the all-systems figure, which is what the build rule
+    // itself uses -- the displayed `powerUsage` drops engine draw while
+    // stationary, and the game doesn't let a parked ship dodge the rule.
+    expect(result.totals.powerUsageAllSystems).toBeGreaterThan(0)
+    expect(result.totals.powerStorage).toBeGreaterThanOrEqual(result.totals.powerUsageAllSystems)
   })
 
   it('excludes a part with no owned recipe from the search when ownedRecipesOnly is set, using an owned alternative instead', () => {
