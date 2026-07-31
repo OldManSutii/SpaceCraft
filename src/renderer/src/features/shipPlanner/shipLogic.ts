@@ -258,6 +258,8 @@ function accumulateStatsGroup(
 ): {
   powerGenerationSolar: number
   powerGenerationGenerators: number
+  /** Production from every fitted panel/generator, switched on or not — what the build rule checks, so a scenario toggle can't make a ship report as unbuildable. */
+  powerGenerationInstalled: number
   powerUsageMiningLasers: number
   powerUsageShields: number
   /** Σ powerStorage over this group's battery-carrying units — the denominator for the two capacity-weighted battery averages below. */
@@ -277,10 +279,18 @@ function accumulateStatsGroup(
   }
   let powerGenerationSolar = 0
   let powerGenerationGenerators = 0
-  const powerGen = active ? statsBag.powerGeneration : undefined
-  if (powerGen) {
-    if (category === 'Power Tools') powerGenerationSolar = powerGen * qty
-    else if (category === 'Power Generator') powerGenerationGenerators = powerGen * qty
+  let powerGenerationInstalled = 0
+  const powerGen = statsBag.powerGeneration
+  if (powerGen && (category === 'Power Tools' || category === 'Power Generator')) {
+    // Counted whether or not the group is switched on: the game's
+    // "a ship needs a Solar Panel or Generator" build rule is about what is
+    // *fitted*, and switching the panels off in the planner to see a
+    // night-time power budget must not make the ship report as unbuildable.
+    powerGenerationInstalled = powerGen * qty
+    if (active) {
+      if (category === 'Power Tools') powerGenerationSolar = powerGen * qty
+      else powerGenerationGenerators = powerGen * qty
+    }
   }
   const powerUsageMiningLasers = active && category === 'Mining Laser' && statsBag.powerUsage ? statsBag.powerUsage * qty : 0
   // The Shield category's own baseline draw, split out of the shared
@@ -302,6 +312,7 @@ function accumulateStatsGroup(
   return {
     powerGenerationSolar,
     powerGenerationGenerators,
+    powerGenerationInstalled,
     powerUsageMiningLasers,
     powerUsageShields,
     batteryStorage,
@@ -351,6 +362,8 @@ export interface ShipTotals {
   heatEnvironmentTempC: number | null
   /** Whether this simulation assumed the ship was under thrust — see ShipBuild.inMotion. Engine dissipation only counts when true. */
   heatInMotion: boolean
+  /** Whether this simulation assumed the boosters were firing — see ShipBuild.boosting. Booster heat only counts toward Term B when true. */
+  heatBoosting: boolean
   /** Instantaneous heat change per second at the environment's own equilibrium starting point — see simulateShipHeat(). */
   heatChangePerSecond: number
   /** Instantaneous display-°C change per second, same starting point as heatChangePerSecond. */
@@ -368,6 +381,8 @@ export interface ShipTotals {
 
   powerGenerationSolar: number
   powerGenerationGenerators: number
+  /** Production from every fitted panel and generator, switched on or not — what the game's "a ship needs a Solar Panel or Generator" build rule is checked against, so switching them off to model a night-time budget can't make the ship report as unbuildable. */
+  powerGenerationInstalled: number
   /**
    * `nightPowerConsumption` (CDB `EngineConsumptionReductionInDark`) is
    * deliberately excluded from every total below — its CDB flags are
@@ -445,7 +460,8 @@ export function computeShipTotals(
   activeOverrides: Record<string, boolean> = {},
   environment: ShipEnvironmentId = DEFAULT_SHIP_ENVIRONMENT,
   environmentTempC?: number,
-  inMotion = false
+  inMotion = false,
+  boosting = false
 ): ShipTotals {
   const raw: Record<string, number> = {}
   let totalPieceCount = 0
@@ -458,6 +474,7 @@ export function computeShipTotals(
   const boostThrustValues: number[] = []
   let powerGenerationSolar = 0
   let powerGenerationGenerators = 0
+  let powerGenerationInstalled = 0
   let powerUsageMiningLasers = 0
   let powerUsageShields = 0
   let batteryStorageTotal = 0
@@ -516,6 +533,7 @@ export function computeShipTotals(
         const power = accumulateStatsGroup(raw, bag, groupQty, resolved.category, thrustValues, boostThrustValues, active)
         powerGenerationSolar += power.powerGenerationSolar
         powerGenerationGenerators += power.powerGenerationGenerators
+        powerGenerationInstalled += power.powerGenerationInstalled
         powerUsageMiningLasers += power.powerUsageMiningLasers
         powerUsageShields += power.powerUsageShields
         batteryStorageTotal += power.batteryStorage
@@ -602,7 +620,14 @@ export function computeShipTotals(
     heatGeneration: raw.heatGeneration ?? 0,
     heatDissipation: raw.heatDissipation ?? 0,
     engineHeatDissipation: raw.engineHeatDissipation ?? 0,
-    activeToolHeat: raw.activeHeatGeneration ?? 0,
+    // Term B is the game's own "heat contributor" sum, which the bytecode
+    // trace gives as `Σ(active modules' ActiveHeatGeneration) +
+    // EngineHeatGeneration × |thrust| + (boosting ? BoosterHeatGeneration :
+    // 0)`. The middle term is always zero (no item in the export carries
+    // EngineHeatGeneration), and the boost term was previously always zero
+    // too because there was nothing to say whether the ship was boosting.
+    // Now there is, so it is modeled rather than merely reported.
+    activeToolHeat: (raw.activeHeatGeneration ?? 0) + (boosting ? raw.boostHeatGeneration ?? 0 : 0),
     externalTempC: environmentTempC,
     inMotion,
     systemEfficiency: efficiency
@@ -621,9 +646,15 @@ export function computeShipTotals(
   // same `inMotion` switch the heat simulation uses). A ship parked to mine
   // isn't spending 510 MA on engines it isn't running, and counting it made
   // every stationary power budget look far worse than it is.
-  const enginePowerDraw = (raw.powerConsumption ?? 0) + (raw.boostPowerConsumption ?? 0)
-  const totalPowerUsageAllSystems = enginePowerDraw + (raw.regenPowerConsumption ?? 0) + (raw.powerUsage ?? 0)
-  const totalPowerUsage = totalPowerUsageAllSystems - (inMotion ? 0 : enginePowerDraw)
+  //
+  // Engines and boosters gate independently: the engines can run without the
+  // boosters firing, so each drops out of the scenario total on its own
+  // switch. (The reverse isn't possible — the store never leaves `boosting`
+  // set with `inMotion` clear.)
+  const engineDraw = raw.powerConsumption ?? 0
+  const boostDraw = raw.boostPowerConsumption ?? 0
+  const totalPowerUsageAllSystems = engineDraw + boostDraw + (raw.regenPowerConsumption ?? 0) + (raw.powerUsage ?? 0)
+  const totalPowerUsage = totalPowerUsageAllSystems - (inMotion ? 0 : engineDraw) - (boosting ? 0 : boostDraw)
   // How long the batteries last once production stops covering draw. Null
   // when production keeps up (they never empty) — including the trivial case
   // of a ship with nothing running at all.
@@ -632,7 +663,7 @@ export function computeShipTotals(
   const validityIssues: ShipValidityIssue[] = [
     checkCockpitCount(cockpitCount),
     ...checkInstallOnceCounts(installOnceCounts),
-    checkPowerProduction(totalPowerGeneration),
+    checkPowerProduction(powerGenerationInstalled),
     checkPowerStorage(powerStorage),
     checkPowerStorageCoversUsage(powerStorage, totalPowerUsageAllSystems),
     checkEngineForce(weight, engineForce),
@@ -665,6 +696,7 @@ export function computeShipTotals(
     heatEnvironment: environment,
     heatEnvironmentTempC: resolveExternalTempC(environment, environmentTempC),
     heatInMotion: inMotion,
+    heatBoosting: boosting,
     heatChangePerSecond: heatSim.heatChangePerSecond,
     temperatureChangePerSecond: heatSim.temperatureChangePerSecond,
     timeToOverheatSeconds: heatSim.timeToOverheatSeconds,
@@ -675,6 +707,7 @@ export function computeShipTotals(
 
     powerGenerationSolar,
     powerGenerationGenerators,
+    powerGenerationInstalled,
     powerUsage: totalPowerUsage,
     powerUsageAllSystems: totalPowerUsageAllSystems,
     powerUsageEngines: raw.powerConsumption ?? 0,

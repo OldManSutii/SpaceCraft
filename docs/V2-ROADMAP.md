@@ -4280,3 +4280,84 @@ Total Usage moves 2,964.16 → 4,374.16 MA on the motion toggle, each group
 button zeroes its own figure and restores it, the breakdown panel itemises
 both real contributors (4× Medium Radiator 64 MA, 2× Headlight 0.16 MA) and
 totals correctly, and all five card grids measure 171px.
+
+## Post-v2.0 refinements #54: independent Engines/Boosters switches, and build rules that ignore scenario toggles
+
+Card-level follow-ups to #53, plus one real modelling gain.
+
+- **"Runtime" → "Time until Empty"**, and its no-drain case reads **"Never"**,
+  matching the Time to Overheat / Cold cards rather than inventing a second
+  phrasing for the same idea.
+- **"Stationary / In motion" → "Engines"**, a plain on/off pill like every
+  other switch in the row. The "not counted while stationary" note under
+  Engine / Boosted is gone with it — the toggle state already says that, and
+  the `Stat` component's `note` support was removed rather than left unused.
+- **New "Boosters" switch**, immediately right of Engines. The two gate
+  independently: engines run perfectly well without boosters, so each drops
+  its own draw out of the scenario total on its own switch. The dependency is
+  one-directional and enforced in the store, not the UI — switching Boosters
+  on switches Engines on, switching Engines off switches Boosters off, so no
+  code path can ever observe `boosting` set with `inMotion` clear.
+- **Booster heat is now modeled, not merely reported.** The bytecode trace
+  gives Term B as `Σ(active modules' ActiveHeatGeneration) +
+  EngineHeatGeneration × |thrust| + (boosting ? BoosterHeatGeneration : 0)`.
+  The middle term is always zero (no item in the export carries
+  `EngineHeatGeneration`), and the boost term was always zero too — not
+  because it doesn't apply, but because nothing in the planner said whether
+  the ship was boosting. Now something does, so `boostHeatGeneration` joins
+  the Term B sum when the Boosters switch is on.
+- **Switching production off no longer reports the ship as unbuildable.**
+  `checkPowerProduction` now takes a new `powerGenerationInstalled` — every
+  fitted panel and generator, switched on or not. Same principle as
+  `powerUsageAllSystems` in #53: the game's build rules are about what is
+  *fitted*, and a planner-side scenario switch ("what does my budget look
+  like at night") must never change whether a ship reports as saveable. A
+  ship with genuinely no generator or panel still fails the rule.
+- **Other Modules breakdown drops the category column** — "Medium Radiator",
+  not "Medium Radiator Heat Tools".
+
+**Verified**: `npm run typecheck` clean; 543/543 tests (the engine/booster
+independence and all-systems invariance replacing the older single-switch
+test, plus the installed-production build rule and the store's one-directional
+dependency). Live-verified under `xvfb-run` + a fresh-profile Playwright
+Electron driver on the player's real build: Total Usage steps 2,964.16 →
+3,474.16 (engines, +510) → 4,374.16 (boosters, +900); switching Engines off
+clears Boosters; switching Boosters on sets Engines; switching Solar panels
+off zeroes Solar with the validity list still empty; the breakdown lists
+"Medium Radiator" and "Headlight" with no category text; and no `.hull-stat-note`
+element renders anywhere.
+
+### Max Charge Speed: the player's own hypothesis, checked
+
+The suggestion was an *unweighted* mean efficiency across the pack, applied to
+the summed charge speed. On this loadout (4× BESS at 70%, 2× Flywheel at 100%)
+that mean is (4×0.7 + 2×1.0)/6 = **0.8**, giving 4,000 — not 4,500.54. To land
+on 0.900108 by an unweighted mean the pack would need roughly twice as many
+100% cells as 70% ones (y/x ≈ 2.003), which this build is not; and even the
+nearest whole-number split (2 and 4) gives exactly 0.9 → 4,500.00, still
+missing the .54. So the shape of the idea is plausible but the arithmetic
+doesn't close, and the residual .54 is exactly what a clean formula shouldn't
+leave behind.
+
+Re-checked the export directly: `BatteryChargeSpeed` appears in exactly three
+places — its `attribute` definition, the `Power` entry of `statCategory`, and
+per-item stat values. No constant, curve, skill or item modifier references
+it anywhere. It is not derivable from the data we have.
+
+### Agility: one real reading, still not enough
+
+The Floater reads **-13** in game. That is a genuinely useful anchor — a
+negative value confirms the stat is a difference (a weight penalty exceeding
+a speed/steering bonus), not a clamped-positive score. But one reading cannot
+separate three unknowns: which speed-like quantity feeds
+`GainAgilityFromSpeed` (100), what `MaxWeightPercentIgnoredForAgility` (0.4)
+and `AgilityIgnoreWeightThroughEngineForce` are subtracted *from*, and whether
+`LoseAgilityFromWeight` (0.008) applies to raw or reduced weight. Two quick
+candidate fits against the build's real figures (weight 2,939.2, force 5,000,
+speed 9.65, maneuverability 0.3795) land at -14.0 and +14.4 — bracketing -13
+without either being right, which is exactly the situation that produced
+refinements #47's reverted guess. Also confirmed: **no item in the export
+carries `AgilityIgnoreWeightThroughEngineForce`**, so even the term's own
+inputs are missing.
+
+Both are queued for a bytecode session; prompts written.

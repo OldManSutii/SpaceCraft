@@ -50,9 +50,7 @@ export default function ModulePowerBreakdown({
           ) : (
             rows.map((row) => (
               <div className="plan-row" key={row.itemName}>
-                <span className="plan-cell name">
-                  {row.itemName} <span className="unit">{row.category}</span>
-                </span>
+                <span className="plan-cell name">{row.itemName}</span>
                 <span className="plan-cell qty">{fmt(row.qty)}×</span>
                 <span className="plan-cell val">{fmt(row.powerUsage / row.qty)} MA</span>
                 <span className="plan-cell wt">{fmt(row.powerUsage)} MA</span>

@@ -248,13 +248,24 @@ export interface ShipBuild {
    */
   environmentTempC?: number
   /**
-   * Whether the heat simulation assumes the ship is under thrust. Absent
-   * means stationary — the worst case, and the condition the planner
-   * previously got wrong by always assuming full thrust (see
-   * ShipHeatParams.inMotion). Only affects whether `engineHeatDissipation`
-   * counts.
+   * Whether the engines are running — surfaced as the Power section's
+   * "Engines" toggle. Absent means parked, the worst case for heat, and the
+   * condition the planner previously got wrong by always assuming full
+   * thrust (see ShipHeatParams.inMotion). Gates the engines' own power draw
+   * and their `engineHeatDissipation` cooling.
    */
   inMotion?: boolean
+  /**
+   * Whether the boosters are firing — the "Boosters" toggle. Gates boost
+   * power draw and `BoosterHeatGeneration`'s contribution to the heat
+   * model's Term B.
+   *
+   * Boosters imply engines: the store never leaves this set with `inMotion`
+   * clear (switching Boosters on switches Engines on; switching Engines off
+   * switches Boosters off). Engines run perfectly well without boosters,
+   * so the dependency is one-directional.
+   */
+  boosting?: boolean
 }
 
 export interface ShipPlannerState {

@@ -97,7 +97,7 @@ function migrateBuild(build: ShipBuild & { pieces?: Record<string, number>; patc
   for (const [partKey, locked] of Object.entries(rawLockedParts)) {
     if ((parts[partKey] ?? 0) > 0) lockedParts[partKey] = locked
   }
-  return { id: build.id, name: build.name, parts, patches, modeOverrides, activeOverrides, lockedParts, environment: build.environment, environmentTempC: build.environmentTempC, inMotion: build.inMotion }
+  return { id: build.id, name: build.name, parts, patches, modeOverrides, activeOverrides, lockedParts, environment: build.environment, environmentTempC: build.environmentTempC, inMotion: build.inMotion, boosting: build.boosting }
 }
 
 interface ShipPlannerStore extends ShipPlannerState {
@@ -124,8 +124,10 @@ interface ShipPlannerStore extends ShipPlannerState {
   setEnvironment: (environment: ShipEnvironmentId) => void
   /** Exact external temperature in display °C (see ShipBuild.environmentTempC). undefined clears the override, falling back to the environment band's midpoint. */
   setEnvironmentTempC: (environmentTempC: number | undefined) => void
-  /** Whether the heat simulation assumes the ship is under thrust — see ShipBuild.inMotion. */
+  /** Whether the engines are running — see ShipBuild.inMotion. Switching them off also stops the boosters. */
   setInMotion: (inMotion: boolean) => void
+  /** Whether the boosters are firing — see ShipBuild.boosting. Switching them on also starts the engines. */
+  setBoosting: (boosting: boolean) => void
   /** Bulk-replaces the active build's `parts` with an Auto-Fill search result (see shipOptimizer.ts's runAutoFill) — implemented as one setPartQty call per key that actually changed, so every existing per-key cleanup (patch-allocation shrink-clamp, stale mode/active/lock override removal) applies for free, exactly as if the player had edited each quantity by hand. */
   applyAutoFillParts: (parts: ShipParts) => void
   clearBuild: () => void
@@ -135,7 +137,7 @@ interface ShipPlannerStore extends ShipPlannerState {
   renameBuild: (name: string) => void
   deleteBuild: () => void
   /** Overwrites the active build's name/parts/patches/modeOverrides/activeOverrides/lockedParts/environment (plus its temperature override and in-motion flag) from an imported file — see BuildSelectorBar.tsx. Keeps the active build's own id; runs the same migration an old-shape persisted build would get. */
-  importBuildData: (data: Partial<Pick<ShipBuild, 'name' | 'parts' | 'patches' | 'modeOverrides' | 'activeOverrides' | 'lockedParts' | 'environment' | 'environmentTempC' | 'inMotion'>>) => void
+  importBuildData: (data: Partial<Pick<ShipBuild, 'name' | 'parts' | 'patches' | 'modeOverrides' | 'activeOverrides' | 'lockedParts' | 'environment' | 'environmentTempC' | 'inMotion' | 'boosting'>>) => void
 }
 
 export const useShipPlannerStore = create<ShipPlannerStore>()(
@@ -273,7 +275,24 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
           // Stationary is the default, so store only the non-default case --
           // same "absent means default" convention as every other override.
           if (inMotion) next.inMotion = true
-          else delete next.inMotion
+          else {
+            delete next.inMotion
+            delete next.boosting // boosters can't fire with the engines off
+          }
+          return { builds: { ...st.builds, [st.activeBuildId]: next } }
+        }),
+
+      setBoosting: (boosting) =>
+        set((st) => {
+          const build = st.builds[st.activeBuildId]
+          if (!build) return st
+          const next = { ...build }
+          if (boosting) {
+            next.boosting = true
+            next.inMotion = true // boosting implies the engines are running
+          } else {
+            delete next.boosting
+          }
           return { builds: { ...st.builds, [st.activeBuildId]: next } }
         }),
 
@@ -372,7 +391,8 @@ export const useShipPlannerStore = create<ShipPlannerStore>()(
             lockedParts: data.lockedParts ?? {},
             environment: data.environment,
             environmentTempC: data.environmentTempC,
-            inMotion: data.inMotion
+            inMotion: data.inMotion,
+            boosting: data.boosting
           })
           return { builds: { ...st.builds, [st.activeBuildId]: migrated } }
         })

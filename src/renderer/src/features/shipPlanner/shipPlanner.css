@@ -221,12 +221,6 @@
 .ship-planner-view button.hull-stat--clickable:hover {
   border-color: var(--teal);
 }
-.ship-planner-view .hull-stat-note {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-muted);
-  font-style: italic;
-}
 .ship-planner-view .hull-stat-label {
   font-family: var(--font-mono);
   font-size: 10px;

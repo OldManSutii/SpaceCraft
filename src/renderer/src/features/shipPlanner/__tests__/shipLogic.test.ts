@@ -487,7 +487,7 @@ describe('power usage breakdown by category', () => {
     expect(totals.powerUsageShieldRegen).toBe(70) // 35 * 2, was never counted at all before this fix
   })
 
-  it('Total Usage sums every bucket -- Engines + Boost + Shield Regen + the full unsplit powerUsage -- while in motion', () => {
+  it('Engines and Boosters gate the total independently, and neither moves the all-systems figure', () => {
     const build = {
       'engine__ion-thruster': 1,
       'booster__mini-booster': 1,
@@ -495,26 +495,24 @@ describe('power usage breakdown by category', () => {
       'radar__weak-detector': 1,
       'shield__basic-shield': 1
     }
-    const totals = computeShipTotals(build, {}, {}, {}, 'temperate', undefined, true)
-    // Engines 40, Boost 60+25=85, Shield Regen 35, powerUsage 100+20+15=135 -> total 295
-    expect(totals.powerUsage).toBe(40 + 85 + 35 + 135)
-    expect(totals.powerUsage).toBe(295)
-  })
+    // Engines 40, Boost 60+25=85, Shield Regen 35, powerUsage 100+20+15=135.
+    const ALWAYS = 35 + 135
+    const parked = computeShipTotals(build) // both off is the default
+    const running = computeShipTotals(build, {}, {}, {}, 'temperate', undefined, true, false)
+    const boosting = computeShipTotals(build, {}, {}, {}, 'temperate', undefined, true, true)
 
-  it('drops Engine and Boost draw from the total while stationary -- a parked ship is not running its engines', () => {
-    const build = {
-      'engine__ion-thruster': 1,
-      'booster__mini-booster': 1,
-      'mining-laser__basic-laser': 1,
-      'radar__weak-detector': 1,
-      'shield__basic-shield': 1
+    expect(parked.powerUsage).toBe(ALWAYS)
+    expect(running.powerUsage).toBe(ALWAYS + 40) // engines only -- boosters are a separate switch
+    expect(boosting.powerUsage).toBe(ALWAYS + 40 + 85)
+
+    // The all-systems figure is what the build rule uses, so it must not move
+    // with any of these.
+    for (const t of [parked, running, boosting]) expect(t.powerUsageAllSystems).toBe(295)
+    // Nor do the per-bucket cards: they always report what each *would* draw.
+    for (const t of [parked, running, boosting]) {
+      expect(t.powerUsageEngines).toBe(40)
+      expect(t.powerUsageBoost).toBe(85)
     }
-    const parked = computeShipTotals(build) // stationary is the default
-    expect(parked.powerUsage).toBe(35 + 135) // Shield Regen + powerUsage only
-    // The per-bucket figures are unchanged -- the cards still report what the
-    // engines *would* draw, they just stop counting toward the total.
-    expect(parked.powerUsageEngines).toBe(40)
-    expect(parked.powerUsageBoost).toBe(85)
   })
 
   it('reports battery runtime from the production-vs-usage balance, and null when production keeps up', () => {
@@ -571,6 +569,17 @@ describe('whole-system group toggles', () => {
     // Still bolted to the ship: its System Requirements draw doesn't go away
     // just because it isn't producing.
     expect(off.systemRequirements).toBe(on.systemRequirements)
+  })
+
+  it('switching production off does not make the ship report as unbuildable -- the build rule is about what is fitted', () => {
+    const off = computeShipTotals({ 'power-generator__fusion-generator': 4 }, {}, {}, { 'power-generator__fusion-generator': false })
+    expect(off.powerGenerationInstalled).toBe(60) // still fitted, just idle
+    expect(off.validityIssues.map((i) => i.id)).not.toContain('power-production')
+
+    // A ship with genuinely no generator or panel still fails the rule.
+    const none = computeShipTotals({ 'mining-laser__basic-laser': 1 })
+    expect(none.powerGenerationInstalled).toBe(0)
+    expect(none.validityIssues.map((i) => i.id)).toContain('power-production')
   })
 })
 

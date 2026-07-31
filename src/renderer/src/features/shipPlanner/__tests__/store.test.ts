@@ -280,6 +280,25 @@ describe('useShipPlannerStore setInMotion', () => {
     expect(useShipPlannerStore.getState().activeBuild()).not.toHaveProperty('inMotion')
   })
 
+  it('boosters need the engines: switching them on starts the engines, and stopping the engines stops them', () => {
+    const store = (): ReturnType<typeof useShipPlannerStore.getState> => useShipPlannerStore.getState()
+
+    store().setBoosting(true)
+    expect(store().activeBuild().boosting).toBe(true)
+    expect(store().activeBuild().inMotion).toBe(true) // pulled on by the dependency
+
+    store().setInMotion(false)
+    expect(store().activeBuild()).not.toHaveProperty('inMotion')
+    expect(store().activeBuild()).not.toHaveProperty('boosting') // can't fire with the engines off
+
+    // The dependency is one-directional -- engines run fine on their own.
+    store().setInMotion(true)
+    expect(store().activeBuild().inMotion).toBe(true)
+    expect(store().activeBuild()).not.toHaveProperty('boosting')
+
+    store().setInMotion(false) // cleanup
+  })
+
   it('importBuildData carries an imported temperature override and in-motion flag through', () => {
     useShipPlannerStore.getState().importBuildData({ parts: { 'test-part-key': 1 }, environment: 'veryHot', environmentTempC: 351, inMotion: true })
     const build = useShipPlannerStore.getState().activeBuild()

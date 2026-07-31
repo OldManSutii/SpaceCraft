@@ -26,22 +26,18 @@ import ModulePowerBreakdown from './ModulePowerBreakdown'
 type StatStatus = 'critical' | 'warning' | undefined
 
 /**
- * `note` is a small qualifier under the value, for a figure that is shown
- * but deliberately not counted (Engine draw while parked). `onClick` turns
- * the whole card into a button — used by Other Modules, which is a residual
- * total worth being able to open up.
+ * `onClick` turns the whole card into a button — used by Other Modules,
+ * which is a residual total worth being able to open up.
  */
 function Stat({
   label,
   value,
   status,
-  note,
   onClick
 }: {
   label: string
   value: string
   status?: StatStatus
-  note?: string
   onClick?: () => void
 }): React.JSX.Element {
   const className = `hull-stat${status ? ` hull-stat--${status}` : ''}${onClick ? ' hull-stat--clickable' : ''}`
@@ -49,7 +45,6 @@ function Stat({
     <>
       <span className="hull-stat-label">{label}</span>
       <span className="hull-stat-value">{value}</span>
-      {note && <span className="hull-stat-note">{note}</span>}
     </>
   )
   if (onClick) {
@@ -67,6 +62,7 @@ export default function ShipTotalsPanel(): React.JSX.Element {
   const setEnvironment = useShipPlannerStore((s) => s.setEnvironment)
   const setEnvironmentTempC = useShipPlannerStore((s) => s.setEnvironmentTempC)
   const setInMotion = useShipPlannerStore((s) => s.setInMotion)
+  const setBoosting = useShipPlannerStore((s) => s.setBoosting)
   const setPartsActive = useShipPlannerStore((s) => s.setPartsActive)
   const sendToCraftingPlan = useSendToCraftingPlan()
   const showUnobtainable = useSettingsStore((s) => s.showUnobtainable)
@@ -88,14 +84,16 @@ export default function ShipTotalsPanel(): React.JSX.Element {
         activeBuild.activeOverrides ?? {},
         activeBuild.environment ?? DEFAULT_SHIP_ENVIRONMENT,
         activeBuild.environmentTempC,
-        activeBuild.inMotion ?? false
+        activeBuild.inMotion ?? false,
+        activeBuild.boosting ?? false
       ),
-    [activeBuild.parts, activeBuild.patches, activeBuild.modeOverrides, activeBuild.activeOverrides, activeBuild.environment, activeBuild.environmentTempC, activeBuild.inMotion, showUnobtainable, ownedRecipeKeys]
+    [activeBuild.parts, activeBuild.patches, activeBuild.modeOverrides, activeBuild.activeOverrides, activeBuild.environment, activeBuild.environmentTempC, activeBuild.inMotion, activeBuild.boosting, showUnobtainable, ownedRecipeKeys]
   )
   // Null for Space, which has no external temperature at all -- the input is
   // disabled there rather than hidden, so the row's layout doesn't jump.
   const externalTempC = resolveExternalTempC(activeBuild.environment ?? DEFAULT_SHIP_ENVIRONMENT, activeBuild.environmentTempC)
   const inMotion = activeBuild.inMotion ?? false
+  const boosting = activeBuild.boosting ?? false
   const hasAddedParts = Object.values(activeBuild.parts).some((qty) => qty > 0)
 
   // Whole-system toggles: one button per group of part categories, showing
@@ -318,14 +316,19 @@ export default function ShipTotalsPanel(): React.JSX.Element {
             type="button"
             className={`env-motion-btn${inMotion ? ' active' : ''}`}
             aria-pressed={inMotion}
-            title={
-              inMotion
-                ? 'Engines running: they draw power, and their Engine Heat Dissipation counts toward cooling. Click for stationary.'
-                : 'Stationary: engines draw no power and contribute no cooling, matching in-game readings taken parked. Click for in motion.'
-            }
+            title="Engines running: they draw power, and their Engine Heat Dissipation counts toward cooling. Parked, they do neither — which is what in-game readings taken stationary reflect."
             onClick={() => setInMotion(!inMotion)}
           >
-            {inMotion ? 'In motion' : 'Stationary'}
+            Engines
+          </button>
+          <button
+            type="button"
+            className={`env-motion-btn${boosting ? ' active' : ''}`}
+            aria-pressed={boosting}
+            title="Boosters firing: they draw boost power and add their Booster Heat Generation to the ship's heat. Boosters need the engines, so switching these on switches the engines on too."
+            onClick={() => setBoosting(!boosting)}
+          >
+            Boosters
           </button>
           {systemGroups.map((group) => (
             <button
@@ -344,11 +347,7 @@ export default function ShipTotalsPanel(): React.JSX.Element {
       <div className="hull-totals-grid">
         <Stat label="Generators" value={`${fmt(t.powerGenerationGenerators)} MA`} />
         <Stat label="Solar" value={`${fmt(t.powerGenerationSolar)} MA`} />
-        <Stat
-          label="Engine / Boosted"
-          value={`${fmt(t.powerUsageEngines)} / ${fmt(t.powerUsageBoost)} MA`}
-          note={inMotion ? undefined : 'not counted while stationary'}
-        />
+        <Stat label="Engine / Boosted" value={`${fmt(t.powerUsageEngines)} / ${fmt(t.powerUsageBoost)} MA`} />
         <Stat label="Mining Lasers" value={`${fmt(t.powerUsageMiningLasers)} MA`} />
         <Stat label="Shield / Regen" value={`${fmt(t.powerUsageShields)} / ${fmt(t.powerUsageShieldRegen)} MA`} />
         <Stat
@@ -359,8 +358,8 @@ export default function ShipTotalsPanel(): React.JSX.Element {
         <Stat label="Total Usage" value={`${fmt(t.powerUsage)} MA`} />
         <Stat label="Storage" value={`${fmt(t.powerStorage)} MAs`} />
         <Stat
-          label="Runtime"
-          value={t.batteryRuntimeSeconds === null ? 'Never empties' : formatDuration(t.batteryRuntimeSeconds)}
+          label="Time until Empty"
+          value={t.batteryRuntimeSeconds === null ? 'Never' : formatDuration(t.batteryRuntimeSeconds)}
         />
         <Stat label="Max Charge Speed" value={`${fmt(t.batteryChargeSpeed)} MA`} />
         <Stat
