@@ -138,12 +138,21 @@ describe('Agility, and the combat medium it is derived from', () => {
     expect(accelFactor(floater.attenuatedThrust, floater.weight)).toBeCloseTo(1.102893, 6)
   })
 
-  it('Acceleration Time reports nothing at all while its curve integral is uncalibrated, rather than a guess', () => {
-    // The engine response curve is in the CDB but its control-point encoding
-    // is undecoded; plausible interpolations span 2.936-2.954s for this ship.
-    // Until one real reading pins it, this must stay null so the card is
-    // absent rather than wrong -- see accelerationTime()'s doc comment.
-    expect(accelerationTime(floater.attenuatedThrust, floater.weight)).toBeNull()
+  it("reproduces the game's own reading: Acceleration Time 2.95s", () => {
+    expect(accelerationTime(floater.attenuatedThrust, floater.weight)!).toBeCloseTo(2.95, 6)
+  })
+
+  it('scales inversely with accelFactor, so a heavier ship takes proportionally longer', () => {
+    const base = accelerationTime(floater.attenuatedThrust, floater.weight)!
+    const heavy = accelerationTime(floater.attenuatedThrust, floater.weight * 4)!
+    // accelFactor goes as sqrt(thrust/weight), so 4x the weight halves it and
+    // doubles the time.
+    expect(heavy).toBeCloseTo(base * 2, 6)
+  })
+
+  it('is null only for a ship that cannot accelerate at all', () => {
+    expect(accelerationTime(0, 1000)).toBeNull() // no thrust
+    expect(accelerationTime(500, 0)).toBeNull() // no weight to move
   })
 
   it('a ship with no thrust sits exactly at the combat medium floor, so its speed term contributes nothing', () => {

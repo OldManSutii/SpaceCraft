@@ -4552,10 +4552,10 @@ a fresh-profile Playwright Electron driver: the Engine section reads Weight /
 Force 2,939.2 / 5,000, Speed 9.65, Boost Speed 14.50, Maneuverability 37.95
 and **Agility -13**, and Agility appears in the Auto-Fill objective list.
 
-## Post-v2.0 refinements #57: Acceleration Time, built but not calibrated
+## Post-v2.0 refinements #57: Acceleration Time — and the reading settled the curve too
 
-Everything for the Acceleration Time card is in place except one number,
-which needs a real in-game reading rather than a derivation.
+Built pending one number, then calibrated and shipped in the same round. The
+card reads **2.95 s** for the reference ship, matching the game.
 
 **What's confirmed and implemented.**
 `accelFactor = ShipStatAccelFactorMult × (thrust / weight)^ShipStatAccelFactorPower`
@@ -4583,24 +4583,39 @@ four points under three plausible interpolation schemes:
 | flat-tangent | 0.438489 | 2.9540 s |
 
 They agree to 0.6% — close enough to be tempting, and not close enough to
-ship. Two formulas this same round were wrong by ~2% in ways that changed a
-displayed integer (the reverted heat-units change in #47, and the naive
+ship on. Two formulas this same round were wrong by ~2% in ways that changed
+a displayed integer (the reverted heat-units change in #47, and the naive
 combat-speed relation in #56 that would have rendered Agility as -14). That
-spread also assumes the curve clamps outside its control range and that the
+spread also assumed the curve clamps outside its control range and that the
 integral is taken over [0, 1] — neither verified.
 
-`C.accelCurveCalibration` is therefore `null`, `accelerationTime()` returns
-null, and the card renders **not at all** rather than showing a dash: an
-always-empty card is worse than no card. One observed Acceleration Time from
-any ship fills it in permanently —
-`accelCurveCalibration = observedSeconds × accelFactor(thatShip)` — and the
-card appears with no other change. Prediction for the reference ship if the
-curve reading is right: **≈2.94–2.95 s**, which doubles as a check on the
-formula's assumed domain (a wildly different reading would mean the shape,
-not just the constant, is off).
+**The player's reading resolved both the constant and the ambiguity.** The
+reference ship reads **2.95 s** in game. Linear (and flat-tangent —
+mathematically identical here, since a smoothstep integrates to the same area
+as the chord) predicted 2.9540, which displays as 2.95; Catmull-Rom predicted
+2.9358, which would display as 2.94. So the observation doesn't merely supply
+a scale factor, it *discriminates between the interpolations* and confirms
+the assumed clamping and domain along with them.
 
-**Verified**: `npm run typecheck` clean; 552/552 tests (up from 550 — the
-accelFactor cross-check against the disassembly's 1.102893, and an explicit
-assertion that Acceleration Time stays null while uncalibrated). Live-verified
-under `xvfb-run` + a fresh-profile Playwright Electron driver: the Engine
-section is unchanged and carries no Acceleration Time card.
+`accelCurveCalibration` is set from the measurement — `2.95 × 1.1028927` —
+rather than from the integral, since the measurement is the directly observed
+quantity and the integral is now its corroboration rather than its source.
+Either route agrees to 0.14%.
+
+Had the reading come back at, say, 5 s, that would have meant the formula's
+shape or domain was wrong rather than just its constant — which is why the
+prediction was stated up front as a falsifiable check rather than kept quiet.
+
+Not added to `GOAL_STATS`. A "minimize Acceleration Time" objective would
+need a thrustless ship to score as the *worst* possible rather than best, and
+the natural encodings for that (0, or Infinity) are respectively wrong and a
+NaN hazard inside a hill-climber that does arithmetic on scores. Not worth
+the footgun for an objective nobody asked for.
+
+**Verified**: `npm run typecheck` clean; 554/554 tests (up from 550 — the
+accelFactor cross-check against the disassembly's 1.102893, the 2.95 s
+reading itself, the inverse-sqrt scaling with weight, and null only for a
+ship that cannot accelerate at all). Live-verified under `xvfb-run` + a
+fresh-profile Playwright Electron driver: the Engine section reads Weight /
+Force 2,939.2 / 5,000, Speed 9.65, Boost Speed 14.50, Maneuverability 37.95,
+Agility -13 and **Acceleration Time 2.95s**.

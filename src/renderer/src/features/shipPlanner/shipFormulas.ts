@@ -48,12 +48,23 @@ const C = {
   accelFactorPower: 0.5,
   /**
    * `1 / (∫ShipAccelCurve × 0.7)` — the whole curve term of Acceleration
-   * Time, which is constant because the curve is. **Null until one real
-   * in-game Acceleration Time reading calibrates it**; see
-   * accelerationTime() for why it isn't derived from the curve's own control
-   * points. To fill in: `observedSeconds × accelFactor(thatShip)`.
+   * Time, constant because the curve is, so the stat reduces to
+   * `accelCurveCalibration / accelFactor`.
+   *
+   * Calibrated from a real in-game reading rather than derived, because the
+   * curve's control-point encoding is undecoded (see accelerationTime()):
+   * the reference ship reads **2.95 s** with an accelFactor of 1.1028927, so
+   * this is `2.95 × 1.1028927`.
+   *
+   * That reading also *settles* the curve interpretation it couldn't be
+   * derived from. Integrating the CDB's four control points linearly (or
+   * with flat tangents — mathematically identical here) predicted 2.9540 s,
+   * which displays as 2.95; Catmull-Rom predicted 2.9358 s, which would
+   * display as 2.94. The observation matches the first and excludes the
+   * second, so the 0.6% spread that blocked shipping this is now resolved,
+   * by evidence rather than by picking one.
    */
-  accelCurveCalibration: null as number | null,
+  accelCurveCalibration: 2.95 * 1.1028927283143877,
   boostSpeedFactorScale: 0.1,
   boostSpeedFactorThrustScale: 50,
   defaultSpaceBoostSpeed: 5,
@@ -215,24 +226,20 @@ export function accelFactor(attenuatedThrustTotal: number, shipWeight: number): 
  * `1 / (∫ShipAccelCurve × 0.7 × accelFactor)`.
  *
  * `ShipAccelCurve` is constant, so the whole integral term collapses to one
- * number and the stat is just `k / accelFactor`. **That constant is not yet
- * known**, so this returns null and the Acceleration Time card doesn't
- * render — rather than showing a figure derived from a guess.
+ * number (`accelCurveCalibration`) and the stat is just `k / accelFactor` —
+ * heavier or less thrusty ships take proportionally longer.
  *
- * Why it isn't simply computed here: the curve *is* in the CDB export
+ * The constant is calibrated from one real in-game reading rather than
+ * integrated from the curve directly: the curve *is* in the CDB export
  * (`ShipAccelCurve`, four control points from (0.0084, 0.2937) to (1.0016,
- * 0.4708)), but its control-point encoding is six floats per key with a
- * sentinel (-1e10) and an unidentified mode field, and the disassembly
- * session that recovered the rest of this formula deliberately stopped short
- * of decoding it. Integrating those four points under three plausible
- * interpolation schemes (linear, Catmull-Rom, flat-tangent) gives 2.936 to
- * 2.954 seconds for the reference ship — agreeing to 0.6%, which is close
- * enough to be tempting and not close enough to ship. Two formulas this
- * round were wrong by ~2% in ways that changed a displayed integer, so this
- * one waits for evidence.
+ * 0.4708)), but its encoding is six floats per key with a sentinel (-1e10)
+ * and an unidentified mode field, and the disassembly session that recovered
+ * the rest of this formula stopped short of decoding it. See
+ * `C.accelCurveCalibration` for how the observation nevertheless settled
+ * which interpolation the curve uses.
  *
- * **One observed Acceleration Time from any ship calibrates it permanently**:
- * `accelCurveCalibration = observedSeconds × accelFactor(thatShip)`.
+ * Null only for a ship that cannot accelerate at all — no thrust, or no
+ * weight to move.
  */
 export function accelerationTime(attenuatedThrustTotal: number, shipWeight: number): number | null {
   if (C.accelCurveCalibration === null) return null
