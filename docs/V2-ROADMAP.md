@@ -4361,3 +4361,107 @@ carries `AgilityIgnoreWeightThroughEngineForce`**, so even the term's own
 inputs are missing.
 
 Both are queued for a bytecode session; prompts written.
+
+## Post-v2.0 refinements #55: battery aggregation solved from the bytecode — three different rules, none a sum
+
+The disassembly session answered both open questions from #53/#54. The
+battery half is now implemented and reproduces the game's own display exactly;
+the Agility half turned out to need one more function, documented below.
+
+**`aggregateBatteries()` — three cell-level rules, confirmed from `calcStats`.**
+
+1. **Max Charge Speed** is a sum with a per-cell attenuation exponent:
+
+   ```
+   Σ speed_c × (speed_c / maxSpeed)^(1 − storage_c / totalStorage)
+   ```
+
+   A cell slower than the pack's fastest is penalised, and the penalty
+   shrinks the more of the pack's *total charge that individual cell holds*.
+   A lone cell has exponent 0 and no attenuation at all — there is nothing
+   faster to measure it against. On the reference ship (4× BESS at 1000 MA /
+   80,000 MAs, 2× Flywheel at 500 MA / 500 MAs) the two tiny flywheels are
+   almost fully attenuated: **4500.5401 against the game's own 4500.54**,
+   where the plain sum this planner used gave 5000.
+
+   This closes the 0.900108 ratio from #53 — which was never a coefficient at
+   all, just `4500.54 / 5000`, an artefact of comparing against the naive sum.
+   The player's own hypothesis (unweighted mean efficiency × summed speed) was
+   the right instinct — a per-cell property discounting the total — but the
+   wrong quantity and the wrong combining rule.
+
+2. **Theoretical Efficiency** weights by `chargeSpeed × storage`, **not
+   storage alone** — correcting #53's implementation. The difference on this
+   ship is 70.047% vs 70.093%, both displaying as 70%, so the single real
+   observation that motivated #53 could not have distinguished them; it
+   diverges on packs mixing cells with varied speed-to-storage ratios.
+
+3. **Self-Discharge** weights by storage alone — as implemented in #53,
+   confirmed.
+
+Guarded rather than assumed: the Paradoxical Battery genuinely has a Max
+Charge Speed of 0, so a pack of nothing but those has no fastest cell to form
+a ratio against; that case returns 0 speed and falls back to capacity-weighted
+efficiency instead of dividing by zero.
+
+Also confirmed from the same scan: **these are not runtime values.** Every
+battery field is written only in `calcStats`, so a fully-discharged pack still
+reads 4500.54 — #53's "live snapshot" hypothesis was wrong, and
+`PowerRatioToEfficiencyCurve` is not involved (its only reader program-wide is
+in base building).
+
+### Agility: formula confirmed, one input still missing
+
+The disassembly gives `ent.Unit.getAgility` (findex 8898) as the sole reader
+of all four constants:
+
+```
+Agility = 100 × (maxCombatSpeed − combatMinSpeed) + slipperyBonus − 0.008 × (weight − ignoredWeight)
+```
+
+with `combatMinSpeed = 0.5 / 1.3` (a pure constant, `ShipStatDefaultCombatSpeed
+/ ThrustPower`). Two findings that settle most of the ambiguity from #54:
+
+- **`AgilityIgnoreWeightThroughEngineForce` is confirmed absent** — one
+  occurrence across all 218 sheets, its own definition row. It resolves to 0,
+  which means `ignoredWeight` is 0 and the `MaxWeightPercentIgnoredForAgility`
+  (0.4) cap is currently dead code. So `LoseAgilityFromWeight` effectively
+  multiplies raw weight.
+- **The stats panel passes the stance flag explicitly false**, while the HUD
+  and combat pass `null` (defaulting true). So `GainAgilityFromSlippery` (+40)
+  never appears in the panel figure — the same ship reads **-13** in the panel
+  and **+27.22** in combat under that stance. A planner matching the panel
+  wants the flag false, which is a genuine trap worth having documented.
+
+**What blocks it: `maxCombatSpeed` itself.** Back-solving from the confirmed
+formula and the player's real reading (Agility -13, precisely -12.782831;
+weight 2939.2, so the weight term is 23.5136) gives:
+
+```
+maxCombatSpeed = (−12.782831 + 23.5136) / 100 + 0.5/1.3 = 0.4919231
+```
+
+That figure is not reachable from any of the CDB's combat-speed constants in
+the shape this planner's `maxSpeed()` uses. Searched systematically:
+
+| candidate | result |
+|---|---|
+| space-speed shape with the space factor (equivalently, `maxSpeed × 0.5/10`) | 0.4824030 — 2% low, would render Agility as **-14** |
+| same shape ÷ `ThrustPower` | 0.371079 |
+| no `/2` term | negative (impossible) |
+| factor the "space" shape *would* need | k = 0.16038 — not any constant in the data |
+| factor the ÷1.3 shape would need | k = 0.35471 — likewise |
+
+So the remaining unknown is a single function. Not guessed at — that is
+exactly what produced #47's reverted change. A follow-up prompt asks for
+`getCombatMaxSpeed` (or whatever `maxCombatSpeed` resolves to inside
+`getAgility`), with 0.4919231 handed over as the verification target.
+
+**Verified**: `npm run typecheck` clean; 546/546 tests (up from 543 — the
+attenuated-sum formula, the lone-cell no-attenuation case, each-cell's-own-
+share behaviour, the two distinct weightings being genuinely distinguishable,
+the zero-charge-speed pack, and a golden test on the real pack asserting
+4500.54 / 70.047% / 0.0125%/s). Live-verified under `xvfb-run` + a
+fresh-profile Playwright Electron driver: the card reads **4,500.54 MA**
+against the game's 4500.54, with Storage 321,000 MAs, Theoretical Efficiency
+70% and Self-Discharge 0.01%/s unchanged.

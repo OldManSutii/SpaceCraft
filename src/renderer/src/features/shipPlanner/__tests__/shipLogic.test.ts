@@ -54,9 +54,9 @@ const SHIP_PARTS: ShipPartDef[] = [
     category: 'Ammunition',
     stats: {}
   },
-  // Two battery types with deliberately different characteristics, so the
-  // capacity-weighted averaging has something to weight: the big one is 100x
-  // the capacity of the small one and should dominate the ship's figures.
+  // Two battery types differing in both capacity and charge speed, so all
+  // three aggregation rules have something to distinguish: the big one is
+  // 100x the capacity and 2x the charge speed of the small one.
   {
     key: 'battery__big-cell',
     itemName: 'Big Cell',
@@ -238,7 +238,7 @@ const RAW_INFO: RawInfoMap = {}
 vi.mock('../data', () => ({ HULL_FRAMES, HULL_FRAMES_BY_KEY, SHIP_PARTS, SHIP_PARTS_BY_KEY, PATCHES, PATCHES_BY_KEY }))
 vi.mock('../../craftingCalculator/data', () => ({ ITEMS, RAW_INFO }))
 
-const { computeShipTotals } = await import('../shipLogic')
+const { aggregateBatteries, computeShipTotals } = await import('../shipLogic')
 
 describe('computeShipTotals', () => {
   it('sums raw stats across hull and non-hull parts alike, under normalized keys', () => {
@@ -529,27 +529,63 @@ describe('power usage breakdown by category', () => {
   })
 })
 
-describe('battery stats aggregate by capacity, not by summing', () => {
-  it('Max Charge Speed sums (the CDB default), while Efficiency and Self-Discharge are capacity-weighted means', () => {
+describe('battery stats aggregate three different ways, none of them a plain sum', () => {
+  it('Max Charge Speed is an attenuated sum -- a slower cell counts less unless it holds most of the pack', () => {
     const totals = computeShipTotals({ 'battery__big-cell': 1, 'battery__small-cell': 1 })
     expect(totals.powerStorage).toBe(10100)
-    expect(totals.batteryChargeSpeed).toBe(1500) // 1000 + 500 -- the attribute carries no aggregate flag
-
-    // Summing these two would give 1.7 ("170% efficient") and 0.0081; the
-    // real figure is the mean each cell contributes in proportion to how much
-    // charge it actually holds, so the 100x-larger cell all but decides it.
-    expect(totals.batteryEfficiency!).toBeCloseTo((10000 * 0.7 + 100 * 1) / 10100, 12)
-    expect(totals.batteryEfficiency!).toBeCloseTo(0.703, 3)
-    expect(totals.batterySelfDischarge!).toBeCloseTo((10000 * 0.0001 + 100 * 0.008) / 10100, 12)
+    // 1000 * (1000/1000)^(1 - 10000/10100)  +  500 * (500/1000)^(1 - 100/10100)
+    const expected = 1000 * Math.pow(1, 1 - 10000 / 10100) + 500 * Math.pow(0.5, 1 - 100 / 10100)
+    expect(totals.batteryChargeSpeed).toBeCloseTo(expected, 9)
+    // Well short of the naive 1500 sum: the small cell is nearly fully
+    // attenuated because it holds under 1% of the pack's charge.
+    expect(totals.batteryChargeSpeed).toBeLessThan(1500)
+    expect(totals.batteryChargeSpeed).toBeCloseTo(1251.72, 2)
   })
 
-  it('a patch that changes a cell\'s capacity changes how much that cell counts toward the ship average', () => {
-    // Same two cells, but ten of the small ones: their combined 1000 MAs is
-    // now a tenth of the pack, and the average moves measurably toward theirs.
-    const one = computeShipTotals({ 'battery__big-cell': 1, 'battery__small-cell': 1 })
-    const ten = computeShipTotals({ 'battery__big-cell': 1, 'battery__small-cell': 10 })
-    expect(ten.batteryEfficiency!).toBeGreaterThan(one.batteryEfficiency!)
-    expect(ten.batteryEfficiency!).toBeCloseTo((10000 * 0.7 + 1000 * 1) / 11000, 12)
+  it('a cell that IS the whole pack keeps its full rating, however slow it is', () => {
+    // The exponent is 1 - (this cell's own storage / the pack's total), so a
+    // lone cell has an exponent of 0 and no attenuation at all -- there is
+    // nothing faster for it to be measured against.
+    const alone = computeShipTotals({ 'battery__small-cell': 1 })
+    expect(alone.batteryChargeSpeed).toBeCloseTo(500, 9)
+
+    // Put a battery 100x its size beside it and its contribution nearly
+    // halves, to the bare speed ratio.
+    const beside = computeShipTotals({ 'battery__big-cell': 1, 'battery__small-cell': 1 })
+    expect(beside.batteryChargeSpeed - 1000).toBeCloseTo(251.72, 2)
+
+    // And it is each cell's *own* share that counts, not its type's: adding
+    // more small cells grows the pack, shrinking every individual share, so
+    // each one is attenuated slightly harder rather than less.
+    const many = computeShipTotals({ 'battery__big-cell': 1, 'battery__small-cell': 10 })
+    expect((many.batteryChargeSpeed - 1000) / 10).toBeLessThan(beside.batteryChargeSpeed - 1000)
+  })
+
+  it('Theoretical Efficiency weights by chargeSpeed x storage; Self-Discharge weights by storage alone', () => {
+    const totals = computeShipTotals({ 'battery__big-cell': 1, 'battery__small-cell': 1 })
+    // Summing these would give 1.7 ("170% efficient") and 0.0081.
+    expect(totals.batteryEfficiency!).toBeCloseTo((1000 * 10000 * 0.7 + 500 * 100 * 1) / (1000 * 10000 + 500 * 100), 12)
+    expect(totals.batterySelfDischarge!).toBeCloseTo((10000 * 0.0001 + 100 * 0.008) / 10100, 12)
+
+    // The two weightings are genuinely different: storage-only weighting of
+    // the same pack gives a measurably different efficiency, which is the
+    // distinction a single real-world observation couldn't resolve.
+    const storageOnly = (10000 * 0.7 + 100 * 1) / 10100
+    expect(totals.batteryEfficiency!).not.toBeCloseTo(storageOnly, 4)
+  })
+
+  it("reproduces the game's own reading for a real ship's battery pack", () => {
+    // 4x BESS Module (1000 MA, 80,000 MAs after Battery Patch: Overload III,
+    // 70%, 0.0001/s) and 2x Flywheel Battery (500 MA, 500 MAs, 100%,
+    // 0.008/s). The game displays 4500.54 MA, 70% and 0.01%/s; a plain sum of
+    // the charge speeds would have said 5000.
+    const real = aggregateBatteries([
+      { qty: 4, storage: 80000, chargeSpeed: 1000, efficiency: 0.7, selfDischarge: 0.0001 },
+      { qty: 2, storage: 500, chargeSpeed: 500, efficiency: 1, selfDischarge: 0.008 }
+    ])
+    expect(real.chargeSpeed).toBeCloseTo(4500.54, 2)
+    expect(real.efficiency! * 100).toBeCloseTo(70.047, 3) // displays as 70%
+    expect(real.selfDischarge! * 100).toBeCloseTo(0.0125, 4) // displays as 0.01%/s
   })
 
   it('a ship with no batteries reports no battery characteristics at all, rather than a misleading zero', () => {
@@ -557,6 +593,15 @@ describe('battery stats aggregate by capacity, not by summing', () => {
     expect(totals.batteryEfficiency).toBeNull()
     expect(totals.batterySelfDischarge).toBeNull()
     expect(totals.batteryChargeSpeed).toBe(0)
+  })
+
+  it('a pack of cells that cannot be charged at all is handled, not divided by zero', () => {
+    // The Paradoxical Battery really does have a Max Charge Speed of 0, so
+    // there is no fastest cell to measure the others against.
+    const oddball = aggregateBatteries([{ qty: 2, storage: 2000, chargeSpeed: 0, efficiency: 1, selfDischarge: 0.002 }])
+    expect(oddball.chargeSpeed).toBe(0)
+    expect(oddball.efficiency!).toBeCloseTo(1, 12) // falls back to capacity weighting
+    expect(oddball.selfDischarge!).toBeCloseTo(0.002, 12)
   })
 })
 

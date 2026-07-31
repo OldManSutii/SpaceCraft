@@ -262,10 +262,8 @@ function accumulateStatsGroup(
   powerGenerationInstalled: number
   powerUsageMiningLasers: number
   powerUsageShields: number
-  /** Σ powerStorage over this group's battery-carrying units — the denominator for the two capacity-weighted battery averages below. */
-  batteryStorage: number
-  batteryEfficiencyWeighted: number
-  batterySelfDischargeWeighted: number
+  /** This group's battery cells, if it carries any — see BatteryCell. All three ship-level battery figures need per-cell detail, so they can't be pre-aggregated here. */
+  batteryCell: BatteryCell | null
 } {
   for (const [statKey, value] of Object.entries(statsBag)) {
     if (!active && !ALWAYS_ON_STATS.has(statKey)) continue
@@ -300,24 +298,100 @@ function accumulateStatsGroup(
   // "Shield / Regen" pair rather than the baseline vanishing into "Other
   // Modules".
   const powerUsageShields = active && category === 'Shield' && statsBag.powerUsage ? statsBag.powerUsage * qty : 0
-  // Batteries' Theoretical Efficiency and Self-Discharge are per-cell
-  // properties, so a ship's figure is the capacity-weighted average of its
-  // cells, not a sum (summing gives nonsense like "480% efficient"). Weighted
-  // by each unit's own Power Storage *after* patches — a Battery Patch:
-  // Overload III doubles a BESS Module's capacity, which doubles how much
-  // that cell's characteristics count toward the ship average.
+  // Battery characteristics are per-cell properties that combine at ship
+  // level in three different ways (see aggregateBatteries), none of them a
+  // plain sum — so the cells are collected here and resolved once the whole
+  // build is known. `powerStorage` is the post-patch value, which is what
+  // every one of the three weightings is defined against.
   const storage = statsBag.powerStorage ?? 0
-  const hasBatteryStats = storage > 0 && (statsBag.theoreticalEfficiency !== undefined || statsBag.selfDischarge !== undefined)
-  const batteryStorage = hasBatteryStats ? storage * qty : 0
+  const hasBatteryStats =
+    storage > 0 &&
+    (statsBag.theoreticalEfficiency !== undefined || statsBag.selfDischarge !== undefined || statsBag.maxChargeSpeed !== undefined)
   return {
     powerGenerationSolar,
     powerGenerationGenerators,
     powerGenerationInstalled,
     powerUsageMiningLasers,
     powerUsageShields,
-    batteryStorage,
-    batteryEfficiencyWeighted: batteryStorage * (statsBag.theoreticalEfficiency ?? 0),
-    batterySelfDischargeWeighted: batteryStorage * (statsBag.selfDischarge ?? 0)
+    batteryCell: hasBatteryStats
+      ? {
+          qty,
+          storage,
+          chargeSpeed: statsBag.maxChargeSpeed ?? 0,
+          efficiency: statsBag.theoreticalEfficiency ?? 0,
+          selfDischarge: statsBag.selfDischarge ?? 0
+        }
+      : null
+  }
+}
+
+/** One battery type's per-unit characteristics, plus how many of it are fitted. `storage` is the post-patch Power Storage of a *single* unit. */
+interface BatteryCell {
+  qty: number
+  storage: number
+  chargeSpeed: number
+  efficiency: number
+  selfDischarge: number
+}
+
+/**
+ * The three ship-level battery figures, each combining its cells by a
+ * different rule — all three confirmed against a bytecode disassembly of the
+ * game's own `calcStats`, and each reproduces a real in-game reading to the
+ * decimal place the game displays.
+ *
+ * **Max Charge Speed** is a sum with a per-cell attenuation exponent:
+ * `Σ speed × (speed / maxSpeed)^(1 − storage / totalStorage)`. A cell slower
+ * than the pack's fastest is penalised, and the penalty shrinks the more of
+ * the pack's total charge that cell holds — so a slow cell that *is* most of
+ * the pack contributes nearly its full rating, while a slow cell alongside a
+ * much larger fast one contributes close to its attenuated one. This is why
+ * the naive sum was wrong by a stubborn 9.99%: on the reference ship
+ * (4× BESS at 1000 MA / 80,000 MAs, 2× Flywheel at 500 MA / 500 MAs) the two
+ * tiny flywheels are almost fully attenuated, giving 4,500.5401 against the
+ * game's own 4,500.54, where a plain sum gives 5,000.
+ *
+ * **Theoretical Efficiency** is weighted by `chargeSpeed × storage`, not
+ * storage alone — a distinction one observation can't detect (70.05% vs
+ * 70.09% on that ship, both displaying as 70%) but which diverges on packs
+ * mixing cells with varied speed-to-storage ratios.
+ *
+ * **Self-Discharge** is weighted by storage alone.
+ *
+ * Returns nulls for a ship with no batteries: "no figure" rather than a
+ * misleading zero.
+ */
+export function aggregateBatteries(cells: BatteryCell[]): {
+  chargeSpeed: number
+  efficiency: number | null
+  selfDischarge: number | null
+} {
+  const totalStorage = cells.reduce((sum, c) => sum + c.storage * c.qty, 0)
+  if (totalStorage <= 0) return { chargeSpeed: 0, efficiency: null, selfDischarge: null }
+  const maxChargeSpeed = cells.reduce((best, c) => Math.max(best, c.chargeSpeed), 0)
+
+  let chargeSpeed = 0
+  let effWeighted = 0
+  let effWeight = 0
+  let dischargeWeighted = 0
+  for (const cell of cells) {
+    // Guarded rather than assumed: the Paradoxical Battery genuinely has a
+    // Max Charge Speed of 0, so a pack made only of those has no ratio to
+    // raise to a power in the first place.
+    if (maxChargeSpeed > 0 && cell.chargeSpeed > 0) {
+      chargeSpeed += cell.qty * cell.chargeSpeed * Math.pow(cell.chargeSpeed / maxChargeSpeed, 1 - cell.storage / totalStorage)
+    }
+    const w = cell.chargeSpeed * cell.storage * cell.qty
+    effWeighted += w * cell.efficiency
+    effWeight += w
+    dischargeWeighted += cell.storage * cell.qty * cell.selfDischarge
+  }
+  return {
+    chargeSpeed,
+    // A pack of nothing but zero-charge-speed cells has no speed×storage
+    // weight to average over; fall back to plain capacity weighting there.
+    efficiency: effWeight > 0 ? effWeighted / effWeight : cells.reduce((s, c) => s + c.storage * c.qty * c.efficiency, 0) / totalStorage,
+    selfDischarge: dischargeWeighted / totalStorage
   }
 }
 
@@ -421,11 +495,11 @@ export interface ShipTotals {
   /** Shield category's regen-only draw (CDB `RegenPowerConsumption`) — was previously omitted from `powerUsage` entirely. */
   powerUsageShieldRegen: number
   powerStorage: number
-  /** Σ `BatteryChargeSpeed` (MA) — the game's default sum aggregation; the attribute carries no aggregate flag. */
+  /** Ship-level `BatteryChargeSpeed` (MA) — an attenuated sum, not a plain one. See aggregateBatteries(). */
   batteryChargeSpeed: number
-  /** Capacity-weighted mean `BatteryEfficiency` across every battery-carrying part, as a 0..1 fraction. Null when the ship carries no batteries. */
+  /** Ship-level `BatteryEfficiency` as a 0..1 fraction, weighted by chargeSpeed × storage. Null when the ship carries no batteries. See aggregateBatteries(). */
   batteryEfficiency: number | null
-  /** Capacity-weighted mean `BatteryWastage` (fraction of stored charge lost per second). Null when the ship carries no batteries. */
+  /** Ship-level `BatteryWastage` (fraction of stored charge lost per second), weighted by storage. Null when the ship carries no batteries. */
   batterySelfDischarge: number | null
   /** Seconds until the batteries run flat at the current production-vs-usage balance. Null when production covers usage (never empties) or there is nothing stored. */
   batteryRuntimeSeconds: number | null
@@ -477,9 +551,7 @@ export function computeShipTotals(
   let powerGenerationInstalled = 0
   let powerUsageMiningLasers = 0
   let powerUsageShields = 0
-  let batteryStorageTotal = 0
-  let batteryEfficiencyWeighted = 0
-  let batterySelfDischargeWeighted = 0
+  const batteryCells: BatteryCell[] = []
   const otherModuleDraw: Record<string, { itemName: string; category: string; qty: number; powerUsage: number }> = {}
   let cockpitCount = 0
   let moduleSlotCapacity = 0
@@ -536,9 +608,7 @@ export function computeShipTotals(
         powerGenerationInstalled += power.powerGenerationInstalled
         powerUsageMiningLasers += power.powerUsageMiningLasers
         powerUsageShields += power.powerUsageShields
-        batteryStorageTotal += power.batteryStorage
-        batteryEfficiencyWeighted += power.batteryEfficiencyWeighted
-        batterySelfDischargeWeighted += power.batterySelfDischargeWeighted
+        if (power.batteryCell) batteryCells.push(power.batteryCell)
         // Everything else on the shared `powerUsage` key, itemised so the
         // Other Modules card can be opened up. Accumulated per item name so
         // allocations of the same part key (different patch loadouts) merge
@@ -658,6 +728,7 @@ export function computeShipTotals(
   // How long the batteries last once production stops covering draw. Null
   // when production keeps up (they never empty) — including the trivial case
   // of a ship with nothing running at all.
+  const batteries = aggregateBatteries(batteryCells)
   const netDrain = totalPowerUsage - totalPowerGeneration
   const batteryRuntime = netDrain > 0 && powerStorage > 0 ? powerStorage / netDrain : null
   const validityIssues: ShipValidityIssue[] = [
@@ -718,9 +789,9 @@ export function computeShipTotals(
     powerUsageOtherModulesBreakdown: Object.values(otherModuleDraw).sort((a, b) => b.powerUsage - a.powerUsage),
     powerUsageShieldRegen: raw.regenPowerConsumption ?? 0,
     powerStorage,
-    batteryChargeSpeed: raw.maxChargeSpeed ?? 0,
-    batteryEfficiency: batteryStorageTotal > 0 ? batteryEfficiencyWeighted / batteryStorageTotal : null,
-    batterySelfDischarge: batteryStorageTotal > 0 ? batterySelfDischargeWeighted / batteryStorageTotal : null,
+    batteryChargeSpeed: batteries.chargeSpeed,
+    batteryEfficiency: batteries.efficiency,
+    batterySelfDischarge: batteries.selfDischarge,
     batteryRuntimeSeconds: batteryRuntime,
     solidStorage: raw.solidStorage ?? 0,
     fluidStorage: raw.reservoirSize ?? 0,
