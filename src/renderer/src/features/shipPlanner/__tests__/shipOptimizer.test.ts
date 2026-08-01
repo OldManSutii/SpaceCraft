@@ -181,7 +181,7 @@ const RAW_INFO: RawInfoMap = {}
 vi.mock('../data', () => ({ HULL_FRAMES, HULL_FRAMES_BY_KEY, SHIP_PARTS, SHIP_PARTS_BY_KEY, PATCHES, PATCHES_BY_KEY }))
 vi.mock('../../craftingCalculator/data', () => ({ ITEMS, RAW_INFO }))
 
-const { runAutoFill, runAutoFillSearch } = await import('../shipOptimizer')
+const { runAutoFill, runAutoFillSearch, runAutoFillSearchSteps } = await import('../shipOptimizer')
 const { computeShipTotals } = await import('../shipLogic')
 const { useBlueprintOwnershipStore } = await import('../../craftingCalculator/blueprintStore')
 const { recipeKey } = await import('../../craftingCalculator/dataAccess')
@@ -891,7 +891,12 @@ describe('runAutoFillSearch (multi-restart)', () => {
     })
     expect(r.cancelled).toBe(true)
     expect(r.hitTimeBudget).toBe(false)
-    expect(r.restarts).toBeGreaterThan(1)
+    // `restarts` is 1 here, and that is the improvement rather than a
+    // regression: shouldCancel is now polled *inside* a descent, so a cancel
+    // lands during the first one instead of waiting for it to finish. Before,
+    // a Stop click during a long descent did nothing until that descent ended
+    // -- which on the first descent means the entire time budget.
+    expect(r.restarts).toBeGreaterThanOrEqual(1)
     expect(r.totals).toBeDefined()
     // Explicit timeout: cancelling only after several full TEST_MAX_ITERATIONS
     // descents is the point of the test, and that genuinely takes seconds. The
@@ -966,16 +971,21 @@ describe('runAutoFillSearch (multi-restart)', () => {
     expect(r.satisfied).toBe(true) // still a usable result, not a discarded run
   })
 
-  it('reports progress after every descent, with a monotonically non-worsening best objective', () => {
-    const seen: number[] = []
+  it('reports progress after every descent, plus once before any work, with a monotonically non-worsening best objective', () => {
+    const seen: (number | null)[] = []
     runAutoFillSearch(build, locked, goal, {
       maxIterations: TEST_MAX_ITERATIONS,
       timeBudgetMs: 60000,
       maxRestarts: 6,
-      onProgress: (p) => seen.push(p.bestObjective ?? 0)
+      onProgress: (p) => seen.push(p.bestObjective)
     })
-    expect(seen.length).toBe(6)
-    for (let i = 1; i < seen.length; i++) expect(seen[i]).toBeGreaterThanOrEqual(seen[i - 1])
+    // 6 descents plus one opening tick. That first one exists so the modal
+    // can paint its progress bar immediately instead of after descent #1 --
+    // which, being bounded by the whole time budget, could be the entire run.
+    expect(seen.length).toBe(7)
+    expect(seen[0]).toBeNull() // nothing found yet, which is what null means here
+    const found = seen.slice(1) as number[]
+    for (let i = 1; i < found.length; i++) expect(found[i]).toBeGreaterThanOrEqual(found[i - 1])
   })
 
   it('respects a time budget rather than running to maxRestarts', () => {
@@ -988,4 +998,72 @@ describe('runAutoFillSearch (multi-restart)', () => {
     expect(r.hitTimeBudget).toBe(true)
     expect(r.restarts).toBeLessThan(100000)
   })
+})
+
+describe('No engine stacking', () => {
+  // Maximising thrust with free, weightless fixture engines is deliberately
+  // unbounded -- the same shape as the real "maximise Boost Speed" run that
+  // returned thousands of thrusters.
+  const goal = { objectiveKey: 'raw.thrust', direction: 'maximize' as const, constraints: [] }
+
+  it('holds engines to one per hull piece, where an unconstrained search stacks far past it', () => {
+    const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }
+    const stacked = runAutoFill(build, {}, goal, TEST_MAX_ITERATIONS)
+    const limited = runAutoFill(build, {}, goal, TEST_MAX_ITERATIONS, false, false, undefined, undefined, false, false, {
+      noEngineStacking: true
+    })
+
+    const engines = (r: { parts: Record<string, number> }): number =>
+      (r.parts['engine__weak'] ?? 0) + (r.parts['engine__strong'] ?? 0)
+
+    expect(engines(stacked)).toBeGreaterThan(stacked.totals.engineSlotCapacity)
+    expect(engines(limited)).toBeLessThanOrEqual(limited.totals.engineSlotCapacity)
+    expect(engines(limited)).toBe(limited.totals.engineSlotsUsed)
+  })
+
+  it('still returns a valid build rather than deadlocking, which the scoring band exists to prevent', () => {
+    // From scratch, so the search has to satisfy Engine Force -- fixed by
+    // adding an engine, the very move the engine-slot rule now charges for.
+    // Priced above FORCE_FLOOR this stalls with no engines and no hull; the
+    // point of this test is that it doesn't.
+    const r = runAutoFill({ parts: {} }, {}, goal, TEST_MAX_ITERATIONS, false, false, undefined, undefined, false, false, {
+      noEngineStacking: true
+    })
+    expect(r.satisfied).toBe(true)
+    expect(r.totals.validityIssues).toEqual([])
+    expect(r.totals.engineSlotsUsed).toBeLessThanOrEqual(r.totals.engineSlotCapacity)
+    expect(r.totals.engineSlotsUsed).toBeGreaterThan(0) // an engine really was fitted
+  })
+
+  it('is off unless asked for, so nothing changes for a caller that never sets it', () => {
+    const build = { parts: { 'hull-a': 2, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }
+    const a = runAutoFill(build, {}, goal, TEST_MAX_ITERATIONS)
+    const b = runAutoFill(build, {}, goal, TEST_MAX_ITERATIONS, false, false, undefined, undefined, false, false, {})
+    expect(b.parts).toEqual(a.parts)
+  })
+})
+
+describe('search responsiveness', () => {
+  it('yields many times inside a single descent, not just between descents', () => {
+    // The reported freeze: the first descent is bounded by the whole time
+    // budget, and the search used to yield only after it finished -- so a
+    // hard search blocked the renderer start to finish. A descent must now
+    // hand control back repeatedly while it runs.
+    const goal = { objectiveKey: 'raw.thrust', direction: 'maximize' as const, constraints: [] }
+    const iterator = runAutoFillSearchSteps({ parts: {} }, {}, goal, {
+      maxIterations: TEST_MAX_ITERATIONS,
+      timeBudgetMs: 1500,
+      maxRestarts: 1 // exactly one descent, so every yield beyond the opening tick is from inside it
+    })
+    let yields = 0
+    let step = iterator.next()
+    while (!step.done) {
+      yields++
+      step = iterator.next()
+    }
+    expect(step.value.restarts).toBe(1)
+    // One opening tick + one after the descent would be 2; anything above
+    // that came from inside the descent itself.
+    expect(yields).toBeGreaterThan(2)
+  }, 30_000)
 })

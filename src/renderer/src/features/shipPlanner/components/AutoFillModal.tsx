@@ -85,6 +85,9 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
   const [ownedRecipesOnly, setOwnedRecipesOnly] = useState(true)
   const [optimalFtlEngine, setOptimalFtlEngine] = useState(true)
   const [requireFtlEngine, setRequireFtlEngine] = useState(true)
+  // On by default: without it, an unconstrained "maximise Boost Speed" run
+  // returns thousands of thrusters -- buildable, and useless as a plan.
+  const [noEngineStacking, setNoEngineStacking] = useState(true)
   const [usePreferredPatches, setUsePreferredPatches] = useState(true)
   const [effort, setEffort] = useState<EffortId>('standard')
   const effortBudgetMs = EFFORT_PRESETS.find((p) => p.id === effort)!.timeBudgetMs
@@ -143,6 +146,7 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
       ownedRecipesOnly,
       optimalFtlEngine,
       requireFtlEngine,
+      noEngineStacking,
       usePreferredPatches,
       timeBudgetMs,
       // Finite budgets are stopped by the clock long before this; the cap is
@@ -219,6 +223,11 @@ export default function AutoFillModal({ onClose }: { onClose: () => void }): Rea
             <label className="autofill-owned-toggle">
               <input type="checkbox" checked={optimalFtlEngine} onChange={(e) => setOptimalFtlEngine(e.target.checked)} />
               <span>Optimal FTL Engine</span>
+            </label>
+
+            <label className="autofill-owned-toggle" title="Allow at most one engine per hull piece, the same budget internal modules use. The game has no such rule — this stops an unconstrained speed goal returning thousands of thrusters.">
+              <input type="checkbox" checked={noEngineStacking} onChange={(e) => setNoEngineStacking(e.target.checked)} />
+              <span>No engine stacking</span>
             </label>
 
             <div className="autofill-effort-row">

@@ -376,7 +376,8 @@ function evaluate(
   constraints: GoalConstraint[],
   ratioConstraints: RatioConstraint[],
   optimalFtlEngine: boolean,
-  requireFtlEngine: boolean
+  requireFtlEngine: boolean,
+  noEngineStacking: boolean
 ): EvalResult {
   const totals = computeShipTotals(parts, resolvePatches(parts), modeOverrides, activeOverrides, environment, environmentTempC, inMotion, boosting)
   // Gap uses the search-proxy reading (unclamped for a saturating stat like System
@@ -451,6 +452,17 @@ function evaluate(
   // demands validityIssues be empty — this only shapes the search's
   // gradient, never the validity verdict.
   const slotShortfall = Math.max(0, totals.moduleSlotsUsed - totals.moduleSlotCapacity)
+  // "No engine stacking": one hull piece per engine, the planner's own sanity
+  // rule rather than the game's (see ShipTotals.engineSlotsUsed). Scored
+  // *below* FORCE_FLOOR (300) on purpose. An engine is what fixes a force
+  // deficit, so pricing the slot it now costs above that fix would leave the
+  // search unable to add the engine and unable to add hull first (hull adds
+  // weight, deepening the very deficit) -- the same standoff the power and
+  // slot comments above describe, and the one this band ordering exists to
+  // avoid. At 200 the engine is still worth adding, and clearing the overflow
+  // with hull afterwards is worth more than the force wobble it causes.
+  const engineOverflow = noEngineStacking ? Math.max(0, totals.engineSlotsUsed - totals.engineSlotCapacity) : 0
+  if (engineOverflow > 0) allTrulySatisfied = false
   // Power Storage vs Usage needs grading too, but purely-proportional grading
   // deadlocks against the slot term above, which is how this was first
   // written and what the fixture caught. A Battery both fixes the power
@@ -480,7 +492,14 @@ function evaluate(
   const gradedIssues = (slotShortfall > 0 ? 1 : 0) + (powerDeficit > 0 ? 1 : 0) + (forceDeficit > 0 ? 1 : 0)
   return {
     totals,
-    violationScore: (hardIssueCount - gradedIssues) * 1000 + slotShortfall * 500 + powerPenalty + forcePenalty + (missingRequiredFtl ? 800 : 0) + constraintGap,
+    violationScore:
+      (hardIssueCount - gradedIssues) * 1000 +
+      slotShortfall * 500 +
+      engineOverflow * ENGINE_SLOT_WEIGHT +
+      powerPenalty +
+      forcePenalty +
+      (missingRequiredFtl ? 800 : 0) +
+      constraintGap,
     constraintGap,
     satisfied: hardIssueCount === 0 && allTrulySatisfied
   }
@@ -513,10 +532,25 @@ function evaluate(
  * `cockpit-count` but gives the ship weight it has no engine force for. At a
  * 1000 ceiling that trade nets exactly zero and the cockpit is never added.
  */
+/**
+ * How long a descent may run between yields — one frame at 60fps. See
+ * runAutoFillSteps for why this is a time slice and not an iteration count.
+ */
+const YIELD_SLICE_MS = 16
+
+export interface DescentOptions {
+  /** Polled every iteration; returning true ends this descent and returns the position reached so far, which is always a real evaluated loadout. */
+  shouldStop?: () => boolean
+  /** Treat Engines like internal modules for the purposes of a per-hull-piece limit — see ShipTotals.engineSlotsUsed and evaluate()'s engine-slot term. */
+  noEngineStacking?: boolean
+}
+
 const POWER_FLOOR = 550
 const POWER_TAIL = 300
 const FORCE_FLOOR = 300
 const FORCE_TAIL = 150
+/** Per over-capacity engine under "No engine stacking" — see the term's own comment in evaluate() for why it sits below FORCE_FLOOR. */
+const ENGINE_SLOT_WEIGHT = 200
 
 const EPSILON = 1e-6
 
@@ -541,12 +575,13 @@ function bestMove(
   ratioConstraints: RatioConstraint[],
   optimalFtlEngine: boolean,
   requireFtlEngine: boolean,
+  noEngineStacking: boolean,
   score: (ev: EvalResult) => number
 ): Move | null {
   let best: Move | null = null
   let bestScore = EPSILON
   for (const candidateParts of candidateMoves(baseParts, candidates, bySlot)) {
-    const evalResult = evaluate(candidateParts, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, boosting, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine)
+    const evalResult = evaluate(candidateParts, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, boosting, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, noEngineStacking)
     const s = score(evalResult)
     if (s > bestScore) {
       bestScore = s
@@ -593,6 +628,7 @@ function repairToConvergence(
   ratioConstraints: RatioConstraint[],
   optimalFtlEngine: boolean,
   requireFtlEngine: boolean,
+  noEngineStacking: boolean,
   maxSteps: number,
   protectedKeys: string[]
 ): Move {
@@ -601,7 +637,7 @@ function repairToConvergence(
   let current = startParts
   let currentEval = startEval
   for (let i = 0; i < maxSteps && currentEval.violationScore > EPSILON; i++) {
-    const step = bestMove(current, repairCandidates, repairBySlot, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, boosting, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, (ev) => currentEval.violationScore - ev.violationScore)
+    const step = bestMove(current, repairCandidates, repairBySlot, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, boosting, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, noEngineStacking, (ev) => currentEval.violationScore - ev.violationScore)
     if (!step) break
     current = step.parts
     currentEval = step.evalResult
@@ -676,7 +712,26 @@ function pruneFreeRiders(
   return { parts: current, evalResult: currentEval }
 }
 
-export function runAutoFill(
+/**
+ * Generator form of a single greedy descent, yielding periodically so a UI
+ * driver can paint and notice a Stop click *while the descent is running*.
+ *
+ * This exists because a descent is not the small unit it looks like. The
+ * multi-restart search used to yield only *between* descents, and its first
+ * descent is deadline-bounded by the **entire** time budget — so a build the
+ * search finds hard (two ratio constraints was the reported case, where every
+ * iteration drags a full repair-to-convergence chain behind it) spent the
+ * whole budget inside descent #1, with the renderer blocked start to finish:
+ * no progress bar, a dead Stop button, and an app that looks crashed until it
+ * suddenly finishes.
+ *
+ * Yields are time-sliced rather than per-iteration. Iteration cost varies by
+ * orders of magnitude with the constraint set, so "every N iterations" is
+ * either too coarse to stay responsive or so fine that the driver's own
+ * `await` dominates the search. A ~16ms slice keeps one frame's worth of work
+ * between yields whatever an iteration happens to cost.
+ */
+export function* runAutoFillSteps(
   build: {
     parts: ShipParts
     patches?: Record<string, PatchAllocation[]>
@@ -718,8 +773,14 @@ export function runAutoFill(
   /** Appended last so existing positional callers (tests included) are unaffected. See hasFtlEngine(). */
   requireFtlEngine = false,
   /** Fit the player's preferred patch loadout to parts the search places, so it sizes the build on patched stats. See preferredPatches(). */
-  usePreferredPatches = false
-): AutoFillResult {
+  usePreferredPatches = false,
+  /**
+   * Grouped rather than appended positionally: this signature already carries
+   * eleven positional parameters, and every further boolean added in a row is
+   * one more call site that reads as a line of bare `false`s.
+   */
+  opts: DescentOptions = {}
+): Generator<void, AutoFillResult> {
   const resolvePatches = usePreferredPatches
     ? preferredPatches(build.patches ?? {}, lockedParts, usePatchLoadoutStore.getState().loadout)
     : fixedPatches(build.patches ?? {})
@@ -756,14 +817,22 @@ export function runAutoFill(
   }
 
   const sweep = (baseParts: ShipParts, score: (ev: EvalResult) => number): Move | null =>
-    bestMove(baseParts, candidates, bySlot, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, boosting, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, score)
+    bestMove(baseParts, candidates, bySlot, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, boosting, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, noEngineStacking, score)
 
+  const noEngineStacking = !!opts.noEngineStacking
   let current: ShipParts = { ...build.parts }
-  let currentEval = evaluate(current, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, boosting, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine)
+  let currentEval = evaluate(current, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, boosting, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, noEngineStacking)
   let iterations = 0
 
+  let lastYield = Date.now()
   for (; iterations < maxIterations; iterations++) {
-    if (deadline !== undefined && Date.now() >= deadline) break
+    const now = Date.now()
+    if (deadline !== undefined && now >= deadline) break
+    if (opts.shouldStop?.()) break
+    if (now - lastYield >= YIELD_SLICE_MS) {
+      lastYield = now
+      yield
+    }
     let chosen: Move | null = null
 
     if (currentEval.violationScore > EPSILON) {
@@ -794,7 +863,7 @@ export function runAutoFill(
         const gapBest = sweep(current, (ev) => currentEval.constraintGap - ev.constraintGap)
         if (gapBest && gapBest.evalResult.constraintGap < currentEval.constraintGap - EPSILON) {
           const increasedKeys = Object.keys(gapBest.parts).filter((k) => (gapBest.parts[k] ?? 0) > (current[k] ?? 0))
-          const repaired = repairToConvergence(gapBest.parts, gapBest.evalResult, candidates, bySlot, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, boosting, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, MAX_REPAIR_STEPS, increasedKeys)
+          const repaired = repairToConvergence(gapBest.parts, gapBest.evalResult, candidates, bySlot, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, boosting, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, noEngineStacking, MAX_REPAIR_STEPS, increasedKeys)
           if (repaired.evalResult.violationScore < currentEval.violationScore - EPSILON) chosen = repaired
         }
       }
@@ -817,7 +886,7 @@ export function runAutoFill(
       let combo: Move | null = null
       if (rawBest && rawBest.evalResult.violationScore > EPSILON) {
         const increasedKeys = Object.keys(rawBest.parts).filter((k) => (rawBest.parts[k] ?? 0) > (current[k] ?? 0))
-        const repaired = repairToConvergence(rawBest.parts, rawBest.evalResult, candidates, bySlot, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, boosting, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, MAX_REPAIR_STEPS, increasedKeys)
+        const repaired = repairToConvergence(rawBest.parts, rawBest.evalResult, candidates, bySlot, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, boosting, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, noEngineStacking, MAX_REPAIR_STEPS, increasedKeys)
         if (repaired.evalResult.violationScore <= EPSILON) {
           const comboGain = objectiveSign * (objectiveValue(repaired.evalResult) - objectiveValue(currentEval))
           if (comboGain > EPSILON) combo = repaired
@@ -841,7 +910,7 @@ export function runAutoFill(
     current,
     currentEval,
     userParts,
-    (p) => evaluate(p, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, boosting, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine),
+    (p) => evaluate(p, resolvePatches, modeOverrides, activeOverrides, environment, environmentTempC, inMotion, boosting, constraints, ratioConstraints, optimalFtlEngine, requireFtlEngine, noEngineStacking),
     objectiveValue,
     objectiveSign
   )
@@ -855,6 +924,14 @@ export function runAutoFill(
     iterations,
     hitIterationLimit: iterations >= maxIterations
   }
+}
+
+/** Synchronous drain of runAutoFillSteps, for callers with no UI to keep responsive (tests, and the non-generator search entry point). */
+export function runAutoFill(...args: Parameters<typeof runAutoFillSteps>): AutoFillResult {
+  const iterator = runAutoFillSteps(...args)
+  let step = iterator.next()
+  while (!step.done) step = iterator.next()
+  return step.value
 }
 
 /**
@@ -893,8 +970,10 @@ export interface AutoFillSearchOptions {
   seed?: number
   /** Called after each descent with progress so a UI can show real movement rather than an indefinite spinner. */
   onProgress?: (progress: AutoFillProgress) => void
-  /** Polled between descents; returning true stops the search and returns the best result found so far. */
+  /** Polled every descent iteration; returning true stops the search and returns the best result found so far. */
   shouldCancel?: () => boolean
+  /** See DescentOptions.noEngineStacking. */
+  noEngineStacking?: boolean
 }
 
 export interface AutoFillProgress {
@@ -1019,6 +1098,7 @@ export function* runAutoFillSearchSteps(
     maxRestarts = 200,
     seed = 0x5eed,
     onProgress,
+    noEngineStacking = false,
     shouldCancel
   } = options
   const startedAt = Date.now()
@@ -1036,19 +1116,63 @@ export function* runAutoFillSearchSteps(
   // more breadth.
   const descentDeadline = (): number => startedAt + timeBudgetMs
 
-  let best = runAutoFill(build, lockedParts, goal, maxIterations, ownedRecipesOnly, optimalFtlEngine, descentDeadline(), build.parts, requireFtlEngine, usePreferredPatches)
-  let restarts = 1
+  let best: AutoFillResult | null = null
+  let restarts = 0
   let cancelled = false
   let hitTimeBudget = false
 
   const progress = (): AutoFillProgress => ({
-    restart: restarts,
+    // Reported as 1 while the very first descent is still running: the search
+    // is on its first restart, it just hasn't finished it yet.
+    restart: Math.max(restarts, 1),
     maxRestarts,
     elapsedMs: Date.now() - startedAt,
-    bestObjective: getGoalStatValue(best.totals, goal.objectiveKey),
-    bestSatisfied: best.satisfied
+    // Null until the first descent lands, which is exactly what this field
+    // already means everywhere else ("no result yet").
+    bestObjective: best ? getGoalStatValue(best.totals, goal.objectiveKey) : null,
+    bestSatisfied: best?.satisfied ?? false
   })
 
+  /**
+   * Runs one descent, surfacing a progress tick for each of its *internal*
+   * yields. This is what keeps the UI alive during a single long descent —
+   * before it, the first descent ran to completion before the generator ever
+   * yielded, so a hard search froze the app for its whole budget.
+   */
+  const descent = function* (startParts: ShipParts): Generator<AutoFillProgress, AutoFillResult> {
+    const inner = runAutoFillSteps(
+      { ...build, parts: startParts },
+      lockedParts,
+      goal,
+      maxIterations,
+      ownedRecipesOnly,
+      optimalFtlEngine,
+      descentDeadline(),
+      // `build.parts` is deliberately the prune floor even on a restart: the
+      // perturbed loadout is that descent's starting point, but only what the
+      // user actually placed is protected from pruning.
+      build.parts,
+      requireFtlEngine,
+      usePreferredPatches,
+      { shouldStop: shouldCancel, noEngineStacking }
+    )
+    for (;;) {
+      const step = inner.next()
+      if (step.done) return step.value
+      yield progress()
+    }
+  }
+
+  // Emitted before any work happens, so the modal renders its progress bar
+  // immediately rather than after the first descent.
+  onProgress?.(progress())
+  yield progress()
+
+  // Tracked separately from `best` purely so the type stays non-null through
+  // the restart loop; `best` is the nullable one progress() reads.
+  let bestSoFar = yield* descent(build.parts)
+  best = bestSoFar
+  restarts = 1
   onProgress?.(progress())
   yield progress()
 
@@ -1061,15 +1185,16 @@ export function* runAutoFillSearchSteps(
       hitTimeBudget = true
       break
     }
-    // `build.parts` is deliberately still passed as the prune floor: the
-    // perturbed loadout is this descent's starting point, but only what the
-    // user actually placed is protected from pruning.
-    const candidate = runAutoFill({ ...build, parts: perturb(best.parts, candidates, rng) }, lockedParts, goal, maxIterations, ownedRecipesOnly, optimalFtlEngine, descentDeadline(), build.parts, requireFtlEngine, usePreferredPatches)
+    const candidate = yield* descent(perturb(bestSoFar.parts, candidates, rng))
     restarts++
-    if (isBetter(candidate, best, goal)) best = candidate
+    if (isBetter(candidate, bestSoFar, goal)) bestSoFar = candidate
+    best = bestSoFar
     onProgress?.(progress())
     yield progress()
   }
 
-  return { ...best, restarts, elapsedMs: Date.now() - startedAt, cancelled, hitTimeBudget }
+  // A Stop during the *first* descent ends it early, so this can be reached
+  // with cancelled already true.
+  if (shouldCancel?.()) cancelled = true
+  return { ...bestSoFar, restarts, elapsedMs: Date.now() - startedAt, cancelled, hitTimeBudget }
 }

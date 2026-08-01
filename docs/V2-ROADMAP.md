@@ -4700,3 +4700,97 @@ toggles; the Command Center is dimmed off a corp base and armable on one;
 footprint runs 60 → 110 with the licence on a corp base, stays 60 on a
 personal base with the same licence held, and reaches 210 once the Command
 Center is placed; and the Production Rates panel renders and expands.
+
+## Post-v2.0 refinements #59: the Auto-Fill freeze, and "No engine stacking"
+
+### The freeze was structural, not slowness
+
+Reported with two ratio constraints and a Boost Speed objective: the app locks
+up, the progress bar eventually appears frozen and uninteractable, Stop does
+nothing, then the job completes normally — which reads as a crash, especially
+on a long or unlimited run.
+
+The cause is in the shape of the generator, not in how fast the search is.
+`runAutoFillSearchSteps` yielded only **between descents**, and its first
+descent was deadline-bounded by the **entire** time budget:
+
+```ts
+let best = runAutoFill(build, ..., descentDeadline())  // <- before the first yield
+```
+
+So on any build the search finds hard — two ratio constraints being exactly
+that, since each iteration then drags a full repair-to-convergence chain — the
+whole budget is spent inside descent #1 with the renderer blocked start to
+finish. Nothing paints, and the `shouldCancel` poll (checked only in the
+restart loop) is never reached, so Stop is genuinely dead rather than merely
+sluggish.
+
+**Fix**: `runAutoFillSteps`, a generator form of the single descent, yielding
+on a **~16ms time slice** inside its iteration loop. `runAutoFill` becomes a
+synchronous drain of it, so every existing caller and test is unaffected. The
+search delegates with `yield*`, mapping each inner yield to a progress tick,
+and passes `shouldCancel` down as `DescentOptions.shouldStop` so a Stop lands
+mid-descent.
+
+Time-sliced rather than every-N-iterations on purpose: iteration cost varies
+by orders of magnitude with the constraint set, so a fixed count is either too
+coarse to stay responsive or so fine that the driver's own `await` dominates
+the search. A slice keeps one frame's work between yields whatever an
+iteration costs.
+
+A progress tick is also emitted *before* any work, so the modal paints its bar
+immediately instead of after the first descent.
+
+**Measured** on the reported scenario (empty build, maximise Boost Speed, two
+ratio constraints, 6s budget): **237 yields, longest gap 45ms**, where
+previously the entire ~6s was one uninterrupted block. Live-verified in the
+running app: the renderer answered **25 of 25** DOM polls during a search with
+none blocked, and Stop returned the best-so-far result mid-run.
+
+Two existing tests changed, both because the fix works rather than in spite of
+it: progress now emits 7 ticks for 6 restarts (the opening one), and the
+unbounded-cancel test's `restarts` is now 1 because cancellation lands inside
+descent #1 instead of waiting for it to end.
+
+### No engine stacking
+
+Maximising Boost Speed with no constraints returns builds of 4,000+ thrusters.
+Legitimate, and useless as a plan. New Auto-Fill option, **on by default**,
+allowing at most one engine per hull piece.
+
+Modelled as a **separate budget** from module slots, exactly as asked:
+`ShipTotals.engineSlotsUsed` / `engineSlotCapacity`, the latter mirroring the
+"1 per hull piece with System Support" rule. Engines do not consume module
+slots — they must not compete with Batteries and FTL drives for the slots the
+game really does ration. It is also **never a validity issue**: validity is
+the game's rules, and the game imposes no such limit. It blocks `satisfied`
+inside the search only.
+
+The scoring weight (`ENGINE_SLOT_WEIGHT = 200`) sits deliberately **below**
+`FORCE_FLOOR` (300), and this is load-bearing in the same way the existing
+bands are. An engine is what fixes an Engine Force deficit; price the slot it
+now costs above that fix and the search can neither add the engine nor add
+hull first (hull adds weight, deepening the deficit) — the identical standoff
+the power and module-slot comments in `evaluate()` describe. A from-scratch
+test pins that it still produces a valid, engine-carrying build.
+
+**Measured** on the real catalog, empty build, maximise Boost Speed with two
+ratio constraints:
+
+| | engines | engine capacity | Boost Speed | satisfied |
+|---|---|---|---|---|
+| off | 186 | 1 | 69.27 | yes |
+| on | 4 | 7 | 54.83 | yes |
+
+**One gap worth knowing**: this covers the Engine category only, as specified.
+The single Booster item (LR "Speedster", boostThrust 200) is still stackable.
+It is a much weaker lever than the engines — "Long Haul Booster" is an *Engine*
+carrying boostThrust 600 — so the reported blow-up is addressed, but a
+determined Boost Speed run could still pile on Speedsters. Extending the rule
+to Boosters is a one-line change if that shows up in practice.
+
+**Verified**: `npm run typecheck` clean; 565/565 tests (up from 561 — engines
+held to capacity where an unconstrained search overshoots, the from-scratch
+no-deadlock case, the option being inert unless asked for, and the descent
+yielding more than twice for a single restart). Live-verified under `xvfb-run`
++ a fresh-profile Playwright Electron driver as described above.

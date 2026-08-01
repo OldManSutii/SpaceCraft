@@ -532,6 +532,21 @@ export interface ShipTotals {
   moduleSlotCapacity: number
   /** Hull module slots consumed — 1 per internal module placed (see shipValidity.INTERNAL_MODULE_CATEGORIES). */
   moduleSlotsUsed: number
+  /**
+   * Engines placed. Paired with `engineSlotCapacity` for Auto-Fill's optional
+   * "No engine stacking" rule, which asks for one hull piece per engine.
+   *
+   * Deliberately a *separate* budget from module slots rather than engines
+   * consuming them: the game itself imposes no such limit — an unconstrained
+   * search maximising Boost Speed will happily return 4,000 thrusters, which
+   * is technically buildable and useless as a plan — so this is a planner-side
+   * sanity rule, and it must not make engines compete with Batteries and FTL
+   * drives for the slots the game really does ration. Never a validity issue
+   * for the same reason: those are the game's rules, this one is ours.
+   */
+  engineSlotsUsed: number
+  /** Engine slots available — the same "1 per hull piece with System Support" rule that supplies module slots. See engineSlotsUsed. */
+  engineSlotCapacity: number
   /** Real, hard-blocking rules confirmed against the game's own ship-editor validation catalog — see shipValidity.ts. Empty when the build is fully valid. */
   validityIssues: ShipValidityIssue[]
 }
@@ -565,6 +580,7 @@ export function computeShipTotals(
   let cockpitCount = 0
   let moduleSlotCapacity = 0
   let moduleSlotsUsed = 0
+  let engineSlotsUsed = 0
   const installOnceCounts: Record<string, number> = {}
 
   for (const [key, qty] of Object.entries(parts)) {
@@ -589,6 +605,7 @@ export function computeShipTotals(
     } else if (INTERNAL_MODULE_CATEGORIES.has(resolved.category)) {
       moduleSlotsUsed += qty
     }
+    if (resolved.category === 'Engine') engineSlotsUsed += qty
     // Only a toggleable part can ever be inactive -- everything else always counts in full,
     // regardless of any stale/irrelevant activeOverrides entry that might exist for its key.
     const active = !isPartToggleable(resolved.category, resolved.hasActiveSkill) || (activeOverrides[key] ?? true)
@@ -820,6 +837,8 @@ export function computeShipTotals(
     decorationPointsUsed,
     moduleSlotCapacity,
     moduleSlotsUsed,
+    engineSlotsUsed,
+    engineSlotCapacity: moduleSlotCapacity,
     validityIssues
   }
 }
