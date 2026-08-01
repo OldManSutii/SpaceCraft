@@ -4869,3 +4869,55 @@ counting toward the budget, engine capacity mirroring module-slot supply
 without consuming it, the 20% floor flagged and the frameless case exempt, and
 a search handed an already-overloaded build repairing it back above the floor
 rather than stripping to no Frame).
+
+---
+
+## Post-v2.0 refinements #61: base building icons come from the game's own extract
+
+The extracted-game-files folder on Drive gained an `icons/` tree, and inside it
+`base_building_icons_gold` — 45 PNGs cut straight from the game's sprite sheet,
+one per `B_*` icon key. That folder holds the one icon the app had never had a
+picture for (`B_ControlBase_Corpo1`, the Corporation Command Center, which had
+been falling back to a "CCC" initials tile since it shipped last round), so the
+whole set went in at once for consistency.
+
+**All 28 building icons in `buildings.json` now resolve to the extract**, bar
+one (below). The extract's filenames *are* the icon keys, so nothing had to be
+mapped by hand — `iconManifest.json` just moved from `B_X.webp` to `B_X.png`.
+
+Worth recording, because it was not the expected outcome: the icons already in
+the app were **the same artwork, but worse**. They were 128×128 WebPs upscaled
+from the same 64px source, so every edge carried the blocky doubling artefacts
+of a nearest-neighbour 2× — and `B_Farm.webp` was outright corrupt, rendering
+as colour noise where the Xenic Farm dome should be (visible in the Base
+Planner palette for as long as the icon has existed). Swapping to the native
+64px originals is a straight upgrade in both cases, not the lateral move
+"replace them for consistency" implied.
+
+**`B_SolarPanel` is the one exception** and keeps its existing `.webp`. Its
+bytes would not survive the transfer out of Drive intact — the PNG arrived with
+an IDAT stream that fails CRC every time, across five independent downloads, in
+a way none of the other 44 files did. Every other file verifies byte-exact
+against the source (chunk CRCs checked, not just "PIL opened it"). The Solar
+Plant's existing icon is the correct artwork and reads cleanly at the sizes the
+planner uses, so it is not urgent; dropping
+`base_building_icons_gold/B_SolarPanel.png` into
+`features/basePlanner/assets/icons/` and pointing the manifest entry at it is
+all that is needed to finish the set from a local copy.
+
+### Asset inlining turned off for the renderer
+
+The new PNGs are 0.9–2.9 kB each, which put all 27 of them *under* Vite's
+default 4 kB `assetsInlineLimit` — they were being swallowed back into the JS
+bundle as base64 data URIs, which is the exact thing `icons.ts`'s header
+comment says the icon files exist to avoid. `electron.vite.config.ts` now sets
+`build.assetsInlineLimit: 0` for the renderer. Nothing else in the app is under
+4 kB, so this affects only the icons: bundle 1,334.75 kB → 1,281.71 kB, with 27
+emitted image assets instead of 27 inlined strings.
+
+**Verified**: `npm run typecheck` clean; 570/570 tests; `npm run build` clean.
+Live under `xvfb-run` — Base Planner palette renders 30 images, **zero broken,
+zero initials fallbacks**, the Corporation Command Center showing real art for
+the first time and the Xenic Farm no longer garbled. (`B_Factory1` and
+`B_Factory2` are byte-identical in the extract — the same sprite cell — so Vite
+emits one file for both; both keys still resolve.)
