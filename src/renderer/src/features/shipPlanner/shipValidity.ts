@@ -17,6 +17,8 @@
  * inventory, or ownership concept).
  */
 
+import { isIntegrityCritical, MIN_INTEGRITY_PERCENT } from './shipFormulas'
+
 export interface ShipValidityIssue {
   id: string
   message: string
@@ -78,6 +80,37 @@ export function checkPowerStorage(powerStorage: number): ShipValidityIssue | nul
  * weight rather than as a part count, because that is the rule that actually
  * has to hold.
  */
+/**
+ * `LowIntegrity`: "Your ship's structural integrity is insufficient. Increase
+ * Frame or decrease Weight." — the game's own ship-editor message, sitting in
+ * the **blocking** group of that catalog (CDB `skill` sheet, id
+ * `StationEditShip`) alongside `LowForce`, `LowPowerProduction` and
+ * `LowPowerStorage`, all of which this file already enforces.
+ *
+ * This one was missed. `shipFormulas.isIntegrityCritical()` has computed the
+ * same threshold since the first Ship Planner round, but only ever to
+ * *colour* the Integrity stat red — it never entered `validityIssues`, so the
+ * panel never said the build was unbuildable and, worse, Auto-Fill's repair
+ * phase could not see it. A player reported a search result that met every
+ * constraint they set and still couldn't be saved in game, needing one hull
+ * piece removed; that is exactly this gap. Same class of bug, and same fix,
+ * as `checkEngineForce` above.
+ *
+ * The floor is `ShipStatMinIntegrity` (0.2 → 20%), read through
+ * `isIntegrityCritical` so the rule and the stat's own colouring can never
+ * drift apart.
+ */
+export function checkMinIntegrity(integrityPercent: number, frame: number): ShipValidityIssue | null {
+  // Frame 0 reads as 0% integrity, but that is a ship with no hull at all —
+  // the module-slot and power rules already describe what's wrong with it far
+  // more usefully than "integrity too low" would.
+  if (frame <= 0 || !isIntegrityCritical(integrityPercent)) return null
+  return {
+    id: 'min-integrity',
+    message: `Integrity ${integrityPercent.toFixed(1)}% is below the game's ${MIN_INTEGRITY_PERCENT}% floor — the ship can't be saved. Add Frame or cut Weight.`
+  }
+}
+
 export function checkEngineForce(shipWeight: number, engineForce: number): ShipValidityIssue | null {
   if (shipWeight <= 0 || engineForce >= shipWeight) return null
   return {

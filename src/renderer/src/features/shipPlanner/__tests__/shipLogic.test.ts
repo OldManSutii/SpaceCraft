@@ -725,3 +725,40 @@ describe('multi-engine stacking end-to-end', () => {
     expect(twoEngines.maxSpeed).toBeLessThan(oneEngine.maxSpeed * 2)
   })
 })
+
+describe('engine slots and the minimum-integrity rule', () => {
+  it('counts Boosters alongside Engines, since the rule is "every thruster bolts to the hull"', () => {
+    const totals = computeShipTotals({ 'engine__ion-thruster': 2, 'booster__mini-booster': 3, 'mining-laser__basic-laser': 1 })
+    expect(totals.engineSlotsUsed).toBe(5) // 2 engines + 3 boosters; the laser is neither
+  })
+
+  it('sizes engine capacity off hull pieces, the same supply module slots use', () => {
+    const totals = computeShipTotals({ 'steel-4x3x1': 4, 'engine__ion-thruster': 1 })
+    expect(totals.engineSlotCapacity).toBe(totals.moduleSlotCapacity)
+    expect(totals.engineSlotCapacity).toBe(4)
+    // Engines do not eat module slots -- they must not compete with Batteries
+    // and FTL drives for the slots the game really does ration.
+    expect(totals.moduleSlotsUsed).toBe(0)
+  })
+
+  it("flags a build under the game's 20% integrity floor as unbuildable", () => {
+    // Steel 4x3x1 is weight 20 / frame 40, so integrity falls as pieces are
+    // added: 2 - 0.0028*(20n)^2/(40n) = 2 - 0.028n. That crosses under 20% at
+    // n = 65 (64 still reads 20.8%).
+    const fine = computeShipTotals({ 'steel-4x3x1': 10 })
+    expect(fine.integrityPercent).toBeGreaterThan(20)
+    expect(fine.validityIssues.map((i) => i.id)).not.toContain('min-integrity')
+
+    const tooHeavy = computeShipTotals({ 'steel-4x3x1': 65 })
+    expect(tooHeavy.integrityPercent).toBeLessThan(20)
+    expect(tooHeavy.validityIssues.map((i) => i.id)).toContain('min-integrity')
+  })
+
+  it('says nothing about integrity for a build with no Frame at all', () => {
+    // 0 frame reads as 0% integrity, but "this ship has no hull" is better
+    // described by the slot and power rules than by an integrity complaint.
+    const frameless = computeShipTotals({ 'mining-laser__basic-laser': 1 })
+    expect(frameless.integrityPercent).toBe(0)
+    expect(frameless.validityIssues.map((i) => i.id)).not.toContain('min-integrity')
+  })
+})

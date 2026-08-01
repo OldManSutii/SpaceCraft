@@ -309,6 +309,9 @@ export function isUnderpowered(shipWeight: number, engineForce: number): boolean
   return shipWeight > 0 && engineForce < shipWeight
 }
 
+/** The game's own `ShipStatMinIntegrity` floor as a display percentage — below this a ship cannot be saved (see shipValidity.checkMinIntegrity). */
+export const MIN_INTEGRITY_PERCENT = C.minIntegrity * 100
+
 /** Integrity has genuinely stopped functioning at full effect — `ShipStatMinIntegrity` in the game's own data, not a UI-only alert level. */
 export function isIntegrityCritical(integrityPercent: number): boolean {
   return integrityPercent < C.minIntegrity * 100

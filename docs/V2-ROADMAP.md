@@ -4794,3 +4794,78 @@ held to capacity where an unconstrained search overshoots, the from-scratch
 no-deadlock case, the option being inert unless asked for, and the descent
 yielding more than twice for a single restart). Live-verified under `xvfb-run`
 + a fresh-profile Playwright Electron driver as described above.
+
+## Post-v2.0 refinements #60: a missing validity rule, and boosters join the engine budget
+
+### Minimum Integrity was never a validity check
+
+Reported: an Auto-Fill result met every constraint set, and still couldn't be
+saved in game — Integrity below 20%, fixed by removing a single Levinium
+4x3x2 and still within the stated constraints.
+
+It is a genuine gap, not a search failure. The game's own ship-editor
+validation catalog (CDB `skill` sheet, `StationEditShip`) lists
+**`LowIntegrity`** — *"Your ship's structural integrity is insufficient.
+Increase Frame or decrease Weight."* — in the **blocking** group, alongside
+`LowForce`, `LowPowerProduction` and `LowPowerStorage`, all three of which
+`shipValidity.ts` already enforces. Integrity was simply never added.
+`isIntegrityCritical()` has computed the same 20% floor since the first Ship
+Planner round, but only to *colour the stat red*: it never entered
+`validityIssues`, so the panel never called the build unbuildable and the
+repair phase could not see it at all.
+
+Exactly the same class of bug, and the same fix, as `checkEngineForce` — which
+this file's own comment already records as having been found the same way.
+
+`checkMinIntegrity` now runs alongside the others, reading the threshold
+through `isIntegrityCritical` so the rule and the stat's colouring can never
+drift apart. Skipped when Frame is 0: that reads as 0% integrity, but "this
+ship has no hull" is described far better by the slot and power rules.
+
+**Grading it cost three attempts, each one a real failure worth recording:**
+
+1. **Saturating tail** (`min(1, deficit/20)`). Flat once integrity passes
+   zero, so on a badly overweight build *every* hull removal scored
+   identically — no gradient at all. Now `d / (d + 20)`: asymptotic, so every
+   removal is strictly better than the last, all the way down, while still
+   never reaching the 1000 a binary issue costs.
+2. **Skipping the term with no Frame.** Necessary (the -1e6 unclamped
+   sentinel otherwise saturates the term and makes the *first* module on an
+   empty build net-negative, stalling every from-scratch search) but it opened
+   the opposite hole: stripping all hull switches the rule off, and the search
+   duly returned a frameless ship. Fixed with a flat `FRAMELESS_PENALTY` of
+   250 — below the module-slot band so bootstrapping still works, high enough
+   that zero Frame is never an escape.
+3. **Counting the frameless charge as a graded issue.** It has no
+   `min-integrity` issue behind it, so subtracting one from `hardIssueCount`
+   deflated every score by 1000 and broke bootstrapping again.
+
+Each was caught by the existing fixtures rather than by inspection, which is
+what those fixtures are for.
+
+**Verified** on the reported scenario (locked Wanderback Cockpit / Reactive
+Shield / Simple Resource Detector / Mag-Plasma Tank, maximise Boost Speed,
+System Efficiency ≥ 80%, both ratio constraints, 8s): **satisfied, Integrity
+22.0%, no validity issues**. Live-verified that a deliberately overloaded
+build now lists *"Integrity 0.0% is below the game's 20% floor — the ship
+can't be saved. Add Frame or cut Weight."* in the panel.
+
+**Note for existing builds**: this rule is new to the *display* as well as the
+search, so a saved build already under 20% will now show as unbuildable. That
+is accurate — the game would refuse it — but it will look like a regression to
+anyone who had one.
+
+### Boosters count as engines
+
+"No engine stacking" now covers **Boosters as well as Engines**
+(`ENGINE_SLOT_CATEGORIES`), per the player's own framing: *"by engines I did
+mean all thrusters, engines, boosters really… I will attach all engines
+directly to the hull."* This also closes the loophole flagged when the option
+shipped — with Engines capped, an unconstrained Boost Speed search would
+otherwise simply stack LR "Speedster" boosters instead.
+
+**Verified**: `npm run typecheck` clean; 570/570 tests (up from 565 — Boosters
+counting toward the budget, engine capacity mirroring module-slot supply
+without consuming it, the 20% floor flagged and the frameless case exempt, and
+a search handed an already-overloaded build repairing it back above the floor
+rather than stripping to no Frame).

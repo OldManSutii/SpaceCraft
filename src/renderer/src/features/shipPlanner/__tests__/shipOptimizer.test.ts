@@ -1043,6 +1043,24 @@ describe('No engine stacking', () => {
   })
 })
 
+describe('minimum integrity', () => {
+  it('never returns a build under the integrity floor, which a real search result did before the rule existed', () => {
+    // Hull A is weight 50 / frame 100, so integrity is 2 - 0.07n and drops
+    // under 20% from 26 pieces. Handing the search a build already past that
+    // is the reported case: every constraint met, the ship still unsaveable,
+    // one hull piece too many.
+    const overloaded = { parts: { 'hull-a': 30, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1 } }
+    const before = computeShipTotals(overloaded.parts)
+    expect(before.integrityPercent).toBeLessThan(20)
+    expect(before.validityIssues.map((i) => i.id)).toContain('min-integrity')
+
+    const r = runAutoFill(overloaded, {}, { objectiveKey: 'raw.thrust', direction: 'maximize', constraints: [] }, TEST_MAX_ITERATIONS)
+    expect(r.totals.integrityPercent).toBeGreaterThanOrEqual(20)
+    expect(r.totals.validityIssues).toEqual([])
+    expect(r.satisfied).toBe(true)
+  })
+})
+
 describe('search responsiveness', () => {
   it('yields many times inside a single descent, not just between descents', () => {
     // The reported freeze: the first descent is bounded by the whole time

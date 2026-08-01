@@ -25,6 +25,7 @@ import {
   checkInstallOnceCounts,
   checkPowerProduction,
   checkEngineForce,
+  checkMinIntegrity,
   checkPowerStorage,
   checkPowerStorageCoversUsage,
   checkDecorationCap,
@@ -210,6 +211,15 @@ export const SHIP_SYSTEM_GROUPS = [
   { id: 'solar', label: 'Solar panels', categories: ['Power Tools'] },
   { id: 'lights', label: 'Lights', categories: ['Light'] }
 ] as const
+
+/**
+ * Everything that counts against Auto-Fill's optional "No engine stacking"
+ * budget — the player's own framing is "I will attach all engines directly to
+ * the hull", which covers thrusters and boosters alike. Boosters matter here
+ * as much as Engines do: with Engines capped, an unconstrained Boost Speed
+ * search would otherwise just stack Speedsters instead.
+ */
+export const ENGINE_SLOT_CATEGORIES: ReadonlySet<string> = new Set(['Engine', 'Booster'])
 
 /** Categories the group toggles above can switch even though their parts carry no `hasActiveSkill` — see SHIP_SYSTEM_GROUPS. */
 const SCENARIO_TOGGLEABLE_CATEGORIES: ReadonlySet<string> = new Set(['Power Generator', 'Power Tools', 'Light'])
@@ -533,7 +543,7 @@ export interface ShipTotals {
   /** Hull module slots consumed — 1 per internal module placed (see shipValidity.INTERNAL_MODULE_CATEGORIES). */
   moduleSlotsUsed: number
   /**
-   * Engines placed. Paired with `engineSlotCapacity` for Auto-Fill's optional
+   * Engines and boosters placed (see ENGINE_SLOT_CATEGORIES). Paired with `engineSlotCapacity` for Auto-Fill's optional
    * "No engine stacking" rule, which asks for one hull piece per engine.
    *
    * Deliberately a *separate* budget from module slots rather than engines
@@ -605,7 +615,7 @@ export function computeShipTotals(
     } else if (INTERNAL_MODULE_CATEGORIES.has(resolved.category)) {
       moduleSlotsUsed += qty
     }
-    if (resolved.category === 'Engine') engineSlotsUsed += qty
+    if (ENGINE_SLOT_CATEGORIES.has(resolved.category)) engineSlotsUsed += qty
     // Only a toggleable part can ever be inactive -- everything else always counts in full,
     // regardless of any stale/irrelevant activeOverrides entry that might exist for its key.
     const active = !isPartToggleable(resolved.category, resolved.hasActiveSkill) || (activeOverrides[key] ?? true)
@@ -764,6 +774,7 @@ export function computeShipTotals(
     checkPowerStorage(powerStorage),
     checkPowerStorageCoversUsage(powerStorage, totalPowerUsageAllSystems),
     checkEngineForce(weight, engineForce),
+    checkMinIntegrity(integrityPercent(weight, frameSum), frameSum),
     checkDecorationCap(decorationPointsUsed, decorationCapacity),
     checkModuleSlots(moduleSlotsUsed, moduleSlotCapacity)
   ].filter((issue): issue is ShipValidityIssue => issue !== null)

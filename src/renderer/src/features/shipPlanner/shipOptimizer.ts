@@ -57,7 +57,7 @@ import { computeShipTotals, type ShipTotals } from './shipLogic'
 import { isPatchAvailable } from './patchLogic'
 import { usePatchLoadoutStore } from './patchLoadoutStore'
 import { getGoalStatValue, getGoalStatSearchValue } from './shipGoalStats'
-import { DEFAULT_SHIP_ENVIRONMENT, type ShipEnvironmentId } from './shipFormulas'
+import { DEFAULT_SHIP_ENVIRONMENT, MIN_INTEGRITY_PERCENT, integrityFactorUnclamped, type ShipEnvironmentId } from './shipFormulas'
 import type { PatchAllocation, ShipPartDef, ShipParts } from './types'
 
 export interface GoalConstraint {
@@ -486,10 +486,49 @@ function evaluate(
   const forceDeficit = Math.max(0, (totals.raw.weight ?? 0) - totals.engineForce)
   const forceShortfall = (totals.raw.weight ?? 0) > 0 ? forceDeficit / (totals.raw.weight ?? 1) : 0
   const forcePenalty = forceDeficit > 0 ? FORCE_FLOOR + forceShortfall * FORCE_TAIL : 0
+  // Integrity is the fourth rule needing grading, and it arrived as a hard
+  // issue only once the missing `checkMinIntegrity` was added -- so without a
+  // graded term it would have landed as a 1000-point cliff on a stat that
+  // moves continuously with every part placed. Graded against the *unclamped*
+  // reading for the same reason every other proxy is: the displayed value
+  // floors at 0, and a search steering by it goes blind exactly where the
+  // violation is worst.
+  //
+  // The frameless case needs its own, much smaller charge, and getting this
+  // wrong twice is what pinned the value. `integrityFactorUnclamped` returns
+  // a -1e6 sentinel when Frame is 0, which saturates this term at its 1000
+  // ceiling; applied as-is, the *first* module the search adds to an empty
+  // build costs more than the validity issue it fixes, so nothing is ever
+  // taken and every from-scratch build stalls. Skipping the term entirely
+  // when Frame is 0 fixes that but opens the opposite hole: stripping *all*
+  // hull then switches the rule off, which the search duly discovered,
+  // returning a frameless ship rather than the one-piece-lighter one wanted.
+  //
+  // So: graded normally once there is Frame, and a flat charge below the
+  // module-slot band (500) when there isn't. Small enough that a Generator on
+  // an empty build still nets positive (fixes 1000, costs 500 slot + 250),
+  // large enough that dropping to zero Frame is never an escape from a real
+  // integrity deficit.
+  const hasFrame = (totals.raw.frame ?? 0) > 0
+  const integrityProxy = 100 * integrityFactorUnclamped(totals.raw.weight ?? 0, totals.raw.frame ?? 0)
+  const integrityDeficit = hasFrame ? Math.max(0, MIN_INTEGRITY_PERCENT - integrityProxy) : 0
+  const integrityPenalty = !hasFrame
+    ? (totals.raw.weight ?? 0) > 0
+      ? FRAMELESS_PENALTY
+      : 0
+    : integrityDeficit > 0
+      ? INTEGRITY_FLOOR + (integrityDeficit / (integrityDeficit + MIN_INTEGRITY_PERCENT)) * INTEGRITY_TAIL
+      : 0
   const powerDeficit = Math.max(0, totals.powerUsage - totals.powerStorage)
   const powerShortfall = totals.powerUsage > 0 ? powerDeficit / totals.powerUsage : 0
   const powerPenalty = powerDeficit > 0 ? POWER_FLOOR + powerShortfall * POWER_TAIL : 0
-  const gradedIssues = (slotShortfall > 0 ? 1 : 0) + (powerDeficit > 0 ? 1 : 0) + (forceDeficit > 0 ? 1 : 0)
+  // Only the *graded* integrity deficit displaces a hard issue. The frameless
+  // charge above has no `min-integrity` issue behind it (checkMinIntegrity
+  // stays quiet with no Frame), so counting it here would subtract 1000 for a
+  // violation that was never added -- which silently deflated every score and
+  // broke bootstrapping from an empty build.
+  const gradedIssues =
+    (slotShortfall > 0 ? 1 : 0) + (powerDeficit > 0 ? 1 : 0) + (forceDeficit > 0 ? 1 : 0) + (hasFrame && integrityDeficit > 0 ? 1 : 0)
   return {
     totals,
     violationScore:
@@ -498,6 +537,7 @@ function evaluate(
       engineOverflow * ENGINE_SLOT_WEIGHT +
       powerPenalty +
       forcePenalty +
+      integrityPenalty +
       (missingRequiredFtl ? 800 : 0) +
       constraintGap,
     constraintGap,
@@ -551,6 +591,29 @@ const FORCE_FLOOR = 300
 const FORCE_TAIL = 150
 /** Per over-capacity engine under "No engine stacking" — see the term's own comment in evaluate() for why it sits below FORCE_FLOOR. */
 const ENGINE_SLOT_WEIGHT = 200
+/**
+ * Integrity's graded band. Fixed by adding Frame or cutting Weight, and a
+ * hull piece adds *both* — so unlike the force term there is no single move
+ * that reliably helps, and the search needs a gradient rather than a cliff to
+ * find the hull materials whose frame outruns their weight. Floor above the
+ * module-slot band (500) because it is a real game rule that blocks saving,
+ * capped at 1000 so a graded issue never outweighs a plain binary one, the
+ * same ceiling the power term uses.
+ */
+const INTEGRITY_FLOOR = 600
+/**
+ * The tail is asymptotic (`d / (d + floor)`) rather than clipped at the
+ * threshold, and that detail is the whole term. Clipped, it goes flat once
+ * integrity passes zero — on a badly overweight build every single hull
+ * removal then scores identically, the search sees no gradient at all, and
+ * the only visible "improvement" is stripping the hull down to no Frame,
+ * which switches the rule off entirely. That is exactly what it did.
+ * Asymptotic keeps every removal strictly better than the last, all the way
+ * down, while still never reaching the 1000 a binary issue costs.
+ */
+const INTEGRITY_TAIL = 400
+/** Charge for carrying weight with no Frame at all — see the integrity term in evaluate() for why it is small rather than the saturated 1000. */
+const FRAMELESS_PENALTY = 250
 
 const EPSILON = 1e-6
 
