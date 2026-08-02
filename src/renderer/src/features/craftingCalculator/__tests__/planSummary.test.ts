@@ -269,7 +269,18 @@ describe('a flagged item that is also a prerequisite of another flagged item', (
     expect(chamberRow).toMatchObject({ needed: 60, have: 0, toCraft: 60, batches: 60 })
 
     // 3 Nugget per Core, 1020 Core to craft -> 3060, not 2760 (the old double-subtracted result).
-    expect(summary.materialRows).toEqual([expect.objectContaining({ name: 'Nugget', qty: 3060 })])
+    // Core itself also shows up now (qty 100, its recorded stock) -- Core is crafted, never a flat
+    // "acquire" entry on its own, so without surfacing stocked items directly the 100 the player is
+    // meant to already have would never appear anywhere in this table.
+    expect(summary.materialRows).toEqual([
+      expect.objectContaining({ name: 'Core', qty: 100 }),
+      expect.objectContaining({ name: 'Nugget', qty: 3060 })
+    ])
+    // Core's stocked-qty row doesn't count toward the acquisition total -- it's stock already owned,
+    // not a new cost. Only Nugget (the real acquire-need) contributes.
+    const nuggetRow = summary.materialRows.find((r) => r.name === 'Nugget')!
+    expect(summary.totalMatValue).toBe(nuggetRow.value)
+    expect(summary.totalMatWeight).toBe(nuggetRow.weight)
 
     // The "Items to Craft" row for Core keeps showing ITS OWN target in isolation (1000 - 100 have =
     // 900) — deliberately different from the 1020 combined total above, which also covers Chamber's
@@ -286,6 +297,101 @@ describe('a flagged item that is also a prerequisite of another flagged item', (
     const coreRow = summary.craftsResult.craftsRequired.find((r) => r.name === 'Core')
     expect(coreRow).toMatchObject({ needed: 1120, have: 0, toCraft: 1120, batches: 1120 })
     expect(summary.materialRows).toEqual([expect.objectContaining({ name: 'Nugget', qty: 3360 })])
+  })
+})
+
+describe('a flagged item whose own target is covered by stock but is also short as an ingredient', () => {
+  // Real bug report: "Pipe" flagged directly (qty 100, have 100 -- its own target row already reads
+  // "0 to craft") is ALSO an ingredient of "Pump" (flagged, qty 20, needing 2 Pipe each -> 40 more
+  // Pipe). Combined demand is 140; the 100 in stock only covers 100 of that, leaving 40 that must
+  // still be crafted. Turning Pipe's own breakdown off in that state used to be a silent no-op for a
+  // different reason than intended (buildCraftsRequired never even looks at craftOverride for a
+  // flagged name) — worse, if it HAD taken effect, the 40 that must still be crafted would fall out
+  // as "acquire 40 more Pipe" — a self-referential, confusing answer for something already being
+  // crafted via its own recipe. Forcing keeps it recursing so the shortfall resolves down through
+  // Pipe's real recipe (Copper Ingot, which itself cascades to Copper Ore) instead.
+  const ITEMS: ItemsMap = {
+    Pipe: {
+      category: 'Test · Pipe',
+      gameTier: 1,
+      value: 5,
+      weight: 1,
+      recipes: [{ inputs: { 'Copper Ingot': 2 }, output: 1, byproducts: {}, machine: 'Press', machineTime: '1s', handTime: null, power: null }]
+    },
+    Pump: {
+      category: 'Test · Pump',
+      gameTier: 2,
+      value: 40,
+      weight: 4,
+      recipes: [{ inputs: { Pipe: 2 }, output: 1, byproducts: {}, machine: 'Assembler', machineTime: '1s', handTime: null, power: null }]
+    },
+    'Copper Ingot': {
+      category: 'Test · Copper Ingot',
+      gameTier: 1,
+      value: 2,
+      weight: 0.5,
+      recipes: [{ inputs: { 'Copper Ore': 1 }, output: 1, byproducts: {}, machine: 'Smelter', machineTime: '1s', handTime: null, power: null }]
+    }
+  }
+  const RAW_INFO: RawInfoMap = { 'Copper Ore': { category: 'Test · Raw', value: 1, weight: 0.2, pending: false } }
+
+  // breakdownEnabled deliberately excludes Pipe -- as if the player (or a UI bug routing the click to
+  // the wrong flag) had turned its breakdown off. The forced condition should override this regardless.
+  function state(overrides: Partial<PlanState> = {}): PlanState {
+    return {
+      flagged: ['Pipe', 'Pump'],
+      selectedRecipe: {},
+      machineCounts: {},
+      breakdownEnabled: ['Pump'],
+      craftOverride: {},
+      stock: { Pipe: 100 },
+      qty: { Pipe: 100, Pump: 20 },
+      ...overrides
+    }
+  }
+
+  it('forces Pipe to keep recursing despite breakdownEnabled excluding it, cascading all the way to Copper Ore', async () => {
+    vi.doMock('../data', () => ({ ITEMS, RAW_INFO }))
+    vi.resetModules()
+    const { computePlanSummary: compute } = await import('../planSummary')
+    const summary = compute(state())
+
+    expect(summary.forcedBreakdownNames.has('Pipe')).toBe(true)
+
+    const pipeItemRow = summary.itemRows.find((r) => r.name === 'Pipe')
+    expect(pipeItemRow).toMatchObject({ qty: 100, have: 100, toCraft: 0, breakdownForced: true, breakdownEnabled: true })
+
+    const pipeRow = summary.craftsResult.craftsRequired.find((r) => r.name === 'Pipe')
+    expect(pipeRow).toMatchObject({ needed: 140, have: 100, toCraft: 40, batches: 40 })
+
+    // 40 Pipe to craft * 2 Copper Ingot each -> 80 Copper Ingot, all the way down to 80 Copper Ore --
+    // NOT "acquire 40x Pipe" (self-referential) and not stopping at "Copper Ingot" either.
+    const copperIngotRow = summary.craftsResult.craftsRequired.find((r) => r.name === 'Copper Ingot')
+    expect(copperIngotRow).toMatchObject({ needed: 80, have: 0, toCraft: 80, batches: 80 })
+    expect(summary.materialRows).toEqual([
+      expect.objectContaining({ name: 'Pipe', qty: 100 }), // the have-only backstop row, see the Core/Chamber suite above
+      expect.objectContaining({ name: 'Copper Ore', qty: 80 })
+    ])
+  })
+
+  it('does not force when the combined demand is already fully covered by stock', async () => {
+    vi.doMock('../data', () => ({ ITEMS, RAW_INFO }))
+    vi.resetModules()
+    const { computePlanSummary: compute } = await import('../planSummary')
+    const summary = compute(state({ stock: { Pipe: 140 } }))
+    expect(summary.forcedBreakdownNames.size).toBe(0)
+    const pipeRow = summary.craftsResult.craftsRequired.find((r) => r.name === 'Pipe')
+    expect(pipeRow).toMatchObject({ needed: 140, have: 140, toCraft: 0 })
+  })
+
+  it('does not force when Pipe\'s own target alone still needs crafting (not yet covered by stock)', async () => {
+    vi.doMock('../data', () => ({ ITEMS, RAW_INFO }))
+    vi.resetModules()
+    const { computePlanSummary: compute } = await import('../planSummary')
+    const summary = compute(state({ stock: { Pipe: 50 } })) // own target (100) not yet covered
+    expect(summary.forcedBreakdownNames.size).toBe(0)
+    const pipeItemRow = summary.itemRows.find((r) => r.name === 'Pipe')
+    expect(pipeItemRow!.toCraft).toBe(50) // own shortfall alone, nonzero -- not the ambiguous case
   })
 })
 

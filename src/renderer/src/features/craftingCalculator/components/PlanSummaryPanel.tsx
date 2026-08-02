@@ -118,7 +118,14 @@ export default function PlanSummaryPanel({
               <button
                 type="button"
                 className={`bd-toggle-btn${r.breakdownEnabled ? ' active' : ''}`}
-                title={r.breakdownEnabled ? 'Hide full breakdown' : 'Show full breakdown'}
+                disabled={r.breakdownForced}
+                title={
+                  r.breakdownForced
+                    ? "Covered by stock on its own, but still needed elsewhere in the plan — can't stop breaking this down until that's resolved"
+                    : r.breakdownEnabled
+                      ? 'Hide full breakdown'
+                      : 'Show full breakdown'
+                }
                 aria-label={`Toggle full breakdown for ${r.name}`}
                 onClick={() => toggleBreakdown(r.name)}
               >
@@ -151,7 +158,13 @@ export default function PlanSummaryPanel({
         </div>
       </div>
 
-      <BreakdownTree trees={summary.combinedTrees} breakdownItemNames={summary.breakdownItemNames} onJump={onJump} />
+      <BreakdownTree
+        trees={summary.combinedTrees}
+        breakdownItemNames={summary.breakdownItemNames}
+        flaggedNames={new Set(planState.flagged)}
+        forcedBreakdownNames={summary.forcedBreakdownNames}
+        onJump={onJump}
+      />
 
       {summary.craftsRequiredSorted.length > 0 && (
         <>
@@ -201,7 +214,7 @@ export default function PlanSummaryPanel({
         </>
       )}
 
-      <div className="plan-section-label">Materials needed</div>
+      <div className="plan-section-label">Items &amp; Materials Needed</div>
       <div className="plan-mats-table">
         {summary.materialRows.length > 0 && (
           <div className="plan-row plan-header-row">

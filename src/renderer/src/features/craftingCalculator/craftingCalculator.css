@@ -316,11 +316,6 @@
   font-weight: 500;
   min-width: 140px;
 }
-.crafting-calculator-view .bd-need {
-  font-family: var(--font-mono);
-  color: var(--text-muted);
-  font-size: 11px;
-}
 .crafting-calculator-view .bd-status {
   font-family: var(--font-mono);
   font-size: 10px;
@@ -341,13 +336,27 @@
   color: var(--green);
   background: rgba(107, 203, 119, 0.12);
 }
+/* A real <button>, styled like the app's other small toggle buttons (bd-toggle-btn above) rather
+   than the plain checkbox+label it used to be -- just sized down to fit inline in this compact,
+   already-dense row (12px name, 10px status pill) instead of the default button's 6px/10px padding
+   at 11px font, which read as oversized crammed in next to those. */
 .crafting-calculator-view .bd-craft-toggle {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 10px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
   color: var(--text-muted);
+  border-radius: 5px;
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
   cursor: pointer;
+}
+.crafting-calculator-view .bd-craft-toggle.active {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+.crafting-calculator-view .bd-craft-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 .crafting-calculator-view .bd-children {
   border-left: 1px dashed var(--border);

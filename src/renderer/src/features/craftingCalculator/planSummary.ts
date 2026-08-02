@@ -16,6 +16,17 @@ export interface PlanItemRow {
   gainLoss: number
   byproductValue: number
   breakdownEnabled: boolean
+  /**
+   * True when this item's own target is fully covered by stock (toCraft === 0
+   * here) but the combined demand across the whole plan — this item also
+   * being an ingredient of something else — still needs more crafted. Turning
+   * breakdown off in that state would report the shortfall as "acquire N more
+   * of this already-crafted item" instead of resolving it through the item's
+   * own recipe, which is never what's wanted for something the player flagged
+   * specifically to be crafted — so the toggle is forced on and disabled
+   * rather than silently ignored (see computePlanSummary's two-pass forcing).
+   */
+  breakdownForced: boolean
 }
 
 export interface MachineRow {
@@ -40,6 +51,8 @@ export interface PlanSummary {
   totalCraftedWeight: number
   totalGainLoss: number
   breakdownItemNames: string[]
+  /** Flagged item names currently forced to keep breaking down — see PlanItemRow.breakdownForced. */
+  forcedBreakdownNames: Set<string>
   combinedTrees: BreakdownNode[]
   craftsResult: CraftsRequiredResult
   craftsRequiredSorted: CraftRequiredRow[]
@@ -153,7 +166,8 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
         weight: craftedWeight,
         gainLoss,
         byproductValue: directByproductValue,
-        breakdownEnabled: allowRecursion
+        breakdownEnabled: allowRecursion,
+        breakdownForced: false // patched below, once the combined ("Crafts Required") totals are known
       })
       totalCraftedValue += craftedValue
       totalCraftedWeight += craftedWeight
@@ -169,11 +183,56 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
       }
     })
 
+  // A flagged item's own recursion (breakdownEnabled) only affects what happens to ITS ingredients —
+  // it never affects how much of the item itself is needed (that comes from whoever consumes it,
+  // resolved via the topological order inside buildCraftsRequired). So a first pass with the plan's
+  // actual settings already yields the correct "needed" total for every name, letting us detect —
+  // without any circularity — every flagged item whose own target is covered by stock (this item's
+  // own itemRow.toCraft === 0) but whose combined demand across the whole plan still needs more
+  // crafted (this pass's toCraft > 0 for the same name): exactly the "have covers what I personally
+  // wanted, not what the plan as a whole needs from me" scenario that makes "just acquire more of
+  // this already-crafted item" the wrong answer. Those names are forced to keep recursing regardless
+  // of their stored breakdownEnabled setting; a second pass with that forced union folded in (only
+  // run when it actually changes anything) produces the final, authoritative result.
+  const preliminary = buildCraftsRequired(ctx, craftsRequiredSeed)
+  const preliminaryByName = new Map(preliminary.craftsRequired.map((r) => [r.name, r]))
+  const forcedBreakdownNames = new Set<string>()
+  itemRows.forEach((row) => {
+    const combined = preliminaryByName.get(row.name)
+    if (row.toCraft === 0 && combined && combined.toCraft > 0) forcedBreakdownNames.add(row.name)
+  })
+
+  const craftsResult =
+    forcedBreakdownNames.size === 0
+      ? preliminary
+      : buildCraftsRequired(
+          { ...ctx, breakdownEnabled: Array.from(new Set([...planState.breakdownEnabled, ...forcedBreakdownNames])) },
+          craftsRequiredSeed
+        )
+
+  itemRows.forEach((row) => {
+    if (forcedBreakdownNames.has(row.name)) {
+      row.breakdownForced = true
+      row.breakdownEnabled = true
+    }
+  })
+  const finalBreakdownItemNames = Array.from(new Set([...breakdownItemNames, ...forcedBreakdownNames]))
+
+  // The illustrative tree (resolveCraftTree) has no notion of "flagged"/breakdownEnabled at all — it
+  // decides recursion purely from craftOverride, uniformly for every node regardless of depth. A
+  // flagged name's real recursion setting lives in breakdownEnabled instead (see buildCraftsRequired),
+  // so this synthesizes a craftOverride view that agrees with it — folding in the same forced names —
+  // for exactly the flagged names, leaving every non-flagged (plain-ingredient) node's real
+  // craftOverride untouched, so those keep behaving exactly as before.
+  const craftOverrideForTree: Record<string, boolean> = { ...planState.craftOverride }
+  planState.flagged.forEach((name) => {
+    craftOverrideForTree[name] = planState.breakdownEnabled.includes(name) || forcedBreakdownNames.has(name)
+  })
+  const ctxForTree: CraftContext = { ...ctx, craftOverride: craftOverrideForTree }
   const combinedTrees = Object.keys(combinedDemand)
     .sort()
-    .map((mat) => resolveCraftTree(ctx, mat, combinedDemand[mat], new Set(), true, takeFromStock))
+    .map((mat) => resolveCraftTree(ctxForTree, mat, combinedDemand[mat], new Set(), true, takeFromStock))
 
-  const craftsResult = buildCraftsRequired(ctx, craftsRequiredSeed)
   const materials = { ...craftsResult.materials }
   const byproducts = { ...craftsResult.byproducts }
   const machineSeconds = { ...craftsResult.machineSeconds }
@@ -181,6 +240,24 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
   const totalHybridSeconds = craftsResult.totalHybridSeconds
 
   const planRelevantNames = new Set<string>([...planState.flagged, ...craftsResult.allNames])
+
+  // "Items & Materials Needed" is meant to be everything the plan expects on hand, not just the flat
+  // acquire-list — a flagged item whose own target is fully covered by stock (like Watertight Pipe
+  // above) never appears in `materials` at all (it's crafted, not acquired), so without this the
+  // "have" the player typed in would be invisible here even though the plan is quietly relying on it.
+  // Only touches names actually relevant to this plan, so stock left behind by a since-removed item
+  // doesn't resurface, and never overrides an existing acquire-need entry. `haveOnlyNames` tracks
+  // which rows these are so their value/weight can be shown per-row without inflating the acquisition
+  // totals below — you're not spending anything new to "acquire" stock you've already got.
+  const haveOnlyNames = new Set<string>()
+  Object.keys(planState.stock).forEach((name) => {
+    if (name in materials || !planRelevantNames.has(name)) return
+    const have = getStock(ctx, name)
+    if (have > 0) {
+      materials[name] = have
+      haveOnlyNames.add(name)
+    }
+  })
 
   const machineRowsRaw = Object.keys(machineSeconds)
     .sort()
@@ -209,8 +286,12 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
       const info = materialInfo(n)
       const value = q * info.value
       const weight = q * info.weight
-      totalMatValue += value
-      totalMatWeight += weight
+      // A have-only row's value/weight is shown for reference but excluded from the running
+      // totals: it's stock you're recorded as already owning, not a new acquisition cost.
+      if (!haveOnlyNames.has(n)) {
+        totalMatValue += value
+        totalMatWeight += weight
+      }
       return { name: n, qty: q, value, weight }
     })
     .sort((a, b) => byCategoryThenName(a.name, b.name))
@@ -235,7 +316,8 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
     totalCraftedValue,
     totalCraftedWeight,
     totalGainLoss,
-    breakdownItemNames,
+    breakdownItemNames: finalBreakdownItemNames,
+    forcedBreakdownNames,
     combinedTrees,
     craftsResult,
     craftsRequiredSorted,

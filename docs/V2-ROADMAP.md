@@ -5036,3 +5036,95 @@ Ctrl-clicking one Solar Plant and clicking Crafting Plan sends exactly its
 own 3 materials (Solar Cell 36, Structural Beam 1, Stainless Plate 9) under
 the plan name `Base Layout 1 (1 selected) — materials`, confirmed by
 inspecting the resulting Crafting Calculator plan.
+
+---
+
+## Post-v2.0 refinements #64: the flagged-item-as-ingredient edge case, and the breakdown tree cleanup
+
+Real bug report: flag "Pump" (qty 20, needs Motor + 2× Watertight Pipe + Strong
+Metal Sheet each) AND flag "Watertight Pipe" directly (qty 100), then set
+Watertight Pipe's stock to 100. Its own "Items to Craft" row reads "0 to
+craft" — target fully met. But Pump also needs 40 more of it (2 × 20), so the
+plan's real combined demand is 140, not 100. Unchecking Watertight Pipe's
+"break down" toggle in the illustrative tree did nothing — silently — because
+`buildCraftsRequired` decides a *flagged* name's recursion from
+`breakdownEnabled`, never `craftOverride`, and that toggle wrote to
+`craftOverride`. The checkbox always showed "checked" regardless, while the
+authoritative Materials table happily cascaded on down through Copper
+Ingot to Copper Ore — the exact opposite of what the user thought they'd
+just turned off.
+
+### Root cause and the fix
+
+Two structurally separate settings had always governed the same-looking
+control depending on whether the node was flagged: `craftOverride` (any
+node, written by the tree's checkbox) vs `breakdownEnabled` (flagged nodes
+only, written by the per-item ⚒ button in "Items to Craft"). `BreakdownTree.tsx`
+now checks whether a node's name is flagged and routes to `toggleBreakdown`
+instead of `setCraftOverride` in that case — the checkbox (now a button, see
+below) finally does what it visually claims to do, for every flagged name, not
+just the one the user's bug report happened to hit.
+
+That alone isn't sufficient, though: turning a flagged item's breakdown off
+when its own target is covered but the plan's combined demand isn't would
+report the shortfall as "acquire N more of this already-crafted item" —
+self-referential and wrong for something with its own recipe. So
+`computePlanSummary` now runs `buildCraftsRequired` once to find every
+flagged name where `own toCraft === 0` (item's own row already reads
+"0 to craft") but the *combined* row still has `toCraft > 0` — exactly the
+"have covers what I wanted, not what the plan needs from me" case — and
+forces those to keep recursing regardless of the stored setting, via a second
+pass with a `breakdownEnabled` union (skipped entirely when nothing needs
+forcing). The illustrative tree gets the same treatment through a synthesized
+`craftOverride` view for flagged names only — non-flagged nodes (plain
+ingredients like Motor, Strong Metal Sheet) are completely untouched and keep
+behaving exactly as before. Both the tree's per-node button and the "Items to
+Craft" row's own ⚒ button render disabled + checked/active with an
+explanatory tooltip whenever a name is in this forced set — a live
+demonstration that the "always seems checked" bug from before is now backed
+by a real, load-bearing state rather than a checkbox nobody was actually
+reading.
+
+### Items & Materials Needed (renamed from "Materials needed")
+
+A flagged, fully-crafted item like Watertight Pipe never appears in the flat
+acquire list — it's crafted, not acquired, so the 100 units the plan is
+quietly relying on as stock were invisible anywhere in that table. The table
+(renamed to reflect the broader scope) now also lists any plan-relevant name
+with recorded stock that isn't already there, at its stock quantity — "here's
+everything to have on hand," not just "here's what to go acquire." Its
+value/weight are shown per-row for reference but excluded from the acquisition
+totals and from "Overall gain/loss," since stock you already own isn't a new
+cost.
+
+### Two smaller cleanups
+
+- The breakdown tree's per-node "need N×" label is gone — it was almost
+  always identical to the adjacent "acquire N×" tag and, for the
+  "craft"-status rows that had no acquire tag at all, added a number without
+  much context; the status pill plus its children now carry that information.
+- The "break down" control was a bare `<input type=checkbox>` + `<label>`,
+  the only clickable thing in the entire app that wasn't a styled `<button>`.
+  It's a real button now, sized down (2px 8px padding, 10px mono) to fit the
+  already-dense breakdown row rather than the app's default 6px/10px-at-11px,
+  and reuses the teal-active convention the neighboring `.bd-toggle-btn`
+  (Items to Craft's ⚒) already established.
+
+**Verified**: `npm run typecheck` clean; 579/579 tests (3 new, reusing the
+existing Core/Chamber "flagged item that is also a prerequisite" fixture
+family with a Pipe/Pump pair tuned to trigger the forced condition —
+confirms forcing kicks in exactly when expected, cascades correctly to a raw
+material three levels down instead of stopping or self-referencing, and
+stays off when the combined demand is either fully covered or not yet
+touching the item's own target; one existing test updated for the new
+have-only materials row). Live-verified under `xvfb-run` with the real game
+items (Pump/Watertight Pipe, not a test fixture): flagging both, targeting 20
+and 100, and setting Watertight Pipe's stock to 100 reproduces the exact
+reported scenario — "Crafts Required" shows Watertight Pipe needed 140/have
+100/toCraft 40, "Items & Materials Needed" cascades correctly to Copper Ore
+(100×) and every other raw material rather than stalling or showing
+"acquire 40× Watertight Pipe," and lists "Watertight Pipe 100×" as its own
+have-only row. The forced button (both in the tree and the per-item ⚒)
+verified genuinely disabled — clicking it does nothing — with the explanatory
+tooltip, while Motor's ordinary (non-flagged) toggle in the same tree still
+freely flips between "craft" and "acquire 20×" on click.
