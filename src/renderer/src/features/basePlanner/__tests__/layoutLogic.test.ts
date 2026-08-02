@@ -229,6 +229,17 @@ describe('computeMaterialsTotals / computeSummary', () => {
     expect(mats).toEqual({ Concrete: 10, Glass: 2, 'Magnetic Coil': 3 })
   })
 
+  it('onlyIds restricts computeMaterialsTotals to the selected instances, excluding bulk overlay counters', () => {
+    const layout = blankLayout({
+      placed: [
+        { id: 1, key: 'hub', col: 0, row: 0, w: 1, h: 1, rot: false },
+        { id: 2, key: 'smelter', col: 1, row: 0, w: 1, h: 1, rot: false, settings: { type: 'Crystals' } }
+      ],
+      overlayCounts: { pylon: 3 }
+    })
+    expect(computeMaterialsTotals(layout, new Set([2]))).toEqual({ Concrete: 10, Glass: 2 })
+  })
+
   it('reports net power/footprint as generation minus draw, and per-building counts', () => {
     const layout = blankLayout({
       placed: [

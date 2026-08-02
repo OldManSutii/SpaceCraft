@@ -118,19 +118,27 @@ export function buildingTooltip(p: PlacedBuilding, def: BuildingDef): string {
   return t
 }
 
-/** Aggregates every material a layout needs across placed buildings + support-item counters. */
-export function computeMaterialsTotals(layout: LayoutData): Record<string, number> {
+/**
+ * Aggregates every material a layout needs across placed buildings + support-item counters.
+ * `onlyIds` behaves as in computeSummary — restricts this to just those placed instances (the
+ * Base Planner's multi-selection) and excludes bulk `overlayCounts` entirely, since they carry
+ * no instance id to select.
+ */
+export function computeMaterialsTotals(layout: LayoutData, onlyIds?: Set<number> | null): Record<string, number> {
   const mats: Record<string, number> = {}
   for (const p of layout.placed) {
+    if (onlyIds && !onlyIds.has(p.id)) continue
     const def = BMAP[p.key]
     if (!def) continue
     for (const [m, v] of Object.entries(instanceMats(p, def))) mats[m] = (mats[m] || 0) + v
   }
-  for (const [key, qty] of Object.entries(layout.overlayCounts || {})) {
-    if (!qty) continue
-    const def = BMAP[key]
-    if (!def) continue
-    for (const [m, v] of Object.entries(def.mats)) mats[m] = (mats[m] || 0) + v * qty
+  if (!onlyIds) {
+    for (const [key, qty] of Object.entries(layout.overlayCounts || {})) {
+      if (!qty) continue
+      const def = BMAP[key]
+      if (!def) continue
+      for (const [m, v] of Object.entries(def.mats)) mats[m] = (mats[m] || 0) + v * qty
+    }
   }
   return mats
 }

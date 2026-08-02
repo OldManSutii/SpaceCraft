@@ -8,19 +8,21 @@ export default function GridControls({
   layout,
   zoomMode,
   currentZoom,
-  onZoomChange
+  onZoomChange,
+  multiSelectIds
 }: {
   layout: LayoutData
   zoomMode: 'auto' | 'manual'
   currentZoom: number
   onZoomChange: (mode: 'auto' | 'manual', pct?: number) => void
+  multiSelectIds: Set<number>
 }): React.JSX.Element {
   const resizeGrid = useBasePlannerStore((s) => s.resizeGrid)
   const setCellSize = useBasePlannerStore((s) => s.setCellSize)
   const clearLayout = useBasePlannerStore((s) => s.clearLayout)
   const importLayoutData = useBasePlannerStore((s) => s.importLayoutData)
   const layoutsState = useBasePlannerStore((s) => s.layoutsState)
-  const sendToCraftingPlan = useSendToCraftingPlan()
+  const sendToCraftingPlan = useSendToCraftingPlan(multiSelectIds)
 
   const [cols, setCols] = useState(layout.cols)
   const [rows, setRows] = useState(layout.rows)
@@ -137,8 +139,8 @@ export default function GridControls({
           Import
         </button>
         <input ref={fileInputRef} type="file" accept="application/json" hidden onChange={handleImportFile} />
-        <button type="button" onClick={sendToCraftingPlan}>
-          📦 Crafting Plan
+        <button type="button" onClick={sendToCraftingPlan} title={multiSelectIds.size > 0 ? 'Sends materials for the selected buildings only' : undefined}>
+          📦 Crafting Plan{multiSelectIds.size > 0 ? ` (${multiSelectIds.size} selected)` : ''}
         </button>
       </div>
     </div>

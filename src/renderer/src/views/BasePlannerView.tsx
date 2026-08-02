@@ -172,7 +172,7 @@ export default function BasePlannerView(): React.JSX.Element {
       </div>
       {combinedOutputOpen && <CombinedOutputView onClose={() => setCombinedOutputOpen(false)} />}
 
-      <GridControls layout={layout} zoomMode={zoomMode} currentZoom={currentZoom} onZoomChange={handleZoomChange} />
+      <GridControls layout={layout} zoomMode={zoomMode} currentZoom={currentZoom} onZoomChange={handleZoomChange} multiSelectIds={multiSelectIds} />
 
       <div className="bp-body">
         <Palette

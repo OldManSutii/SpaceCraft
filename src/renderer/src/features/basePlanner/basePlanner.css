@@ -103,12 +103,17 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 260px 1fr 260px;
+  /* 320px is wide enough for the longest palette entry ("Corporation Command
+     Center") to render in full at its natural width, plus the vertical
+     scrollbar the palette's item list always carries — see the .item rule
+     below for where that width actually gets spent. The right side panel is
+     kept the same width so the two columns read as a matched pair. */
+  grid-template-columns: 320px 1fr 320px;
   gap: 14px;
 }
 @media (max-width: 1100px) {
   .base-planner-view .bp-body {
-    grid-template-columns: 220px 1fr;
+    grid-template-columns: 260px 1fr;
   }
   .base-planner-view .bp-side {
     display: none;
@@ -139,7 +144,13 @@
 .base-planner-view .item,
 .base-planner-view .counter-item {
   display: grid;
-  grid-template-columns: 36px 1fr auto;
+  /* The power/footprint column is a fixed width, not auto, so every row's
+     numbers land in the same place regardless of how wide that row's own
+     text happens to be -- each .item is its own independent grid (there's
+     no shared container across rows), so "auto" here sized itself per-row
+     and produced a ragged column. 40px comfortably fits the widest value in
+     the data (footprint -100, "▦-100"). */
+  grid-template-columns: 36px 1fr 40px;
   align-items: center;
   gap: 8px;
   padding: 6px 6px;
@@ -164,6 +175,17 @@
   grid-column: 1 / -1;
   width: 100%;
   margin-top: 4px;
+}
+.base-planner-view .item .meta,
+.base-planner-view .counter-item .meta {
+  /* A grid item's default min-width is auto (its content's own min-content
+     size), which for a nowrap .nm child is the full unclipped text width --
+     that's what was forcing the whole row wider than the panel regardless of
+     .nm's own overflow/ellipsis rules below. Overriding it to 0 lets the 1fr
+     track actually shrink and hand .nm's ellipsis something to do, as a
+     fallback for a narrower window rather than the primary fix (the panel is
+     now sized to fit the longest name in full -- see .bp-body). */
+  min-width: 0;
 }
 .base-planner-view .nm {
   font-size: 12px;

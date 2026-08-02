@@ -4973,3 +4973,66 @@ a "1 selected" badge; shift-clicking a second building extends the badge to
 "2 selected" and the sums extend to cover both; clicking empty grid space
 clears the selection and every panel reverts to full base-wide totals with no
 badge.
+
+---
+
+## Post-v2.0 refinements #63: Crafting Plan respects the multi-selection, and the side panels stop needing a scrollbar
+
+Two follow-ups from the last round.
+
+### Crafting Plan hand-off filters to the selection
+
+`useSendToCraftingPlan` (and `computeMaterialsTotals` underneath it) gained
+the same `onlyIds` parameter the side panels picked up last round —
+`GridControls`'s "📦 Crafting Plan" button now sends materials for just the
+multi-selected buildings when a selection is active, falling back to the
+whole layout otherwise, exactly the same rule the four side panels already
+follow. The button label grows a "(N selected)" suffix and the handed-off
+plan's name does too, so what lands in the Crafting Calculator is
+traceable back to what was actually selected. Bulk `overlayCounts` counters
+are excluded when filtering, same reasoning as before — no instance id to
+select.
+
+### Palette and side panel width
+
+The palette's `.item` rows are plain CSS: `nowrap` names with
+`text-overflow: ellipsis`, but a grid item's default `min-width` is `auto` —
+its content's own min-content size — and `white-space: nowrap` text
+contributes its *full* unwrapped width to that, not a soft-wrap-shortened
+one. "Corporation Command Center" was wide enough to push the row past the
+palette's 260px column, and because a `.palette` with only `overflow-y: auto`
+set gets `overflow-x` forced to `auto` too (per the CSS overflow spec: one
+axis non-`visible` forces the other off `visible` as well), the excess wasn't
+clipped — it triggered a horizontal scrollbar.
+
+Separately, the power/footprint column (`.stats`) was sized `auto` in each
+`.item`'s own `36px 1fr auto` grid — and since every `.item` is its *own*
+independent grid container (there's no single shared grid across rows), that
+column's width was decided per-row from that row's own content, not shared
+down the list. Visually the numbers didn't line up.
+
+Fixed both: `.item`/`.counter-item`'s third column is now a fixed `40px`
+(fits the data's worst case, footprint `-100` → `"▦-100"`) instead of `auto`,
+so every row allocates identical space and the numbers land in the same
+place top to bottom. `.bp-body`'s grid template moved from `260px 1fr 260px`
+to `320px 1fr 320px` — wide enough for the palette's longest name to render
+in full at its natural width (measured live: 172px text + 36px icon + two
+8px gaps + the new 40px stats column + padding/border/scrollbar allowance),
+with the right side panel widened to match so the layout reads as a matched
+pair, as asked. `.meta` also picked up `min-width: 0` as a fallback, not the
+primary fix — it lets `.nm`'s existing ellipsis rule actually engage if a
+future name or a narrower window ever runs the column short again, rather
+than forcing the scrollbar back.
+
+**Verified**: `npm run typecheck` clean; 576/576 tests (1 new — `onlyIds`
+excluding both the unselected Base HUB and the bulk pylon counter from
+`computeMaterialsTotals`). Live-verified under `xvfb-run`: palette and
+`bp-side` both measure exactly 320px with zero horizontal scroll overflow on
+either (`scrollWidth - clientWidth === 0`) and zero page-level horizontal
+scroll; every row's `.stats` box shares one common right edge (a single
+unique x-value across all of them); "Corporation Command Center" renders on
+one line with its `▦+100` in the same column as every other building.
+Ctrl-clicking one Solar Plant and clicking Crafting Plan sends exactly its
+own 3 materials (Solar Cell 36, Structural Beam 1, Stainless Plate 9) under
+the plan name `Base Layout 1 (1 selected) — materials`, confirmed by
+inspecting the resulting Crafting Calculator plan.
