@@ -396,6 +396,13 @@
   color: var(--text-muted);
   width: 10px;
 }
+.base-planner-view .panel-toggle-badge {
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 10px;
+  text-transform: none;
+  letter-spacing: normal;
+}
 .base-planner-view .panel-toggle-stats {
   display: flex;
   flex-direction: column;

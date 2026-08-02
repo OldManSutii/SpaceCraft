@@ -4921,3 +4921,55 @@ zero initials fallbacks**, the Corporation Command Center showing real art for
 the first time and the Xenic Farm no longer garbled. (`B_Factory1` and
 `B_Factory2` are byte-identical in the extract — the same sprite cell — so Vite
 emits one file for both; both keys still resolve.)
+
+---
+
+## Post-v2.0 refinements #62: side-panel tables filter to the multi-selection
+
+Base Planner's Materials Required / Power Breakdown / Building Counts /
+Production Rates panels always summed the whole layout, even though
+shift/ctrl-click multi-select already existed (`multiSelectIds`, wired to
+`BulkToolbar`'s bulk rotate/delete) — the two features had just never been
+connected. Requested: select a subset of placed buildings and have those four
+tables update to describe just that subset.
+
+**`computeSummary`** (and `computeLayoutOutputRates`/`computeLayoutInputRates`)
+gained an optional `onlyIds: Set<number> | null` parameter. When set, every
+tally is restricted to placed instances whose id is in the set; bulk
+`overlayCounts` support-item counters are excluded entirely rather than always
+folded in — they have no instance id to select, and mixing untouched
+bulk-counter totals into a "these are your selected buildings" view would
+misrepresent what's actually selected. `bonusFootprint` (corp licence
+capacity) is skipped the same way — a base-wide grant, not something any one
+selected building contributes.
+
+The four panels take a new `selectedIds` prop; `BasePlannerView` passes
+`multiSelectIds` straight through (already lifted state, no new plumbing).
+Each panel computes `hasSelection = selectedIds.size > 0` and only switches to
+filtered totals then — an empty selection (nothing multi-selected, or it was
+just cleared) falls back to the whole-layout totals exactly as before.
+
+The Summary bar at the top (power/footprint capacity `used/avail`) is
+deliberately **not** filtered — "avail" is a base-wide capacity concept that
+doesn't have a sensible per-selection reading — so the panel picture is "the
+base's real limits, next to what your current selection is asking of it."
+
+Each filtered panel header grows a small "`N selected`" line, styled exactly
+like `SummaryPanel`'s existing `.panel-toggle-stats` row (a muted line under
+the title, not squeezed into the same flex row as the label — that was tried
+first and wrapped "Materials Required" onto two lines fighting the badge for
+width; moving it to its own row underneath fixed it, matching the layout
+`SummaryPanel` already used for its stat lines).
+
+**Verified**: `npm run typecheck` clean; 575/575 tests (5 new — `onlyIds`
+restricting `computeSummary`'s counts/materials/power, ignoring
+`bonusFootprint` under a selection, an empty-but-non-null selection set
+yielding all-zero totals rather than silently falling back to the whole
+layout, and the same restriction on both rate functions). Live-verified under
+`xvfb-run`: ctrl-clicking one Solar Plant filters Materials to just its own
+9 Stainless Plate / 1 Structural Beam / 36 Solar Cell (not the Base HUB's
+build cost), Power Breakdown to its own `+10` (not the HUB's `+50`), each with
+a "1 selected" badge; shift-clicking a second building extends the badge to
+"2 selected" and the sums extend to cover both; clicking empty grid space
+clears the selection and every panel reverts to full base-wide totals with no
+badge.

@@ -263,6 +263,43 @@ describe('computeMaterialsTotals / computeSummary', () => {
     expect(withLicence.counts).toEqual(base.counts)
     expect(withLicence.materials).toEqual(base.materials)
   })
+
+  it('onlyIds restricts every total to just those placed instances (Base Planner multi-select)', () => {
+    const layout = blankLayout({
+      placed: [
+        { id: 1, key: 'hub', col: 0, row: 0, w: 1, h: 1, rot: false },
+        { id: 2, key: 'smelter', col: 1, row: 0, w: 1, h: 1, rot: false }, // default Ore: power 8, Concrete 10
+        { id: 3, key: 'smelter', col: 2, row: 0, w: 1, h: 1, rot: false, settings: { type: 'Crystals' } } // power 4, Concrete 10 + Glass 2
+      ],
+      overlayCounts: { pylon: 3 }
+    })
+    const selected = computeSummary(layout, 0, new Set([2, 3]))
+    // Only the two smelters count -- the hub and the bulk pylon counter are excluded.
+    expect(selected.counts).toEqual({ smelter: 2 })
+    expect(selected.materials).toEqual({ Concrete: 20, Glass: 2 })
+    expect(selected.powerUsed).toBe(12) // 8 + 4
+    expect(selected.powerAvail).toBe(0) // the generating hub isn't selected
+    expect(selected.netPower).toBe(-12)
+  })
+
+  it('onlyIds ignores bonusFootprint -- it is a base-wide grant, not a selected building’s own contribution', () => {
+    const layout = blankLayout({
+      placed: [{ id: 1, key: 'hub', col: 0, row: 0, w: 1, h: 1, rot: false }]
+    })
+    const selected = computeSummary(layout, 50, new Set([1]))
+    expect(selected.fpAvail).toBe(10) // hub's own -10 footprint (generates 10), no +50 bonus mixed in
+  })
+
+  it('an empty onlyIds set (nothing actually selected) yields all-zero totals rather than falling back to the whole layout', () => {
+    const layout = blankLayout({
+      placed: [{ id: 1, key: 'hub', col: 0, row: 0, w: 1, h: 1, rot: false }],
+      overlayCounts: { pylon: 3 }
+    })
+    const selected = computeSummary(layout, 0, new Set())
+    expect(selected.counts).toEqual({})
+    expect(selected.materials).toEqual({})
+    expect(selected.netPower).toBeCloseTo(0) // -totalPower is -0 when nothing tallied, not === 0 under Object.is
+  })
 })
 
 describe('summedBuildingCountsAcrossActiveLayouts', () => {
@@ -380,6 +417,17 @@ describe('computeLayoutOutputRates', () => {
     })
     expect(computeLayoutOutputRates(layout)).toEqual({ 'Iron Ingot': 100, 'B-Titanium Ingot': 50 })
   })
+
+  it('onlyIds restricts the sum to just the selected instances', () => {
+    const layout = blankLayout({
+      placed: [
+        { id: 1, key: 'assembler', col: 0, row: 0, w: 1, h: 1, rot: false, settings: { recipe: 'Wire#0' } },
+        { id: 2, key: 'assembler', col: 1, row: 0, w: 1, h: 1, rot: false, settings: { recipe: 'Wire#0' } },
+        { id: 3, key: 'assembler', col: 2, row: 0, w: 1, h: 1, rot: false, settings: { recipe: 'Nut and Bolt#0' } }
+      ]
+    })
+    expect(computeLayoutOutputRates(layout, new Set([1, 3]))).toEqual({ Wire: 80, 'Nut and Bolt': 40 })
+  })
 })
 
 describe('computeLayoutInputRates', () => {
@@ -413,6 +461,16 @@ describe('computeLayoutInputRates', () => {
       ]
     })
     expect(computeLayoutInputRates(layout)).toEqual({})
+  })
+
+  it('onlyIds restricts the sum to just the selected instances', () => {
+    const layout = blankLayout({
+      placed: [
+        { id: 1, key: 'smelter', col: 0, row: 0, w: 1, h: 1, rot: false, settings: { type: 'Ore', material: 'Iron Ore' } },
+        { id: 2, key: 'smelter', col: 1, row: 0, w: 1, h: 1, rot: false, settings: { type: 'Alloys', material: 'B-Titanium Ingot' } }
+      ]
+    })
+    expect(computeLayoutInputRates(layout, new Set([1]))).toEqual({ 'Iron Ore': 200 })
   })
 })
 

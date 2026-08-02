@@ -242,10 +242,10 @@ export default function BasePlannerView(): React.JSX.Element {
 
         <div className="bp-side">
           <SummaryPanel layout={layout} bonusFootprint={bonusFootprint} />
-          <MaterialsPanel layout={layout} />
-          <PowerBreakdownPanel layout={layout} />
-          <CountsPanel layout={layout} />
-          <ProductionRatesPanel layout={layout} />
+          <MaterialsPanel layout={layout} selectedIds={multiSelectIds} />
+          <PowerBreakdownPanel layout={layout} selectedIds={multiSelectIds} />
+          <CountsPanel layout={layout} selectedIds={multiSelectIds} />
+          <ProductionRatesPanel layout={layout} selectedIds={multiSelectIds} />
         </div>
       </div>
     </div>

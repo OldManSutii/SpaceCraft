@@ -152,8 +152,17 @@ export interface SummaryTotals {
  * only corporation licences on a corp base (see corpLicenses.ts). Added to
  * the available side rather than to any building, since nothing on the grid
  * provides it.
+ *
+ * `onlyIds`, when given, restricts every total to just those placed
+ * instances (the Base Planner's multi-selection) instead of the whole
+ * layout. Bulk `overlayCounts` entries have no instance id to select, so
+ * they're excluded entirely in that mode rather than always included —
+ * selecting buildings and still seeing untouched bulk-counter totals mixed
+ * in would misrepresent what's actually selected. `bonusFootprint` is
+ * likewise skipped: it's a base-wide capacity grant, not something any
+ * selected building itself contributes.
  */
-export function computeSummary(layout: LayoutData, bonusFootprint = 0): SummaryTotals {
+export function computeSummary(layout: LayoutData, bonusFootprint = 0, onlyIds?: Set<number> | null): SummaryTotals {
   let totalPower = 0
   let totalFootprint = 0
   let powerUsed = 0
@@ -176,23 +185,25 @@ export function computeSummary(layout: LayoutData, bonusFootprint = 0): SummaryT
   }
 
   for (const p of layout.placed) {
+    if (onlyIds && !onlyIds.has(p.id)) continue
     const def = BMAP[p.key]
     if (!def) continue
     tally(def, 1, instancePower(p, def))
     for (const [m, v] of Object.entries(instanceMats(p, def))) materials[m] = (materials[m] || 0) + v
     counts[p.key] = (counts[p.key] || 0) + 1
   }
-  for (const [key, qty] of Object.entries(layout.overlayCounts || {})) {
-    if (!qty) continue
-    const def = BMAP[key]
-    if (!def) continue
-    tally(def, qty)
-    for (const [m, v] of Object.entries(def.mats)) materials[m] = (materials[m] || 0) + v * qty
-    counts[key] = (counts[key] || 0) + qty
+  if (!onlyIds) {
+    for (const [key, qty] of Object.entries(layout.overlayCounts || {})) {
+      if (!qty) continue
+      const def = BMAP[key]
+      if (!def) continue
+      tally(def, qty)
+      for (const [m, v] of Object.entries(def.mats)) materials[m] = (materials[m] || 0) + v * qty
+      counts[key] = (counts[key] || 0) + qty
+    }
+    fpAvail += bonusFootprint
+    totalFootprint -= bonusFootprint
   }
-
-  fpAvail += bonusFootprint
-  totalFootprint -= bonusFootprint
   return { netPower: -totalPower, powerUsed, powerAvail, netFootprint: -totalFootprint, fpUsed, fpAvail, materials, counts, powerByType }
 }
 
@@ -261,10 +272,13 @@ function resolvedRecipeFor(p: PlacedBuilding, def: BuildingDef | undefined) {
 /**
  * Item name -> combined output/hour across every recipe-designated machine
  * placed in this one layout (roadmap Item 2b, building on 2a's RecipeConfig).
+ * `onlyIds`, when given, restricts this to just those placed instances (see
+ * computeSummary's doc comment — same multi-selection use).
  */
-export function computeLayoutOutputRates(layout: LayoutData): Record<string, number> {
+export function computeLayoutOutputRates(layout: LayoutData, onlyIds?: Set<number> | null): Record<string, number> {
   const rates: Record<string, number> = {}
   for (const p of layout.placed) {
+    if (onlyIds && !onlyIds.has(p.id)) continue
     const resolved = resolvedRecipeFor(p, BMAP[p.key])
     if (!resolved) continue
     rates[resolved.itemName] = (rates[resolved.itemName] || 0) + outputPerHour(resolved.recipe)
@@ -277,11 +291,13 @@ export function computeLayoutOutputRates(layout: LayoutData): Record<string, num
  * in this layout — the demand side, mirroring computeLayoutOutputRates' supply side. This is
  * what the "feeds into" panel shows for the *receiving* layout: what it actually consumes once
  * running, not computeMaterialsTotals' one-time cost to build it in the first place (a
- * completely different question the panel used to answer instead).
+ * completely different question the panel used to answer instead). `onlyIds` behaves as in
+ * computeLayoutOutputRates.
  */
-export function computeLayoutInputRates(layout: LayoutData): Record<string, number> {
+export function computeLayoutInputRates(layout: LayoutData, onlyIds?: Set<number> | null): Record<string, number> {
   const rates: Record<string, number> = {}
   for (const p of layout.placed) {
+    if (onlyIds && !onlyIds.has(p.id)) continue
     const resolved = resolvedRecipeFor(p, BMAP[p.key])
     if (!resolved) continue
     for (const [name, perHour] of Object.entries(inputRatesPerHour(resolved.recipe))) {
