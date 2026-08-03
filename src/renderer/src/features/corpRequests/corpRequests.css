@@ -584,13 +584,7 @@
 .corp-requests-view .modal-row:last-child {
   border-bottom: none;
 }
-.corp-requests-view .modal-row-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.corp-requests-view .modal-row-info {
+.corp-requests-view .modal-row-title-row {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -608,27 +602,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.corp-requests-view .modal-row-status {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  padding: 2px 7px;
-  border-radius: 10px;
-  flex-shrink: 0;
-}
-.corp-requests-view .modal-row-status.active {
-  color: var(--green);
-  background: rgba(107, 203, 119, 0.12);
-}
-.corp-requests-view .modal-row-status.inactive {
-  color: var(--text-muted);
-  background: rgba(124, 147, 160, 0.12);
-}
-.corp-requests-view .modal-row-status.imported {
-  color: var(--teal);
-  background: rgba(79, 214, 196, 0.12);
 }
 .corp-requests-view .modal-row-actions {
   display: flex;

@@ -5334,3 +5334,71 @@ the Crafting Calculator opened a plan named "Ship Loadout 1 — parts" with
 quantities (3 and 1) — not a materials list — with the breakdown tree
 underneath correctly cascading down to raw materials (Iron Ore, Aluminum
 Ore, a-Carbon, ...) on its own.
+
+## Post-v2.0 refinements #68: an alphabetization pass across every planner table, and a Corp Requests manage-list redesign
+
+Ten tables/menus across all four tools were sorted by something other than
+name (quantity, value, category, or nothing at all), making a specific
+item's row hard to find at a glance. All ten now sort alphabetically
+(`localeCompare` with `sensitivity: 'base'` — case- and diacritic-insensitive,
+so "a-Carbon"/"c-Crystal Matrix"/"h-Crystal Matrix" interleave correctly with
+uppercase-starting names instead of a plain `.sort()`'s UTF-16 code-unit
+order shoving every lowercase-starting name to the bottom):
+
+- **Ship Planner**: Build Cost materials table (was insertion order);
+  Patch Loadout menu's per-part patch list (was family-then-tier grouped,
+  with no visible family headers to justify the grouping — now one flat
+  alphabetical list, family-then-tier kept only as the tiebreak for same-name
+  tiers like "Overload I/II/III").
+- **Crafting Calculator**: Items to Craft (was `ITEMS` object insertion
+  order — arbitrary, unrelated to anything the player set), Crafts Required
+  and Items & Materials Needed (both were grouped by category then name —
+  `byCategoryThenName`, now dead code, removed from dataAccess.ts along with
+  its only other caller, `categoryOf`). The breakdown tree's top-level roots
+  (`combinedTrees`) were the one real **bug**, not just a preference: a bare
+  `Object.keys(combinedDemand).sort()` with no comparator sorts by UTF-16
+  code unit, so any real item name starting with a lowercase letter (the
+  user's own examples: "c-Crystal Matrix", "h-Crystal Matrix") sorted after
+  every uppercase-starting name instead of near where it alphabetically
+  belongs — fixed with the same `localeCompare` comparator as everywhere
+  else in this round.
+- **Base Planner**: Combined Output across active bases (was made/hr
+  descending); Materials Required (was qty descending); Production Rates
+  keeps its existing positive/neutral/negative grouping (a genuinely useful
+  signal — surplus vs. shortfall) but now sorts alphabetically *within* each
+  group instead of by net magnitude.
+- **Corp Requests**: Manage Requests keeps its existing Weekly/Repeatable
+  grouping, alphabetical by title within each.
+
+### Corp Requests: Manage Requests row redesign
+
+Separately reported: request titles were frequently illegible because the
+row's title and its Active/Inactive/Imported/Edited status tags shared one
+horizontal line with the action buttons, squeezing whatever width was left
+for the title. Fixed by removing the three status tags entirely (the
+Activate/Deactivate button's own label already conveys active state; a
+removed request obviously can't be un-removed, and "Edited" wasn't worth a
+dedicated tag once the others were gone) and moving Edit/Remove/Activate to
+their own row below the title — `modal-row-top`/`modal-row-info` collapsed
+into a single `modal-row-title-row` (dot + title, full width, no
+`justify-content: space-between` competing with the actions anymore) and the
+now-dead `.modal-row-status*` CSS removed.
+
+**Verified**: `npm run typecheck` clean; 572/572 tests (2 new — `itemRows`
+sorted alphabetically instead of by `ITEMS` insertion order, and
+`combinedTrees` sorted case-insensitively via a fixture item whose recipe
+needs both `a-Alloy` and `Zeta`, proving `a-Alloy` sorts first rather than
+after every uppercase name; one existing test's expected `materialRows`
+order updated for the category→pure-alphabetical change, `Copper Ore` now
+before `Pipe`). Live-verified under `xvfb-run` across all four tools: Ship
+Planner's Build Cost table alphabetical (Hall Alternator → Wire) and its
+Patch Loadout menu correctly interleaving two families by name (Battery
+Patch: Overload I/II/III before Module Patch: System I/II/III since B < M);
+Crafting Calculator's Items to Craft, Crafts Required, and Items & Materials
+Needed all alphabetical, the last one's `a-Carbon` row confirmed sorting
+before `Aluminum Ore`; Base Planner's Materials Required alphabetical and
+Production Rates showing the positive-net row ("Anvil" Cockpit) before the
+alphabetically-sorted negative-net rows (Concrete, Stainless Plate,
+Structural Beam, Support Hardware, Titanium Part Casing); Corp Requests'
+Manage Requests modal screenshot confirming legible full-width titles, zero
+status tags, and both Weekly/Repeatable sections alphabetical.

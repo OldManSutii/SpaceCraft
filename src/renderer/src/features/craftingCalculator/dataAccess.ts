@@ -149,17 +149,6 @@ export function materialInfo(name: string): { value: number; weight: number } {
   return { value: 0, weight: 0 }
 }
 
-export function categoryOf(name: string): string {
-  if (ITEMS[name]) return ITEMS[name].category || ''
-  if (RAW_INFO[name]) return RAW_INFO[name].category || ''
-  return ''
-}
-
-export function byCategoryThenName(a: string, b: string): number {
-  const catCompare = categoryOf(a).localeCompare(categoryOf(b))
-  return catCompare !== 0 ? catCompare : a.localeCompare(b)
-}
-
 // Crafting-depth tier (distinct from the game's own gameTier): minimum steps
 // to raw across all recipes. Memoized since it's recursive and referenced a
 // lot (tier grouping, dot colors throughout the plan panel). Depends on

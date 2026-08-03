@@ -1,5 +1,5 @@
 import { ITEMS, RAW_INFO } from './data'
-import { byCategoryThenName, hasUsableRecipe, materialInfo } from './dataAccess'
+import { hasUsableRecipe, materialInfo } from './dataAccess'
 import { bestOwnedRecipeIndex } from './blueprintStore'
 import { buildCraftsRequired, getMachineCount, getStock, resolveCraftTree, type CraftContext } from './craftLogic'
 import type { BreakdownNode, CraftRequiredRow, CraftsRequiredResult, PlanState } from './types'
@@ -112,6 +112,7 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
 
   Object.keys(ITEMS)
     .filter((n) => planState.flagged.includes(n))
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
     .forEach((name) => {
       const item = ITEMS[name]
       // An item the data gives no way to *produce* (every recipe self-
@@ -230,7 +231,10 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
   })
   const ctxForTree: CraftContext = { ...ctx, craftOverride: craftOverrideForTree }
   const combinedTrees = Object.keys(combinedDemand)
-    .sort()
+    // localeCompare rather than the default sort (plain UTF-16 code-unit order, which puts every
+    // uppercase letter before every lowercase one -- e.g. "c-Crystal Matrix"/"h-Crystal Matrix"
+    // sorted after "Z..." names instead of near the top where they alphabetically belong).
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
     .map((mat) => resolveCraftTree(ctxForTree, mat, combinedDemand[mat], new Set(), true, takeFromStock))
 
   const materials = { ...craftsResult.materials }
@@ -277,7 +281,9 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
     isBottleneck: bottleneckSeconds > 0 && r.adjusted === bottleneckSeconds
   }))
 
-  const craftsRequiredSorted = craftsResult.craftsRequired.slice().sort((a, b) => byCategoryThenName(a.name, b.name))
+  const craftsRequiredSorted = craftsResult.craftsRequired
+    .slice()
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
 
   let totalMatValue = 0
   let totalMatWeight = 0
@@ -294,7 +300,7 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
       }
       return { name: n, qty: q, value, weight }
     })
-    .sort((a, b) => byCategoryThenName(a.name, b.name))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
 
   const overallGainLoss = totalToCraftValue - totalMatValue
 

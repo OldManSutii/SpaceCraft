@@ -55,7 +55,7 @@ export default function CombinedOutputView({ onClose }: { onClose: () => void })
           ) : (
             <div className="combined-output-grid">
               {Object.entries(combined.outputRates)
-                .sort((a, b) => b[1] - a[1])
+                .sort((a, b) => a[0].localeCompare(b[0], undefined, { sensitivity: 'base' }))
                 .map(([name, perHour]) => (
                   <div className="row" key={name}>
                     <span>{name}</span>

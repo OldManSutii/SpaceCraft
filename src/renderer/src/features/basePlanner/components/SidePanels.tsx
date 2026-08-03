@@ -32,7 +32,7 @@ export function MaterialsPanel({ layout, selectedIds }: { layout: LayoutData; se
   const [collapsed, setCollapsed] = useState(true)
   const hasSelection = !!selectedIds && selectedIds.size > 0
   const summary = useMemo(() => computeSummary(layout, 0, hasSelection ? selectedIds : null), [layout, hasSelection, selectedIds])
-  const matEntries = Object.entries(summary.materials).sort((a, b) => b[1] - a[1])
+  const matEntries = Object.entries(summary.materials).sort((a, b) => a[0].localeCompare(b[0], undefined, { sensitivity: 'base' }))
 
   return (
     <div className={`materials-panel${collapsed ? ' collapsed' : ''}`}>
@@ -193,13 +193,16 @@ export function ProductionRatesPanel({ layout, selectedIds }: { layout: LayoutDa
 
   const rows = useMemo(() => {
     const names = [...new Set([...Object.keys(outputs), ...Object.keys(inputs)])]
+    // Positive net (surplus) > neutral (net 0) > negative (shortfall), alphabetical within each group
+    // -- grouping by sign is the useful signal here, magnitude within a group isn't.
+    const signGroup = (net: number): number => (net > 0 ? 0 : net < 0 ? 2 : 1)
     return names
       .map((name) => {
         const made = outputs[name] || 0
         const used = inputs[name] || 0
         return { name, made, used, net: made - used }
       })
-      .sort((a, b) => b.net - a.net || a.name.localeCompare(b.name))
+      .sort((a, b) => signGroup(a.net) - signGroup(b.net) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
   }, [outputs, inputs])
 
   return (

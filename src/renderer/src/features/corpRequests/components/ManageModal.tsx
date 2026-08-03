@@ -15,47 +15,39 @@ function ManageRow({ req, onEdit }: { req: CorpRequestDef; onEdit: () => void })
   const active = useIsActive(req.id)
   const currentLocs = useLocationsFor(req.id)
   const custom = useCorpRequestsStore((s) => s.state.customRequests.some((r) => r.id === req.id))
-  const edited = useCorpRequestsStore((s) => !!s.state.requestOverrides?.[req.id])
 
   return (
     <div className="modal-row">
-      <div className="modal-row-top">
-        <div className="modal-row-info">
-          <span className="modal-dot" style={{ background: req.color }} />
-          <span className="modal-row-title">{req.title}</span>
-          <span className={`modal-row-status ${active ? 'active' : 'inactive'}`}>
-            {active ? 'Active' : 'Inactive'}
-          </span>
-          {custom && <span className="modal-row-status imported">Imported</span>}
-          {edited && <span className="modal-row-status imported">Edited</span>}
-        </div>
-        <div className="modal-row-actions">
-          <button className="toggle-btn" type="button" onClick={onEdit}>
-            Edit
-          </button>
-          <button
-            className="toggle-btn to-inactive"
-            type="button"
-            onClick={async () => {
-              // Bundled requests are removable too, and the warning has to be blunter for them:
-              // an imported one can be re-imported from the same screenshot, but a bundled one
-              // only comes back by resetting the tool's stored data.
-              const warning = custom
-                ? `Remove the imported request "${req.title}"? This can't be undone.`
-                : `Remove "${req.title}"? This deletes it from the tool along with any delivery progress, and it won't come back on its own.`
-              if (await confirmDialog(warning)) removeRequest(req.id)
-            }}
-          >
-            Remove
-          </button>
-          <button
-            className={`toggle-btn ${active ? 'to-inactive' : 'to-active'}`}
-            type="button"
-            onClick={() => toggleActive(req.id)}
-          >
-            {active ? 'Deactivate' : 'Activate'}
-          </button>
-        </div>
+      <div className="modal-row-title-row">
+        <span className="modal-dot" style={{ background: req.color }} />
+        <span className="modal-row-title">{req.title}</span>
+      </div>
+      <div className="modal-row-actions">
+        <button className="toggle-btn" type="button" onClick={onEdit}>
+          Edit
+        </button>
+        <button
+          className="toggle-btn to-inactive"
+          type="button"
+          onClick={async () => {
+            // Bundled requests are removable too, and the warning has to be blunter for them:
+            // an imported one can be re-imported from the same screenshot, but a bundled one
+            // only comes back by resetting the tool's stored data.
+            const warning = custom
+              ? `Remove the imported request "${req.title}"? This can't be undone.`
+              : `Remove "${req.title}"? This deletes it from the tool along with any delivery progress, and it won't come back on its own.`
+            if (await confirmDialog(warning)) removeRequest(req.id)
+          }}
+        >
+          Remove
+        </button>
+        <button
+          className={`toggle-btn ${active ? 'to-inactive' : 'to-active'}`}
+          type="button"
+          onClick={() => toggleActive(req.id)}
+        >
+          {active ? 'Deactivate' : 'Activate'}
+        </button>
       </div>
       <div className="modal-row-locations">
         {LOCATIONS.map((loc) => (
@@ -78,8 +70,9 @@ function ManageRow({ req, onEdit }: { req: CorpRequestDef; onEdit: () => void })
 
 export default function ManageModal({ open, onClose }: { open: boolean; onClose: () => void }): React.JSX.Element {
   const requests = useAllRequests()
-  const weekly = requests.filter((r) => !r.repeatable)
-  const repeatable = requests.filter((r) => r.repeatable)
+  const byTitle = (a: CorpRequestDef, b: CorpRequestDef): number => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
+  const weekly = requests.filter((r) => !r.repeatable).sort(byTitle)
+  const repeatable = requests.filter((r) => r.repeatable).sort(byTitle)
 
   const [editingId, setEditingId] = useState<string | null>(null)
   // Resolved from the live list rather than held as an object, so the form re-opens against the

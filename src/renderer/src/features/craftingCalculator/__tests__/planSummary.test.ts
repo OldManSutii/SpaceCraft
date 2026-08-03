@@ -66,12 +66,26 @@ const ITEMS: ItemsMap = {
       { inputs: { Costly: 5 }, output: 1, byproducts: {}, machine: 'Workshop', machineTime: '1s', handTime: null, power: null },
       { inputs: { Cheap: 1 }, output: 1, byproducts: {}, machine: 'Workshop', machineTime: '1s', handTime: null, power: null }
     ]
+  },
+  // Real game item names sometimes start with a lowercase letter (e.g. "c-Crystal Matrix",
+  // "h-Crystal Matrix") -- this fixture reproduces that shape to exercise the combinedTrees
+  // sort's case-insensitivity, distinct from the plain uppercase-only names above.
+  Gadget: {
+    category: 'Test · Gadget',
+    gameTier: 1,
+    value: 8,
+    weight: 1,
+    recipes: [
+      { inputs: { 'a-Alloy': 1, Zeta: 1 }, output: 1, byproducts: {}, machine: 'Workshop', machineTime: '1s', handTime: null, power: null }
+    ]
   }
 }
 const RAW_INFO: RawInfoMap = {
   Bolt: { category: 'Test · Raw', value: 1, weight: 0.1, pending: false },
   Costly: { category: 'Test · Raw', value: 5, weight: 0.1, pending: false },
-  Cheap: { category: 'Test · Raw', value: 1, weight: 0.1, pending: false }
+  Cheap: { category: 'Test · Raw', value: 1, weight: 0.1, pending: false },
+  'a-Alloy': { category: 'Test · Raw', value: 1, weight: 0.1, pending: false },
+  Zeta: { category: 'Test · Raw', value: 1, weight: 0.1, pending: false }
 }
 
 vi.mock('../data', () => ({ ITEMS, RAW_INFO }))
@@ -138,6 +152,21 @@ describe('computePlanSummary', () => {
     // fully covered by stock -> toCraft=0 -> no materials needed -> overallGainLoss should be 0
     expect(summary.itemRows[0].toCraft).toBe(0)
     expect(summary.overallGainLoss).toBe(0)
+  })
+
+  it('sorts itemRows ("Items to Craft") alphabetically, not by ITEMS insertion order', () => {
+    // ITEMS declares Widget, Gear, Frame in that order -- alphabetical is Frame, Gear, Widget.
+    const state = blankState({ flagged: ['Widget', 'Gear', 'Frame'], qty: { Widget: 1, Gear: 1, Frame: 1 } })
+    const summary = computePlanSummary(state)
+    expect(summary.itemRows.map((r) => r.name)).toEqual(['Frame', 'Gear', 'Widget'])
+  })
+
+  it('sorts combinedTrees case-insensitively -- a lowercase-prefixed name like "a-Alloy" sorts near the top, not after every uppercase name', () => {
+    const state = blankState({ flagged: ['Gadget'], breakdownEnabled: ['Gadget'], qty: { Gadget: 1 } })
+    const summary = computePlanSummary(state)
+    // Plain (non-locale) string sort would put 'Zeta' (code point 'Z' = 90) before 'a-Alloy'
+    // ('a' = 97) -- the real-world bug this guards against (see planSummary.ts's combinedTrees).
+    expect(summary.combinedTrees.map((t) => t.name)).toEqual(['a-Alloy', 'Zeta'])
   })
 
   it('with no manual recipe selection, uses the same economically-best recipe as the item card (not index 0)', () => {
@@ -368,9 +397,10 @@ describe('a flagged item whose own target is covered by stock but is also short 
     // NOT "acquire 40x Pipe" (self-referential) and not stopping at "Copper Ingot" either.
     const copperIngotRow = summary.craftsResult.craftsRequired.find((r) => r.name === 'Copper Ingot')
     expect(copperIngotRow).toMatchObject({ needed: 80, have: 0, toCraft: 80, batches: 80 })
+    // Pure alphabetical order (not grouped by category) -- "Copper Ore" sorts before "Pipe".
     expect(summary.materialRows).toEqual([
-      expect.objectContaining({ name: 'Pipe', qty: 100 }), // the have-only backstop row, see the Core/Chamber suite above
-      expect.objectContaining({ name: 'Copper Ore', qty: 80 })
+      expect.objectContaining({ name: 'Copper Ore', qty: 80 }),
+      expect.objectContaining({ name: 'Pipe', qty: 100 }) // the have-only backstop row, see the Core/Chamber suite above
     ])
   })
 

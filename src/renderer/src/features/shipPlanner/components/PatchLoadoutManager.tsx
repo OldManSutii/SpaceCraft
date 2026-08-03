@@ -124,7 +124,13 @@ function PartRow({
 }): React.JSX.Element {
   const slots = patchSlotsForKey(part.key)
   const options = useMemo(
-    () => compatiblePatchesForKey(part.key).filter((p) => isRecipeVisible(isPatchAvailable(p), hideUnowned)),
+    () =>
+      compatiblePatchesForKey(part.key)
+        .filter((p) => isRecipeVisible(isPatchAvailable(p), hideUnowned))
+        // Flat alphabetical rather than compatiblePatchesForKey's own family-then-tier grouping --
+        // this menu shows every patch in one undivided list with no family headers, so a
+        // family-order grouping just makes a given patch harder to find by name.
+        .sort((a, b) => a.itemName.localeCompare(b.itemName, undefined, { sensitivity: 'base' })),
     [part.key, hideUnowned, ownershipEpoch]
   )
 

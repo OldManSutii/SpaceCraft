@@ -109,7 +109,7 @@ export default function ShipTotalsPanel(): React.JSX.Element {
       return { ...group, partKeys, on: partKeys.length > 0 && partKeys.every((key) => activeOverrides[key] !== false) }
     }).filter((group) => group.partKeys.length > 0)
   }, [activeBuild.parts, activeBuild.activeOverrides])
-  const materialRows = Object.entries(t.materialsNeeded)
+  const materialRows = Object.entries(t.materialsNeeded).sort(([a], [b]) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
 
   const systemSupportStatus: StatStatus = isSystemSupportWarning(t.systemSupport, t.systemRequirements)
     ? 'warning'
