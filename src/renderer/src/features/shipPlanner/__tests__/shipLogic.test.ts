@@ -294,6 +294,9 @@ describe('computeShipTotals', () => {
     expect(totals.totalCraftValue).toBe(800 * 2 + 315)
     expect(totals.totalCraftWeight).toBe(20 * 2 + 20)
     expect(totals.materialsNeeded).toEqual({ 'Steel Ingot': 20, 'Support Hardware': 5 })
+    // The intended final craft items themselves (parts), not their flattened materials --
+    // see craftItemsNeeded's own doc comment and the "Crafting Plan" hand-off in handoff.ts.
+    expect(totals.craftItemsNeeded).toEqual({ 'Steel 4x3x1': 2, '"Cart Pusher" Thruster': 1 })
   })
 
   it('ignores zero/negative quantities and stale keys not present in either catalog', () => {
@@ -306,6 +309,7 @@ describe('computeShipTotals', () => {
     expect(totals.totalPieceCount).toBe(0)
     expect(totals.systemEfficiency).toBe(1)
     expect(totals.materialsNeeded).toEqual({})
+    expect(totals.craftItemsNeeded).toEqual({})
   })
 })
 
@@ -340,6 +344,9 @@ describe('patch effects', () => {
     expect(withPatch.materialsNeeded['Magnetic Coil']).toBe(4)
     // the patch itself isn't a placed ship piece
     expect(withPatch.totalPieceCount).toBe(withoutPatch.totalPieceCount)
+    // craftItemsNeeded lists the patch as its own craft item, scaled by the allocation qty (2),
+    // alongside the full part qty (3) -- the patch doesn't change how many base parts are needed.
+    expect(withPatch.craftItemsNeeded).toEqual({ 'Fusion Generator': 3, 'Generator Patch: Power I': 2 })
   })
 
   it('ignores a stale patch key not present in the catalog', () => {

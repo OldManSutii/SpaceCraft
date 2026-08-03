@@ -5287,3 +5287,50 @@ succeeds with a smaller bundle. Live-verified under `xvfb-run`: the nav bar
 shows no Overlay button (Permits/Blueprints/Settings sit flush together
 where it used to be), zero console/page errors clicking through all four
 tabs, confirming nothing was left importing a deleted module.
+
+## Post-v2.0 refinements #67: Ship Planner's Crafting Plan button sends parts, not flattened materials
+
+Bug report: the Ship Planner's "Crafting Plan" button sent `materialsNeeded`
+— the build's raw-input materials, flattened one level down from every
+equipped part and patch — to the Crafting Calculator. That's the wrong
+altitude: the parts and patches themselves are the actual craft targets:
+you build "3× Cart Pusher Thruster", not "15× Support Hardware" directly.
+Sending the flattened materials threw away that information and produced a
+plan that couldn't tell the difference between "needs 3 thrusters" and
+"needs whatever raw stuff 3 thrusters happen to cost."
+
+### The fix
+
+`computeShipTotals` (shipLogic.ts) gained a new `craftItemsNeeded: Record<string,
+number>` alongside the existing `materialsNeeded` — itemName -> qty, one
+entry per equipped part (keyed by `resolved.itemName`, summed across every
+allocation regardless of patch loadout, since patches don't change which
+base part you craft) and one entry per applied patch (keyed by
+`patch.itemName`, scaled by that allocation's effective qty — a patch is
+its own craftable consumable item, not a variant of the part it's
+installed on). Built in the same loop that already walks every part/patch
+for `materialsNeeded`, so the two can never disagree about which parts and
+patches were actually in the build.
+
+`handoff.ts`'s `useSendToCraftingPlan` now sends `craftItemsNeeded` instead
+of `materialsNeeded`, and the generated plan's name suffix changed from
+"— materials" to "— parts" to match. No changes needed on the receiving
+side — `importPlanFromMaterials` (craftingCalculator/store.ts) already
+flags any name it recognizes in `ITEMS` and enables its breakdown, which
+ship parts and patches both are (the same crafting database backs both
+tools), so the Crafting Calculator's own breakdown tree now does the
+flattening — revealing exactly which raw materials are needed, the same
+way it already does for any other flagged item.
+
+**Verified**: `npm run typecheck` clean; 570/570 tests (3 new —
+`craftItemsNeeded` asserted alongside the existing `materialsNeeded`
+checks for the "aggregates across every part" and "empty build" cases, plus
+a patch-specific case confirming a patch appears as its own craft item
+scaled by allocation qty while the base part's qty is unaffected by the
+patch). Live-verified under `xvfb-run` with real catalog data: added 3×
+"Cart Pusher" Thruster + 1× Small Fuel Generator, clicked Crafting Plan, and
+the Crafting Calculator opened a plan named "Ship Loadout 1 — parts" with
+"Items to Craft (2)" listing exactly those two parts at their real target
+quantities (3 and 1) — not a materials list — with the breakdown tree
+underneath correctly cascading down to raw materials (Iron Ore, Aluminum
+Ore, a-Carbon, ...) on its own.

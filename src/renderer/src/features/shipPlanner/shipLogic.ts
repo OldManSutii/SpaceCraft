@@ -420,6 +420,15 @@ export interface ShipTotals {
   totalCraftValue: number
   totalCraftWeight: number
   materialsNeeded: Record<string, number>
+  /**
+   * itemName -> qty, one entry per equipped part and per applied patch (a patch is its own
+   * craftable consumable item, not a variant of the part it's applied to). This is the
+   * "what to craft" list — the intended final items — as opposed to `materialsNeeded`'s flattened
+   * one-level-down raw-input breakdown. Feeds the "Crafting Plan" hand-off (see handoff.ts): the
+   * Crafting Calculator's own breakdown then reveals whatever raw materials are actually needed,
+   * rather than the ship planner pre-flattening that itself.
+   */
+  craftItemsNeeded: Record<string, number>
 
   systemSupport: number
   systemRequirements: number
@@ -578,6 +587,8 @@ export function computeShipTotals(
   let totalCraftValue = 0
   let totalCraftWeight = 0
   const materialsNeeded: Record<string, number> = {}
+  /** itemName -> qty, one entry per equipped part and per applied patch (both are their own craftable item) -- see its own doc comment on ShipTotals. */
+  const craftItemsNeeded: Record<string, number> = {}
   const thrustValues: number[] = []
   const boostThrustValues: number[] = []
   let powerGenerationSolar = 0
@@ -601,6 +612,7 @@ export function computeShipTotals(
     totalPieceCount += qty
     totalCraftValue += itemValue(resolved.itemName) * qty
     totalCraftWeight += itemCraftWeight(resolved.itemName) * qty
+    craftItemsNeeded[resolved.itemName] = (craftItemsNeeded[resolved.itemName] ?? 0) + qty
     if (!itemExists(resolved.itemName)) noCostDataPieceCount += qty
     if (resolved.category === 'Cockpit') cockpitCount += qty
     if (resolved.installOnceTag) installOnceCounts[resolved.installOnceTag] = (installOnceCounts[resolved.installOnceTag] ?? 0) + qty
@@ -676,6 +688,7 @@ export function computeShipTotals(
         if (!patch) continue
         totalCraftValue += itemValue(patch.itemName) * effectiveQty
         totalCraftWeight += itemCraftWeight(patch.itemName) * effectiveQty
+        craftItemsNeeded[patch.itemName] = (craftItemsNeeded[patch.itemName] ?? 0) + effectiveQty
         const patchInputs = bestRecipeInputs(patch.itemName)
         for (const [material, inputQty] of Object.entries(patchInputs)) {
           materialsNeeded[material] = (materialsNeeded[material] ?? 0) + inputQty * effectiveQty
@@ -787,6 +800,7 @@ export function computeShipTotals(
     totalCraftValue,
     totalCraftWeight,
     materialsNeeded,
+    craftItemsNeeded,
 
     systemSupport: support,
     systemRequirements: requirement,
