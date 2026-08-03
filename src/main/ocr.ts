@@ -119,10 +119,8 @@ function toOcrResult(data: Tesseract.Page, croppedImage?: Uint8Array): OcrResult
 /**
  * Runs OCR on raw image bytes (PNG/JPEG/etc.) and returns the recognized text plus
  * confidence data. `region`, when given, crops to a known UI element's screen position
- * before OCR (see ocrRegions.ts) — omitted entirely by default, and by every caller that
- * doesn't know its input is one specific, calibrated screen (e.g. the overlay tool, which
- * OCRs whatever arbitrary source the user picked), so this stays whole-image unless a
- * caller explicitly opts in.
+ * before OCR (see ocrRegions.ts) — omitted entirely by default, so this stays whole-image
+ * unless a caller explicitly opts in.
  */
 export async function recognizeText(imageBytes: Uint8Array, region?: OcrRegion): Promise<OcrResult> {
   const worker = await getWorker()

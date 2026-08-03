@@ -34,18 +34,4 @@ describe('cropForRegion', () => {
     expect(image.bitmap.width).toBe(1920)
     expect(image.bitmap.height).toBe(1080)
   })
-
-  it('crops overlayInventoryPanel to the right quarter of the frame at any resolution', async () => {
-    const bytes = await makeBlankPng(1920, 1080)
-    const cropped = await cropForRegion(bytes, 'overlayInventoryPanel')
-    const image = await Jimp.fromBuffer(Buffer.from(cropped))
-    expect(image.bitmap.width).toBe(480) // 1920 * 0.25
-    expect(image.bitmap.height).toBe(1080)
-
-    const bytes2 = await makeBlankPng(5120, 1440)
-    const cropped2 = await cropForRegion(bytes2, 'overlayInventoryPanel')
-    const image2 = await Jimp.fromBuffer(Buffer.from(cropped2))
-    expect(image2.bitmap.width).toBe(1280) // 5120 * 0.25
-    expect(image2.bitmap.height).toBe(1440)
-  })
 })

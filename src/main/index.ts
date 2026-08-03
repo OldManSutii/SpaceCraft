@@ -1,11 +1,10 @@
-import { app, shell, BrowserWindow, ipcMain, globalShortcut } from 'electron'
+import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'node:path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { readStore, writeStore, type StoreName } from './store'
 import { loadWindowBounds, trackWindowBounds } from './windowState'
 import { recognizeText, recognizeBatch } from './ocr'
 import type { OcrRegion } from './ocrRegions'
-import { registerOverlayIpc, restoreOverlayIfEnabled, setOverlayVisible } from './overlay'
 import icon from '../../resources/icon.png?asset'
 
 async function createWindow(): Promise<void> {
@@ -32,13 +31,6 @@ async function createWindow(): Promise<void> {
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
-  })
-
-  // The overlay is a companion to the main window, not an independent app surface — close it
-  // when the main window closes so it can't outlive it and leave a windowless main process
-  // running behind window-all-closed (which only fires once every window is gone).
-  mainWindow.on('closed', () => {
-    setOverlayVisible(false)
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
@@ -70,10 +62,8 @@ app.whenReady().then(() => {
   ipcMain.handle('ocr:recognizeBatch', (_event, imagesBytes: Uint8Array[], region?: OcrRegion) =>
     recognizeBatch(imagesBytes, region)
   )
-  registerOverlayIpc()
 
   createWindow()
-  restoreOverlayIfEnabled()
 
   app.on('activate', function () {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -84,11 +74,4 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit()
   }
-})
-
-// Belt-and-suspenders: src/main/overlay.ts already unregisters its click-through-toggle
-// global shortcut when the overlay window closes, but a global OS-level key hook is worth
-// explicitly releasing on process exit too rather than trusting it's always reached that path.
-app.on('will-quit', () => {
-  globalShortcut.unregisterAll()
 })

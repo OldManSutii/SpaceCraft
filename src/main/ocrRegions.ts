@@ -8,10 +8,7 @@ export interface PixelRect {
 }
 
 /** Named crop targets — one entry per distinct known screen region across every OCR-driven feature. Kept as an explicit union rather than a free string so a typo in a call site fails typecheck instead of silently OCR-ing the whole image. */
-export type OcrRegion = 'corpRequestsPanel' | 'overlayInventoryPanel'
-
-/** Right-edge fraction of the frame kept for 'overlayInventoryPanel' — see cropForRegion's comment on that branch for why this is a coarse, resolution-independent heuristic rather than an exact per-resolution PixelRect. */
-const OVERLAY_INVENTORY_PANEL_RIGHT_FRACTION = 0.25
+export type OcrRegion = 'corpRequestsPanel'
 
 interface ResolutionCalibration {
   width: number
@@ -65,27 +62,6 @@ export function hasCalibration(width: number, height: number, region: OcrRegion)
  */
 export async function cropForRegion(imageBytes: Uint8Array, region: OcrRegion): Promise<Uint8Array> {
   const image = await Jimp.fromBuffer(Buffer.from(imageBytes))
-
-  if (region === 'overlayInventoryPanel') {
-    // Coarse, resolution-independent heuristic — NOT a per-resolution pixel calibration
-    // like corpRequestsPanel below. When a base building's inventory is open, the game
-    // splits the screen into two side-by-side panels: "Your Inventory" docked left (the
-    // player's own inventory — not what this feature wants) and the interacted building's
-    // own storage docked right. Two real screenshots (a Warehouse and a Base Command
-    // Center) confirmed both panels sit at the far screen edges with a wide empty gap
-    // between them, so keeping just the right quarter of the frame reliably excludes the
-    // personal-inventory panel without needing an exact crop box tied to one specific
-    // resolution. The building panel's own header content above "Storage" (logistics
-    // controls, energy management, ...) varies per building type and isn't cropped out
-    // separately — it's harmless, since parseInventorySnapshot() only keeps lines that
-    // match a known item name anyway. Revisit with full-resolution screenshots + a stated
-    // capture resolution (as corpRequestsPanel had) if this needs tightening further.
-    const width = image.bitmap.width
-    const height = image.bitmap.height
-    const x0 = Math.round(width * (1 - OVERLAY_INVENTORY_PANEL_RIGHT_FRACTION))
-    image.crop({ x: x0, y: 0, w: width - x0, h: height })
-    return new Uint8Array(await image.getBuffer(JimpMime.png))
-  }
 
   const rect = calibrationFor(image.bitmap.width, image.bitmap.height)?.regions[region]
   if (rect) image.crop({ x: rect.x0, y: rect.y0, w: rect.x1 - rect.x0, h: rect.y1 - rect.y0 })

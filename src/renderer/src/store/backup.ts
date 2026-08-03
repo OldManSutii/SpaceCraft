@@ -22,14 +22,10 @@ export const BACKUP_FORMAT = 'spacecraft-toolbox-backup'
 export const BACKUP_VERSION = 1
 
 /**
- * Every store carrying user data, and deliberately not the two that don't:
- *
- * - `windowState` — the main window's position and size. Machine-specific,
- *   and restoring it onto a different monitor layout would place the window
- *   somewhere unhelpful or offscreen.
- * - `overlayWindow` — whether the overlay window is currently open, written
- *   by the main process (src/main/overlay.ts). Live window state rather
- *   than a preference; a restore shouldn't reach out and open a window.
+ * Every store carrying user data, and deliberately not `windowState` — the
+ * main window's position and size. Machine-specific, and restoring it onto a
+ * different monitor layout would place the window somewhere unhelpful or
+ * offscreen.
  *
  * Names match the Zustand persist `name` of each store 1:1, which is also
  * the StoreName key in src/main/store.ts.
@@ -41,8 +37,7 @@ export const BACKED_UP_STORES = [
   'blueprintOwnership',
   'shipPlanner',
   'patchLoadout',
-  'settings',
-  'overlay'
+  'settings'
 ] as const
 
 export type BackedUpStore = (typeof BACKED_UP_STORES)[number]

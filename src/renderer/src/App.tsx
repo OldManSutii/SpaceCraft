@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useAppShell, type TabId } from './store/appShell'
 import BasePlannerView from './views/BasePlannerView'
 import CraftingCalculatorView from './views/CraftingCalculatorView'
@@ -23,17 +23,6 @@ export default function App(): React.JSX.Element {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [blueprintManagerOpen, setBlueprintManagerOpen] = useState(false)
   const [permitManagerOpen, setPermitManagerOpen] = useState(false)
-  const [overlayVisible, setOverlayVisibleState] = useState(false)
-
-  useEffect(() => {
-    void window.overlay.isVisible().then(setOverlayVisibleState)
-  }, [])
-
-  async function toggleOverlay(): Promise<void> {
-    const next = !overlayVisible
-    await window.overlay.setVisible(next)
-    setOverlayVisibleState(next)
-  }
 
   return (
     <div className="app-shell">
@@ -52,15 +41,6 @@ export default function App(): React.JSX.Element {
           ))}
         </div>
         <div className="app-tabbar-icon-group">
-          <button
-            type="button"
-            className={`app-tabbar-settings-btn app-tabbar-labeled-btn${overlayVisible ? ' app-tabbar-settings-btn--active' : ''}`}
-            title={overlayVisible ? 'Hide overlay' : 'Show overlay'}
-            aria-label="Toggle overlay"
-            onClick={() => void toggleOverlay()}
-          >
-            <span aria-hidden="true">▢</span> Overlay
-          </button>
           <button
             type="button"
             className="app-tabbar-settings-btn app-tabbar-labeled-btn"

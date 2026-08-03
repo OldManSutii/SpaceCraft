@@ -32,10 +32,9 @@ describe('buildBackup', () => {
   })
 
   it('excludes machine-specific window state from the backed-up set', () => {
-    // Restoring a window position onto a different monitor layout, or
-    // reopening the overlay window, isn't wanted -- see BACKED_UP_STORES.
+    // Restoring a window position onto a different monitor layout isn't
+    // wanted -- see BACKED_UP_STORES.
     expect(BACKED_UP_STORES).not.toContain('windowState')
-    expect(BACKED_UP_STORES).not.toContain('overlayWindow')
   })
 })
 
@@ -76,7 +75,7 @@ describe('parseBackup rejects things that are not backups', () => {
 
 describe('parseBackup handling of individual stores', () => {
   it('keeps a null store value, which round-trips "this was empty" and clears on restore', () => {
-    const { backup } = parseBackup({ format: BACKUP_FORMAT, version: 1, stores: { settings: null, overlay: { a: 1 } } })
+    const { backup } = parseBackup({ format: BACKUP_FORMAT, version: 1, stores: { settings: null, shipPlanner: { a: 1 } } })
     expect('settings' in backup.stores).toBe(true)
     expect(backup.stores.settings).toBeNull()
   })

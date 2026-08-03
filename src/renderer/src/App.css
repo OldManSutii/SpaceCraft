@@ -78,7 +78,7 @@
 }
 .app-tabbar-labeled-btn {
   /* Same fixed 32px height as the settings cog (.app-tabbar-settings-btn) --
-     width stays auto since a labeled button (Overlay, Blueprints) carries
+     width stays auto since a labeled button (Permits, Blueprints) carries
      text the cog doesn't, but every other dimension (height, border,
      radius, padding rhythm) and all hover/active styling come from the
      shared base class. */

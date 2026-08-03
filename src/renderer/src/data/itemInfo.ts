@@ -28,11 +28,6 @@ export function itemExists(itemName: string): boolean {
   return !!ITEMS[itemName] || (!!RAW_INFO[itemName] && !RAW_INFO[itemName].pending)
 }
 
-/** Every craftable item name plus every raw-material name — the full universe of things Crafting Calculator knows about, for features (e.g. overlay inventory OCR) that need to recognize item names in arbitrary text. */
-export function allKnownItemNames(): string[] {
-  return [...Object.keys(ITEMS), ...Object.keys(RAW_INFO)]
-}
-
 /** Direct recipe inputs (one level, not a recursive breakdown) for an item's best owned recipe. */
 export function bestRecipeInputs(itemName: string): Record<string, number> {
   const item = ITEMS[itemName]

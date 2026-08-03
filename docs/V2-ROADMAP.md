@@ -5232,3 +5232,58 @@ through the real Tesseract pipeline in the built app: "2 cards found — OCR
 confidence 93%", both drafts' titles/levels/rewards/items extracted
 correctly, and both thumbnails confirmed rendering from a
 `data:image/png;base64,...` source rather than a `blob:` URL.
+
+## Post-v2.0 refinements #66: the Overlay tool cut to a v3 branch
+
+The screen-capture Overlay/OCR tool (roadmap Item 6, plus two later polish
+passes) needs a significant amount more work before it's genuinely useful —
+proper inventory-management tooling, not just a raw OCR dump — and that's a
+whole separate effort ("V3 — Overlay & Farming"), not a v2.0 refinement. To
+finish v2.0 cleanly rather than carry a half-finished stretch goal, the
+feature was preserved on a new `v3-overlay-farming` branch (cut from
+`v2.0-dev` at the last checkpoint, with Overlay fully intact) and removed
+entirely from `v2.0-dev`.
+
+### What came out
+
+- `src/renderer/src/features/overlay/` (the whole directory: types, store,
+  capture.ts, inventoryParsing.ts + its 13 tests, overlay.css,
+  `OverlayWindow.tsx`) and `src/main/overlay.ts` (the second `BrowserWindow`,
+  `desktopCapturer`/`globalShortcut` IPC handlers, click-through toggle) —
+  deleted outright.
+- `App.tsx`'s Overlay toggle button and its `isVisible`/`setVisible` wiring;
+  `main.tsx`'s `?overlay=1` routing branch that chose between `<App>` and
+  `<OverlayWindow>`; `src/main/index.ts`'s overlay IPC registration,
+  `restoreOverlayIfEnabled()` call, and the `globalShortcut` import/cleanup
+  that existed solely for the click-through hotkey.
+- `overlay`/`overlayWindow` removed from `STORE_FILES` (src/main/store.ts)
+  and `BACKED_UP_STORES` (backup.ts) — the latter's doc comment simplified
+  since `windowState` is now the only excluded store, not two.
+  `overlayInventoryPanel` removed from `OcrRegion`'s union and its
+  resolution-independent right-quarter crop branch in `ocrRegions.ts`
+  (`corpRequestsPanel`'s calibrated crop is untouched — a different,
+  unrelated OCR consumer). `OverlayApi`/`CaptureSource` removed from the
+  preload surface (`window.overlay` no longer exists).
+- `allKnownItemNames()` (`data/itemInfo.ts`) deleted — it turned out to have
+  no caller left anywhere in the tree once Overlay's `inventoryParsing.ts`
+  (its only consumer) was gone.
+- Cosmetic: a handful of doc comments that used Overlay as an example
+  consumer (`ocr.ts`, `App.css`) reworded; `README.md`'s roadmap blurb
+  trimmed.
+
+Not touched, confirmed unrelated despite the name: Base Planner's
+`overlayCounts`/`OverlayCounters.tsx` (small non-grid-snapped support-item
+counters — a completely different, older concept sharing only a word), and
+the generic `.prompt-dialog-overlay`/`.dialog-host-overlay` modal-backdrop
+CSS convention used across `DialogHost`, `SettingsDialog`, `BlueprintManager`,
+`PermitManager`, etc.
+
+**Verified**: `npm run typecheck` clean; 570/570 tests (down from 584 —
+exactly the 14 removed: 13 `inventoryParsing.test.ts` cases plus one
+`overlayInventoryPanel` crop test; two remaining tests in `backup.test.ts`
+adjusted to stop referencing the now-nonexistent `overlay`/`overlayWindow`
+store names while preserving what they actually check). `npm run build`
+succeeds with a smaller bundle. Live-verified under `xvfb-run`: the nav bar
+shows no Overlay button (Permits/Blueprints/Settings sit flush together
+where it used to be), zero console/page errors clicking through all four
+tabs, confirming nothing was left importing a deleted module.
