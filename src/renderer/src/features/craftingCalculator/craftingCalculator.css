@@ -348,6 +348,8 @@
   padding: 2px 8px;
   font-family: var(--font-mono);
   font-size: 10px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
   cursor: pointer;
 }
 .crafting-calculator-view .bd-craft-toggle.active {
