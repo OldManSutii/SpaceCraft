@@ -15,6 +15,8 @@ interface OcrResult {
   text: string
   confidence: number
   words: OcrWord[]
+  /** Data-URL PNG of what OCR actually read (the region crop, when a region was given) — see OcrResult in src/main/ocr.ts. */
+  croppedImage?: string
 }
 interface OcrError {
   error: string

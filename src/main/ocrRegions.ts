@@ -56,9 +56,12 @@ export function hasCalibration(width: number, height: number, region: OcrRegion)
  * Crops `imageBytes` to the named region if (and only if) the image's own pixel
  * dimensions exactly match a calibrated resolution — read directly off the decoded image,
  * never assumed from a setting, since the bytes are already self-describing and a wrong
- * assumption here would risk silently clipping real content. Returns the original bytes
- * unchanged for any resolution without calibration data, so an uncalibrated capture still
- * gets full whole-image OCR exactly as it did before region cropping existed.
+ * assumption here would risk silently clipping real content. Re-encodes the whole image as PNG
+ * unchanged for any resolution without calibration data, so an uncalibrated capture still gets
+ * full whole-image OCR exactly as it did before region cropping existed — always returning real
+ * PNG bytes either way (rather than passing through the original bytes verbatim) means callers can
+ * treat the result as a normalized preview image without needing to know the input's original
+ * format or whether a crop actually happened.
  */
 export async function cropForRegion(imageBytes: Uint8Array, region: OcrRegion): Promise<Uint8Array> {
   const image = await Jimp.fromBuffer(Buffer.from(imageBytes))
@@ -85,7 +88,6 @@ export async function cropForRegion(imageBytes: Uint8Array, region: OcrRegion): 
   }
 
   const rect = calibrationFor(image.bitmap.width, image.bitmap.height)?.regions[region]
-  if (!rect) return imageBytes
-  image.crop({ x: rect.x0, y: rect.y0, w: rect.x1 - rect.x0, h: rect.y1 - rect.y0 })
+  if (rect) image.crop({ x: rect.x0, y: rect.y0, w: rect.x1 - rect.x0, h: rect.y1 - rect.y0 })
   return new Uint8Array(await image.getBuffer(JimpMime.png))
 }

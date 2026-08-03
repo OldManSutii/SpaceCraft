@@ -319,6 +319,9 @@
   opacity: 0.5;
   z-index: 3;
 }
+.base-planner-view .bld.powered-off {
+  opacity: 0.45;
+}
 .base-planner-view .ghost {
   position: absolute;
   border-radius: 4px;
@@ -367,6 +370,25 @@
 }
 .base-planner-view #floatToolbar select {
   max-width: 220px;
+}
+.base-planner-view .power-toggle-btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px 10px;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.base-planner-view .power-toggle-btn:hover {
+  color: var(--text);
+  border-color: var(--amber);
+}
+.base-planner-view .power-toggle-btn.active {
+  color: var(--teal);
+  border-color: var(--teal);
 }
 .base-planner-view .recipe-output-info {
   display: inline-flex;

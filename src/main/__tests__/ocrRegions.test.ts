@@ -27,7 +27,7 @@ describe('cropForRegion', () => {
     expect(image.bitmap.height).toBe(570)
   })
 
-  it('returns the original bytes unchanged for an uncalibrated resolution', async () => {
+  it('returns the whole image re-encoded, unchanged in content, for an uncalibrated resolution', async () => {
     const bytes = await makeBlankPng(1920, 1080)
     const cropped = await cropForRegion(bytes, 'corpRequestsPanel')
     const image = await Jimp.fromBuffer(Buffer.from(cropped))

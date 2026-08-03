@@ -191,7 +191,7 @@ export default function GridCanvas({
         return (
           <div
             key={p.id}
-            className={`bld${isSelected ? ' selected' : ''}${isMulti ? ' multi-selected' : ''}${dragRef.current?.id === p.id ? ' dragging' : ''}`}
+            className={`bld${isSelected ? ' selected' : ''}${isMulti ? ' multi-selected' : ''}${dragRef.current?.id === p.id ? ' dragging' : ''}${p.poweredOn === false ? ' powered-off' : ''}`}
             style={{ left: p.col * layout.cell, top: p.row * layout.cell, width: p.w * layout.cell, height: p.h * layout.cell }}
             title={buildingTooltip(p, def)}
             onClick={(e) => {

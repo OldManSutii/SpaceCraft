@@ -57,6 +57,8 @@ interface BasePlannerStore {
   updateBuildingSettings: (id: number, patch: PlacedSettings) => void
   setCustomPower: (id: number, value: number) => void
   bulkUpdateSettings: (ids: number[], patch: PlacedSettings) => void
+  setPoweredOn: (id: number, poweredOn: boolean) => void
+  bulkSetPoweredOn: (ids: number[], poweredOn: boolean) => void
 
   changeOverlayCount: (key: string, delta: number) => void
 }
@@ -240,6 +242,16 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
         const idSet = new Set(ids)
         updateActiveData(set, get, (d) => ({
           placed: d.placed.map((p) => (idSet.has(p.id) ? { ...p, settings: { ...p.settings, ...patch } } : p))
+        }))
+      },
+
+      setPoweredOn: (id, poweredOn) =>
+        updateActiveData(set, get, (d) => ({ placed: d.placed.map((p) => (p.id === id ? { ...p, poweredOn } : p)) })),
+
+      bulkSetPoweredOn: (ids, poweredOn) => {
+        const idSet = new Set(ids)
+        updateActiveData(set, get, (d) => ({
+          placed: d.placed.map((p) => (idSet.has(p.id) ? { ...p, poweredOn } : p))
         }))
       },
 

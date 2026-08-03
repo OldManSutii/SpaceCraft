@@ -491,13 +491,30 @@
   font-size: 12px;
   color: var(--text-muted);
 }
-.crafting-calculator-view .flag-row {
-  display: flex;
+/* Same pill-toggle look as .assigned-machines-toggle / Base Planner's .layout-active-toggle --
+   teal border/text when on, muted otherwise. */
+.crafting-calculator-view .flag-toggle {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  margin-bottom: 8px;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px 10px;
+  color: var(--text-muted);
   cursor: pointer;
+  white-space: nowrap;
+  margin-bottom: 8px;
+}
+.crafting-calculator-view .flag-toggle:hover {
+  color: var(--text);
+  border-color: var(--amber);
+}
+.crafting-calculator-view .flag-toggle.active {
+  color: var(--teal);
+  border-color: var(--teal);
 }
 .crafting-calculator-view .qty-row {
   display: flex;

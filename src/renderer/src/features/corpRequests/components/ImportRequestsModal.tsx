@@ -210,10 +210,15 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
         return
       }
       const blocks = splitIntoCardBlocks(entry.text)
+      // Prefer the actual crop OCR read (see OcrResult.croppedImage) over the raw uploaded
+      // screenshot, so the review UI previews what was really recognized rather than the whole
+      // original image. Falls back to the raw upload only if the main process didn't return one
+      // (e.g. an older build without this field) so a draft is never left with no preview at all.
+      const previewUrl = entry.croppedImage ?? imageUrls[i]
       const parsedDrafts = blocks.map((b) => {
         const parsed = parseCardText(b)
         const confidences = computeFieldConfidences(parsed, entry.words)
-        return draftFromParsed(parsed, confidences, imageKeys[i], files[i].name, imageUrls[i])
+        return draftFromParsed(parsed, confidences, imageKeys[i], files[i].name, previewUrl)
       })
       setDrafts((cur) => [...cur, ...parsedDrafts])
       setImages((cur) =>

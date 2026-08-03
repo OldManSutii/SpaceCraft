@@ -24,6 +24,7 @@ export default function FloatToolbar({
 }): React.JSX.Element | null {
   const updateBuildingSettings = useBasePlannerStore((s) => s.updateBuildingSettings)
   const setCustomPower = useBasePlannerStore((s) => s.setCustomPower)
+  const setPoweredOn = useBasePlannerStore((s) => s.setPoweredOn)
   const { isOwned } = useOwnedRecipes()
   const [recipePickerOpen, setRecipePickerOpen] = useState(false)
 
@@ -31,6 +32,10 @@ export default function FloatToolbar({
   if (!p) return null
   const def = BMAP[p.key]
   if (!def) return null
+  // Only buildings that can actually contribute power or item rates get a toggle -- a static
+  // decorative/storage building with no power and no config has nothing for it to switch off.
+  const canTogglePower = def.power !== 0 || !!def.config
+  const isOn = p.poweredOn !== false
 
   const left = p.col * layout.cell * zoom
   const top = p.row * layout.cell * zoom - 34
@@ -149,6 +154,20 @@ export default function FloatToolbar({
           )
         })()}
 
+      {canTogglePower && (
+        <button
+          type="button"
+          className={`power-toggle-btn${isOn ? ' active' : ''}`}
+          title={
+            isOn
+              ? 'Turn off — stop contributing this building’s power/production to totals'
+              : 'Turn on — resume contributing this building’s power/production to totals'
+          }
+          onClick={() => setPoweredOn(p.id, !isOn)}
+        >
+          {isOn ? 'Turn off' : 'Turn on'}
+        </button>
+      )}
       {def.w !== def.h && (
         <button type="button" onClick={onRotate}>
           ⟳ Rotate

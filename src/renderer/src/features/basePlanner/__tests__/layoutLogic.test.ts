@@ -311,6 +311,33 @@ describe('computeMaterialsTotals / computeSummary', () => {
     expect(selected.materials).toEqual({})
     expect(selected.netPower).toBeCloseTo(0) // -totalPower is -0 when nothing tallied, not === 0 under Object.is
   })
+
+  it('poweredOn: false drops a building out of power totals but leaves footprint/materials/counts untouched -- it was still built, just switched off', () => {
+    const layout = blankLayout({
+      placed: [
+        { id: 1, key: 'hub', col: 0, row: 0, w: 1, h: 1, rot: false },
+        { id: 2, key: 'smelter', col: 1, row: 0, w: 1, h: 1, rot: false, poweredOn: false } // draws 8, Concrete 10, footprint 3
+      ]
+    })
+    const summary = computeSummary(layout)
+    expect(summary.powerUsed).toBe(0) // the smelter's draw no longer counts
+    expect(summary.netPower).toBe(50) // just the hub's generation
+    expect(summary.powerByType.smelter).toBeUndefined()
+    // Unaffected: it was still built.
+    expect(summary.materials).toEqual({ Concrete: 10 })
+    expect(summary.counts).toEqual({ hub: 1, smelter: 1 })
+    expect(summary.fpUsed).toBe(3)
+  })
+
+  it('poweredOn undefined (a persisted layout predating this field) behaves as on, same as poweredOn: true', () => {
+    const layout = blankLayout({
+      placed: [{ id: 1, key: 'smelter', col: 0, row: 0, w: 1, h: 1, rot: false }]
+    })
+    const withField = computeSummary({ ...layout, placed: [{ ...layout.placed[0], poweredOn: true }] })
+    const withoutField = computeSummary(layout)
+    expect(withoutField.powerUsed).toBe(withField.powerUsed)
+    expect(withoutField.powerUsed).toBe(8)
+  })
 })
 
 describe('summedBuildingCountsAcrossActiveLayouts', () => {
@@ -439,6 +466,16 @@ describe('computeLayoutOutputRates', () => {
     })
     expect(computeLayoutOutputRates(layout, new Set([1, 3]))).toEqual({ Wire: 80, 'Nut and Bolt': 40 })
   })
+
+  it('excludes a powered-off building from output rates entirely', () => {
+    const layout = blankLayout({
+      placed: [
+        { id: 1, key: 'assembler', col: 0, row: 0, w: 1, h: 1, rot: false, settings: { recipe: 'Wire#0' } },
+        { id: 2, key: 'assembler', col: 1, row: 0, w: 1, h: 1, rot: false, settings: { recipe: 'Wire#0' }, poweredOn: false }
+      ]
+    })
+    expect(computeLayoutOutputRates(layout)).toEqual({ Wire: 80 })
+  })
 })
 
 describe('computeLayoutInputRates', () => {
@@ -482,6 +519,16 @@ describe('computeLayoutInputRates', () => {
       ]
     })
     expect(computeLayoutInputRates(layout, new Set([1]))).toEqual({ 'Iron Ore': 200 })
+  })
+
+  it('excludes a powered-off building from input rates entirely', () => {
+    const layout = blankLayout({
+      placed: [
+        { id: 1, key: 'smelter', col: 0, row: 0, w: 1, h: 1, rot: false, settings: { type: 'Ore', material: 'Iron Ore' } },
+        { id: 2, key: 'smelter', col: 1, row: 0, w: 1, h: 1, rot: false, settings: { type: 'Ore', material: 'Iron Ore' }, poweredOn: false }
+      ]
+    })
+    expect(computeLayoutInputRates(layout)).toEqual({ 'Iron Ore': 200 })
   })
 })
 

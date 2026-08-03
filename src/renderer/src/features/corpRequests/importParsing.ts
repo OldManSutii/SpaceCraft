@@ -79,7 +79,13 @@ export function computeFieldConfidences(parsed: ParsedCardDraft, words: OcrWord[
   }
 }
 
-const ACCEPT_MARKER = /accept\s*request/gi
+// A card's title line is always immediately followed by its "Level N" line (see every
+// ground-truth fixture below) regardless of the card's own state -- ready-to-accept, in-progress,
+// or already claimed. That makes it a far more reliable per-card boundary than the "Accept
+// Request" button text used previously, which only appears on a ready-to-accept card: a screenshot
+// with even one in-progress/claimed card among several stacked ones has fewer button-markers than
+// cards, silently merging that card's text into its neighbor's block (see splitIntoCardBlocks).
+const LEVEL_LINE = /^level\s*[:\-]?\s*\d+/i
 // Must start with a digit — a bare `[\d,]+` also matches a lone stray comma (OCR noise from a
 // reward icon glyph sitting between two numbers), which then eats a match slot in the rewards-line
 // scan below and bumps the real following number out of position.
@@ -100,30 +106,36 @@ export function toTitleCase(s: string): string {
 }
 
 /**
- * Splits one screenshot's raw OCR text into per-card blocks. Every request
- * card in the game UI ends with an "Accept Request" button, which OCR reads
- * as ordinary text — used here purely as a card delimiter, discarded from
- * the resulting blocks. A screenshot with no recognizable marker at all
- * (e.g. OCR completely failed) is returned as a single block so the review
- * UI still gets a row to show a parse failure on, rather than silently
- * vanishing.
+ * Splits one screenshot's raw OCR text into per-card blocks, anchored on each card's "Level N"
+ * line (see LEVEL_LINE's own comment for why that beats the "Accept Request" button text this
+ * used previously — a stacked screenshot with even one in-progress/claimed card among several
+ * ready ones has fewer button-markers than cards, silently merging that card's title/rewards/items
+ * into whichever neighbor's block still had a marker). A screenshot with no recognizable anchor at
+ * all (e.g. OCR completely failed to read any Level line) is returned as a single block so the
+ * review UI still gets a row to show a parse failure on, rather than silently vanishing.
  */
 export function splitIntoCardBlocks(rawText: string): string[] {
-  const matches = [...rawText.matchAll(ACCEPT_MARKER)]
-  if (matches.length === 0) {
-    const trimmed = rawText.trim()
-    return trimmed ? [trimmed] : []
+  const lines = rawText
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+  if (lines.length === 0) return []
+
+  // Each card's title line is the one immediately before its "Level N" line.
+  const starts: number[] = []
+  for (let i = 1; i < lines.length; i++) {
+    if (LEVEL_LINE.test(lines[i])) starts.push(i - 1)
   }
+  if (starts.length === 0) return [lines.join('\n')]
+
   const blocks: string[] = []
-  let cursor = 0
-  for (const m of matches) {
-    const idx = m.index ?? 0
-    blocks.push(rawText.slice(cursor, idx).trim())
-    cursor = idx + m[0].length
+  for (let s = 0; s < starts.length; s++) {
+    const from = starts[s]
+    const to = s + 1 < starts.length ? starts[s + 1] : lines.length
+    const block = lines.slice(from, to).join('\n')
+    if (block.trim()) blocks.push(block)
   }
-  const tail = rawText.slice(cursor).trim()
-  if (tail) blocks.push(tail)
-  return blocks.filter((b) => b.length > 0)
+  return blocks
 }
 
 /**

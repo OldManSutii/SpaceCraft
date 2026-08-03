@@ -53,10 +53,9 @@ export default function ItemCard({
                 <b>{item.weight}</b> SU
               </span>
             </div>
-            <label className="flag-row">
-              <input type="checkbox" checked={flagged} onChange={() => toggleFlag(name)} />
-              <span>Add to crafting plan</span>
-            </label>
+            <button type="button" className={`flag-toggle${flagged ? ' active' : ''}`} onClick={() => toggleFlag(name)}>
+              {flagged ? '✓ Added to crafting plan' : 'Add to crafting plan'}
+            </button>
             <div className="qty-row">
               <label>Target output</label>
               <input

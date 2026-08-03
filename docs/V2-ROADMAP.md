@@ -5128,3 +5128,107 @@ have-only row. The forced button (both in the tree and the per-item ⚒)
 verified genuinely disabled — clicking it does nothing — with the explanatory
 tooltip, while Motor's ordinary (non-flagged) toggle in the same tree still
 freely flips between "craft" and "acquire 20×" on click.
+
+## Post-v2.0 refinements #65: uppercase the breakdown button, a per-building power toggle, and two Corp Requests OCR bugs
+
+Four small, unrelated fixes requested in one round.
+
+### Uppercase "break down"
+
+The breakdown tree's `.bd-craft-toggle` button read lowercase "break down"
+next to uppercase `CRAFT`/`ACQUIRE`/`COVERED BY STOCK` badges styled via
+`text-transform: uppercase` in CSS rather than literal casing in the JSX.
+Added the same `text-transform: uppercase; letter-spacing: 0.5px;` to
+`.bd-craft-toggle` instead of hardcoding a new string, matching that
+convention.
+
+### Base Planner: per-building "Turn on" / "Turn off"
+
+New requirement: a placed building can be switched off without deleting it,
+so it stops contributing its power draw/generation and item production/
+consumption rates to the base's totals, while remaining built (footprint,
+one-time construction materials, and building counts are all unaffected —
+switching a machine off doesn't un-build it). `PlacedBuilding` gained an
+optional `poweredOn` field (`undefined` reads as on, so every existing
+persisted layout needs no migration and *"all buildings on by default"*
+falls out for free). `computeSummary`'s per-building `tally()` now takes an
+`includePower` flag gated on `p.poweredOn !== false`, applied to the power
+side only — footprint and materials tally unconditionally in the same loop.
+`computeLayoutOutputRates`/`computeLayoutInputRates` skip a powered-off
+building's recipe contribution entirely.
+
+A "Turn on"/"Turn off" button (new `.power-toggle-btn`, the same
+teal-when-active pill convention as `.layout-active-toggle`) appears in
+`FloatToolbar` next to Rotate/Delete for any building that can actually
+affect power or items (`def.power !== 0 || !!def.config`) — a pure
+decoration/storage building with neither gets no toggle, since there's
+nothing on it to switch off. `BulkToolbar` gets the same button scoped to
+the multi-selected buildings that qualify, reading "Turn on/off N" and
+acting on all of them at once (tri-state resolved as "all on" -> turn off,
+anything else -> turn on, matching a standard select-all checkbox). A
+powered-off building also renders at 45% opacity on the grid and its
+tooltip shows `[OFF]` instead of a power figure, so the state is visible
+without opening the toolbar.
+
+**Verified**: `npm run typecheck` clean; 583/583 tests (4 new —
+`poweredOn: false` excluded from power totals but not footprint/materials/
+counts, `poweredOn` undefined behaves as on, and one exclusion test each
+for output/input rates). Live-verified under `xvfb-run`: toggling a single
+selected Solar Plant off via `FloatToolbar` removes it from the Power
+Breakdown panel and drops available power by exactly its own contribution,
+toggling back on restores it, and Materials Required/Building Counts never
+move; a 2-building multi-select bulk toggle via `BulkToolbar` does the same
+for both at once, with a third, unselected building's own contribution
+staying untouched throughout.
+
+### Crafting Calculator: "Add to crafting plan" as a real button
+
+`ItemCard`'s flag control was a bare `<input type=checkbox>` + `<label>` —
+the app's established convention (`.assigned-machines-toggle`,
+`.layout-active-toggle`) is a real `<button>` pill, teal-bordered when
+active. Replaced with a `.flag-toggle` button reading "Add to crafting
+plan" / "✓ Added to crafting plan". Live-verified: clicking flags the item
+(`card` gains its `flagged` class, the Crafting Plan panel picks it up)
+exactly as the old checkbox did.
+
+### Corp Requests import: two OCR bugs
+
+**Bug 1 — preview showed the whole uploaded image, not the crop OCR
+actually read.** `cropForRegion` only crops pixels when the uploaded
+image's exact resolution matches a calibrated entry (today: one, at
+5120x1440) and, even then, the cropped bytes were discarded the moment OCR
+finished — the renderer's thumbnail was always built from the raw
+`File` object via `URL.createObjectURL`, structurally unable to reflect
+what got cropped. Fixed in two parts: `cropForRegion` now always re-encodes
+through Jimp and returns real PNG bytes whether or not a rect actually
+matched (previously it returned the *original* bytes verbatim when
+uncalibrated), and `OcrResult` gained an optional `croppedImage` field — a
+`data:image/png;base64,...` string — populated whenever a `region` was
+passed to `recognizeText`/`recognizeBatch`. `ImportRequestsModal` prefers
+`entry.croppedImage` over the raw uploaded blob URL for each draft's
+preview, falling back to the blob URL only if a build somehow doesn't
+return one.
+
+**Bug 2 — only one entry imported per multi-card screenshot.**
+`splitIntoCardBlocks` delimited cards on the "Accept Request" button's OCR
+text — present only on a *ready-to-accept* card. A screenshot with even one
+in-progress or already-claimed card among several stacked ones has fewer
+button-markers than cards, so that card's title/rewards/items silently
+merged into whichever neighbor's block still had a marker: `parseCardText`
+takes only line 0 as the title and starts scanning for item rows *after
+the last* "Rewards" line it finds, so an earlier card's own items were
+dropped and its rewards overwritten by the following card's. Every card's
+title line is reliably followed by its own "Level N" line regardless of
+the card's state, so `splitIntoCardBlocks` now anchors each block on that
+pattern instead — resolution/state-independent, unlike the button text.
+
+**Verified**: `npm run typecheck` clean; 584/584 tests (one new
+`ocrRegions.test.ts` description tightened for the always-re-encode
+behavior, one new `importParsing.test.ts` regression reproducing the exact
+bug — a two-card block where only the second has "Accept Request" — now
+splitting and parsing both cards' fields correctly). Live end-to-end
+verification (not just the unit fixture) via a synthetic two-card PNG run
+through the real Tesseract pipeline in the built app: "2 cards found — OCR
+confidence 93%", both drafts' titles/levels/rewards/items extracted
+correctly, and both thumbnails confirmed rendering from a
+`data:image/png;base64,...` source rather than a `blob:` URL.

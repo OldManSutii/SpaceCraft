@@ -12,12 +12,21 @@ export default function BulkToolbar({
   onClear: () => void
 }): React.JSX.Element | null {
   const bulkUpdateSettings = useBasePlannerStore((s) => s.bulkUpdateSettings)
+  const bulkSetPoweredOn = useBasePlannerStore((s) => s.bulkSetPoweredOn)
   const deleteBuildings = useBasePlannerStore((s) => s.deleteBuildings)
 
   const items = Array.from(multiSelectIds)
     .map((id) => layout.placed.find((p) => p.id === id))
     .filter((p): p is NonNullable<typeof p> => !!p)
   if (items.length < 2) return null
+
+  // Same eligibility rule as FloatToolbar's single-selection toggle -- only buildings that can
+  // actually contribute power or item rates get one.
+  const toggleable = items.filter((p) => {
+    const def = BMAP[p.key]
+    return !!def && (def.power !== 0 || !!def.config)
+  })
+  const allOn = toggleable.length > 0 && toggleable.every((p) => p.poweredOn !== false)
 
   const keys = new Set(items.map((p) => p.key))
   const uniformDef = keys.size === 1 ? BMAP[items[0].key] : null
@@ -74,6 +83,20 @@ export default function BulkToolbar({
     <div id="bulkToolbar">
       <span>{items.length} selected</span>
       {typeSelect}
+      {toggleable.length > 0 && (
+        <button
+          type="button"
+          className={`power-toggle-btn${allOn ? ' active' : ''}`}
+          title={
+            allOn
+              ? `Turn off — stop contributing these ${toggleable.length} buildings' power/production to totals`
+              : `Turn on — resume contributing these ${toggleable.length} buildings' power/production to totals`
+          }
+          onClick={() => bulkSetPoweredOn(toggleable.map((p) => p.id), !allOn)}
+        >
+          {allOn ? `Turn off ${toggleable.length}` : `Turn on ${toggleable.length}`}
+        </button>
+      )}
       <button
         type="button"
         className="danger"

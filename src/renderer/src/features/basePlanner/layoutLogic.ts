@@ -113,7 +113,8 @@ export function buildingTooltip(p: PlacedBuilding, def: BuildingDef): string {
     variantSuffix = ' – ' + val + (mat ? ' (' + mat + ')' : '')
   }
   let t = `${def.name}${variantSuffix} (${p.w}x${p.h})`
-  if (pw) t += pw < 0 ? `  +${-pw} power` : `  -${pw} power`
+  if (p.poweredOn === false) t += '  [OFF]'
+  else if (pw) t += pw < 0 ? `  +${-pw} power` : `  -${pw} power`
   if (def.footprint) t += def.footprint < 0 ? `  +${-def.footprint} footprint` : `  -${def.footprint} footprint`
   return t
 }
@@ -181,14 +182,15 @@ export function computeSummary(layout: LayoutData, bonusFootprint = 0, onlyIds?:
   const counts: Record<string, number> = {}
   const powerByType: Record<string, number> = {}
 
-  function tally(def: BuildingDef, qty: number, powerOverride?: number): void {
-    const pw = powerOverride !== undefined ? powerOverride : def.power
-    totalPower += pw * qty
+  function tally(def: BuildingDef, qty: number, powerOverride?: number, includePower = true): void {
     totalFootprint += def.footprint * qty
-    if (pw > 0) powerUsed += pw * qty
-    else if (pw < 0) powerAvail += -pw * qty
     if (def.footprint > 0) fpUsed += def.footprint * qty
     else if (def.footprint < 0) fpAvail += -def.footprint * qty
+    if (!includePower) return
+    const pw = powerOverride !== undefined ? powerOverride : def.power
+    totalPower += pw * qty
+    if (pw > 0) powerUsed += pw * qty
+    else if (pw < 0) powerAvail += -pw * qty
     powerByType[def.key] = (powerByType[def.key] || 0) + pw * qty
   }
 
@@ -196,7 +198,9 @@ export function computeSummary(layout: LayoutData, bonusFootprint = 0, onlyIds?:
     if (onlyIds && !onlyIds.has(p.id)) continue
     const def = BMAP[p.key]
     if (!def) continue
-    tally(def, 1, instancePower(p, def))
+    // poweredOn only gates a building's power draw/output -- it was still built (materials,
+    // footprint, counts are unaffected), it's just switched off.
+    tally(def, 1, instancePower(p, def), p.poweredOn !== false)
     for (const [m, v] of Object.entries(instanceMats(p, def))) materials[m] = (materials[m] || 0) + v
     counts[p.key] = (counts[p.key] || 0) + 1
   }
@@ -287,6 +291,7 @@ export function computeLayoutOutputRates(layout: LayoutData, onlyIds?: Set<numbe
   const rates: Record<string, number> = {}
   for (const p of layout.placed) {
     if (onlyIds && !onlyIds.has(p.id)) continue
+    if (p.poweredOn === false) continue
     const resolved = resolvedRecipeFor(p, BMAP[p.key])
     if (!resolved) continue
     rates[resolved.itemName] = (rates[resolved.itemName] || 0) + outputPerHour(resolved.recipe)
@@ -306,6 +311,7 @@ export function computeLayoutInputRates(layout: LayoutData, onlyIds?: Set<number
   const rates: Record<string, number> = {}
   for (const p of layout.placed) {
     if (onlyIds && !onlyIds.has(p.id)) continue
+    if (p.poweredOn === false) continue
     const resolved = resolvedRecipeFor(p, BMAP[p.key])
     if (!resolved) continue
     for (const [name, perHour] of Object.entries(inputRatesPerHour(resolved.recipe))) {

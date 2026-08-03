@@ -21,7 +21,7 @@ describe('toTitleCase', () => {
 })
 
 describe('splitIntoCardBlocks', () => {
-  it('splits multiple stacked cards on the "Accept Request" delimiter', () => {
+  it('splits multiple stacked cards, each anchored on its own "Level N" line', () => {
     const raw = ['CART PUSHERS —— 16/20 5d13h', 'Level 4', 'Accept Request', 'CARGO HOLDS —— 200/200 5d13h', 'Level 2', 'Accept Request'].join(
       '\n'
     )
@@ -37,6 +37,34 @@ describe('splitIntoCardBlocks', () => {
 
   it('returns nothing for empty/whitespace-only OCR output', () => {
     expect(splitIntoCardBlocks('   \n  ')).toEqual([])
+  })
+
+  it('regression: still splits correctly when a stacked card has no "Accept Request" button at all (in-progress, not yet claimable) — the bug report scenario', () => {
+    const raw = [
+      // In-progress card: no button text at all in the game UI for this state.
+      'CART PUSHERS —— 16/20 5d13h',
+      'Level 4',
+      'Rewards: x37800 x200 +142 XP',
+      '"Cart Pusher" Thruster x80',
+      // Ready-to-accept card right after it, with its own button.
+      'CARGO HOLDS —— 200/200 5d13h',
+      'Level 2',
+      'Rewards: x14657 x60 +26 XP',
+      '"Cargo Hold" Container x50',
+      'Accept Request'
+    ].join('\n')
+    const blocks = splitIntoCardBlocks(raw)
+    expect(blocks).toHaveLength(2)
+
+    const first = parseCardText(blocks[0])
+    expect(first.title).toBe('Cart Pushers')
+    expect(first.rewards).toEqual({ currency: 37800, tokens: 200, xp: 142 })
+    expect(first.items).toEqual([{ name: '"Cart Pusher" Thruster', needed: 80 }])
+
+    const second = parseCardText(blocks[1])
+    expect(second.title).toBe('Cargo Holds')
+    expect(second.rewards).toEqual({ currency: 14657, tokens: 60, xp: 26 })
+    expect(second.items).toEqual([{ name: '"Cargo Hold" Container', needed: 50 }])
   })
 })
 

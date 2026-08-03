@@ -81,6 +81,8 @@ export interface PlacedBuilding {
   settings?: PlacedSettings
   /** customPower config only. */
   customPower?: number
+  /** Whether this building contributes its power/production rates to totals. Undefined means on (default), so existing persisted layouts need no migration. */
+  poweredOn?: boolean
 }
 
 export interface LayoutData {

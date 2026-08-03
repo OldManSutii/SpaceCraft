@@ -96,13 +96,23 @@ export interface OcrResult {
   confidence: number
   /** Every recognized word with its own confidence — lets the renderer flag specific low-confidence fields by matching word text against a parsed field's value, rather than trusting the page-level score alone. */
   words: OcrWord[]
+  /**
+   * Data-URL PNG of exactly what OCR actually read — the region crop (see ocrRegions.ts) when
+   * `region` was given, or the whole image re-encoded otherwise. Only set when a `region` was
+   * passed to recognizeText/recognizeBatch: without one there's no crop to distinguish from "the
+   * original file," so returning it would just duplicate what the renderer already has from the
+   * uploaded File object. Lets the review UI preview what was actually OCR'd instead of the raw
+   * uploaded screenshot, which could be much larger than the calibrated region actually read.
+   */
+  croppedImage?: string
 }
 
-function toOcrResult(data: Tesseract.Page): OcrResult {
+function toOcrResult(data: Tesseract.Page, croppedImage?: Uint8Array): OcrResult {
   return {
     text: data.text,
     confidence: data.confidence,
-    words: data.words.map((w) => ({ text: w.text, confidence: w.confidence }))
+    words: data.words.map((w) => ({ text: w.text, confidence: w.confidence })),
+    ...(croppedImage && { croppedImage: `data:image/png;base64,${Buffer.from(croppedImage).toString('base64')}` })
   }
 }
 
@@ -119,7 +129,7 @@ export async function recognizeText(imageBytes: Uint8Array, region?: OcrRegion):
   const cropped = region ? await cropForRegion(imageBytes, region) : imageBytes
   const preprocessed = await preprocessForOcr(cropped)
   const { data } = await worker.recognize(preprocessed)
-  return toOcrResult(data)
+  return toOcrResult(data, region ? cropped : undefined)
 }
 
 // Small bounded pool for batch imports (roadmap Item 5) — the single
@@ -178,7 +188,7 @@ export async function recognizeBatch(imagesBytes: Uint8Array[], region?: OcrRegi
         const cropped = region ? await cropForRegion(imagesBytes[i], region) : imagesBytes[i]
         const preprocessed = await preprocessForOcr(cropped)
         const { data } = await worker.recognize(preprocessed)
-        results[i] = toOcrResult(data)
+        results[i] = toOcrResult(data, region ? cropped : undefined)
       } catch (err) {
         results[i] = { error: (err as Error).message }
       }
