@@ -5636,3 +5636,47 @@ correctly describes "Heat Generation: -60% · Boost Heat Generation: -60%"),
 ran a real Auto-Fill search with a Power Generation (Generators) ≥ 300
 constraint, confirmed it placed 2 Small Fuel Generators, applied the result,
 and confirmed the placed generators carry Heat Absorber III automatically.
+
+## Post-v2.0 refinements #74: README screenshots for Ship Planner, Permits, and Blueprints
+
+Base Planner, Crafting Calculator, and Corp Requests each open their README
+section with a screenshot before the description; Ship Planner and the
+Permits/Blueprints section didn't. Captured all three live via a transient
+Playwright Electron driver: Ship Planner with a real imported build ("Speed
+Daemon - Prototype") for representative content, and the Permits and
+Blueprint managers side by side in a `<table>` (matching the request to
+place them together, since they're one combined README section covering two
+menus). Saved to `docs/screenshots/` and embedded in `README.md`.
+
+## Post-v2.0 refinements #75: Base Planner's Combined Output view gains an inputs table and collapsible sections
+
+Three related asks: rename "Combined Output & Links" to "Combined
+Production Rates & Links" (the view already showed both a per-link input
+comparison inside "Feeds into" — the old name undersold what's there), add
+a top-level combined-inputs table alongside the existing combined-outputs
+one, and make both collapsible.
+
+`layoutLogic.ts`'s `computeLayoutInputRates()` already existed (used only
+inside each "Feeds into" link's own per-layout comparison) but
+`computeCombinedSummary()` — the cross-layout aggregator behind the
+top-level table — only ever summed `outputRates`. Added a matching
+`inputRates: Record<string, number>` field, accumulated the same way
+(`computeLayoutInputRates(layout.data)` summed across every active layout).
+`CombinedOutputView.tsx` gained a second top-level section reading it, sorted
+alphabetically via the same `localeCompare`/`sensitivity: 'base'` convention
+the output table already used. Both the output and new input sections moved
+from a plain `<div>` to `<details defaultOpen>`/`<summary>`, matching the
+existing collapsible convention from Ship Planner's Added Parts/Build Cost
+tables (`.plan-collapsible` / `summary.plan-section-label`) — reused the
+existing `.combined-output-heading` class as the `<summary>` itself rather
+than introducing a parallel style, adding only the `cursor: pointer`/
+`list-style: revert` an interactive `<summary>` needs that a static heading
+`<div>` didn't.
+
+**Verified**: `npm run typecheck` clean; 580/580 tests (extended the
+existing `computeCombinedSummary` tests to also assert `inputRates`, both
+the populated case and the all-zero empty-layout-list case). Live-verified
+under `xvfb-run`: placed an Assembler, gave it a recipe, marked the layout
+active, opened "Combined Production Rates & Links" and confirmed the title
+change, both tables rendering with correct alphabetically-sorted content,
+and each `<details>` collapsing/expanding independently of the other.

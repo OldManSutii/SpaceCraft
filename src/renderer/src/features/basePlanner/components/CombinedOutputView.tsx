@@ -41,13 +41,13 @@ export default function CombinedOutputView({ onClose }: { onClose: () => void })
       }}
     >
       <div className="prompt-dialog-panel combined-output-panel">
-        <div className="prompt-dialog-title">Combined Output & Base Links</div>
+        <div className="prompt-dialog-title">Combined Production Rates & Links</div>
 
-        <div className="combined-output-section">
-          <div className="combined-output-heading">
+        <details className="combined-output-section combined-collapsible" open>
+          <summary className="combined-output-heading">
             Combined output across active bases
             <span className="sub"> — {activeLayouts.length === 0 ? 'none marked active' : activeLayouts.map((l) => l.name).join(', ')}</span>
-          </div>
+          </summary>
           {activeLayouts.length === 0 ? (
             <div className="no-results">Mark a layout &quot;Active base&quot; (next to the layout selector) to include it here.</div>
           ) : Object.keys(combined.outputRates).length === 0 ? (
@@ -64,7 +64,30 @@ export default function CombinedOutputView({ onClose }: { onClose: () => void })
                 ))}
             </div>
           )}
-        </div>
+        </details>
+
+        <details className="combined-output-section combined-collapsible" open>
+          <summary className="combined-output-heading">
+            Combined input across active bases
+            <span className="sub"> — {activeLayouts.length === 0 ? 'none marked active' : activeLayouts.map((l) => l.name).join(', ')}</span>
+          </summary>
+          {activeLayouts.length === 0 ? (
+            <div className="no-results">Mark a layout &quot;Active base&quot; (next to the layout selector) to include it here.</div>
+          ) : Object.keys(combined.inputRates).length === 0 ? (
+            <div className="no-results">No recipe-designated input across active bases yet.</div>
+          ) : (
+            <div className="combined-output-grid">
+              {Object.entries(combined.inputRates)
+                .sort((a, b) => a[0].localeCompare(b[0], undefined, { sensitivity: 'base' }))
+                .map(([name, perHour]) => (
+                  <div className="row" key={name}>
+                    <span>{name}</span>
+                    <span>{fmt(perHour)}/hr</span>
+                  </div>
+                ))}
+            </div>
+          )}
+        </details>
 
         <div className="combined-output-section">
           <div className="combined-output-heading">Feeds into</div>

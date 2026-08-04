@@ -167,7 +167,7 @@ export default function BasePlannerView(): React.JSX.Element {
         </div>
         <LayoutBar />
         <button type="button" className="btn" onClick={() => setCombinedOutputOpen(true)}>
-          Combined Output & Links
+          Combined Production Rates & Links
         </button>
       </div>
       {combinedOutputOpen && <CombinedOutputView onClose={() => setCombinedOutputOpen(false)} />}

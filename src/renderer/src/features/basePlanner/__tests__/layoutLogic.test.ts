@@ -551,6 +551,7 @@ describe('computeCombinedSummary', () => {
     expect(combined.counts).toEqual({ hub: 1, assembler: 2 })
     expect(combined.materials).toEqual({ Concrete: 80 }) // 2 assemblers x 40
     expect(combined.outputRates).toEqual({ Wire: 160 }) // 80/hr x 2 assemblers
+    expect(combined.inputRates).toEqual({ Copper: 320 }) // 160/hr x 2 assemblers
   })
 
   it('returns all-zero/empty totals for an empty layout list', () => {
@@ -565,7 +566,8 @@ describe('computeCombinedSummary', () => {
       materials: {},
       counts: {},
       powerByType: {},
-      outputRates: {}
+      outputRates: {},
+      inputRates: {}
     })
   })
 })

@@ -324,6 +324,8 @@ export function computeLayoutInputRates(layout: LayoutData, onlyIds?: Set<number
 export interface CombinedSummaryTotals extends SummaryTotals {
   /** Item name -> combined output/hour, summed via computeLayoutOutputRates across every included layout. */
   outputRates: Record<string, number>
+  /** Item name -> combined input-consumption/hour, summed via computeLayoutInputRates across every included layout. */
+  inputRates: Record<string, number>
 }
 
 /**
@@ -345,7 +347,8 @@ export function computeCombinedSummary(layouts: Layout[]): CombinedSummaryTotals
     materials: {},
     counts: {},
     powerByType: {},
-    outputRates: {}
+    outputRates: {},
+    inputRates: {}
   }
   for (const layout of layouts) {
     const s = computeSummary(layout.data)
@@ -359,6 +362,7 @@ export function computeCombinedSummary(layouts: Layout[]): CombinedSummaryTotals
     for (const [k, v] of Object.entries(s.counts)) totals.counts[k] = (totals.counts[k] || 0) + v
     for (const [k, v] of Object.entries(s.powerByType)) totals.powerByType[k] = (totals.powerByType[k] || 0) + v
     for (const [k, v] of Object.entries(computeLayoutOutputRates(layout.data))) totals.outputRates[k] = (totals.outputRates[k] || 0) + v
+    for (const [k, v] of Object.entries(computeLayoutInputRates(layout.data))) totals.inputRates[k] = (totals.inputRates[k] || 0) + v
   }
   return totals
 }

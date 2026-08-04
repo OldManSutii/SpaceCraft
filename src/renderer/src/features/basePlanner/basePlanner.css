@@ -521,6 +521,13 @@
   letter-spacing: 0.5px;
   margin-bottom: 6px;
 }
+/* The output/input tables are wrapped in <details>/<summary> so they can
+   collapse; .combined-output-heading is reused as the <summary> for both,
+   just needing the interactive bits a plain heading <div> doesn't. */
+.base-planner-view summary.combined-output-heading {
+  cursor: pointer;
+  list-style: revert;
+}
 .base-planner-view .combined-output-heading .sub {
   text-transform: none;
   font-weight: 400;
