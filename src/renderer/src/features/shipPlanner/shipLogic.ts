@@ -224,16 +224,6 @@ export const ENGINE_SLOT_CATEGORIES: ReadonlySet<string> = new Set(['Engine', 'B
 /** Categories the group toggles above can switch even though their parts carry no `hasActiveSkill` — see SHIP_SYSTEM_GROUPS. */
 const SCENARIO_TOGGLEABLE_CATEGORIES: ReadonlySet<string> = new Set(['Power Generator', 'Power Tools', 'Light'])
 
-/**
- * Categories whose `heatGeneration` stat is an unconditional operational
- * byproduct rather than a gated cold-weather auto-heater -- see
- * `operationalHeat`'s doc comment on ShipHeatParams in shipFormulas.ts for
- * the full reasoning. `Heat Module` (the two dedicated heater items,
- * literally named "Boiler Heater"/"Electric Heater") is deliberately NOT in
- * this set -- it keeps the bytecode-trace-confirmed gated behavior.
- */
-const OPERATIONAL_HEAT_CATEGORIES: ReadonlySet<string> = new Set(['Power Generator', 'Cockpit'])
-
 /** Whether a placed part can be switched off at all — a real in-game active skill, or one of the planner's own scenario-toggleable categories. */
 export function isPartToggleable(category: string, hasActiveSkill: boolean): boolean {
   return hasActiveSkill || SCENARIO_TOGGLEABLE_CATEGORIES.has(category)
@@ -294,9 +284,6 @@ function accumulateStatsGroup(
       raw[statKey] = raw[statKey] === undefined ? value : Math.max(raw[statKey], value)
     } else {
       raw[statKey] = (raw[statKey] ?? 0) + value * qty
-    }
-    if (statKey === 'heatGeneration' && OPERATIONAL_HEAT_CATEGORIES.has(category)) {
-      raw.operationalHeatGeneration = (raw.operationalHeatGeneration ?? 0) + value * qty
     }
     if (statKey === 'thrust') for (let i = 0; i < qty; i++) thrustValues.push(value)
     if (statKey === 'boostThrust') for (let i = 0; i < qty; i++) boostThrustValues.push(value)
@@ -745,19 +732,11 @@ export function computeShipTotals(
   // environment bucket by System Efficiency). They feed the simulation
   // separately; the combined figure below is display-only.
   const combinedHeatGeneration = (raw.heatGeneration ?? 0) + (raw.activeHeatGeneration ?? 0)
-  // `raw.heatGeneration` sums every `Heat Module`/`Power Generator`/`Cockpit`
-  // item's `HeatGeneration` stat together (see accumulateStatsGroup); only
-  // the Heat Module slice is the trace-confirmed gated auto-heater term --
-  // `raw.operationalHeatGeneration` is the Power Generator/Cockpit slice
-  // already split out by category, fed to the sim unconditionally instead
-  // (see `operationalHeat`'s doc comment on ShipHeatParams for why).
-  const heatModuleHeatGeneration = (raw.heatGeneration ?? 0) - (raw.operationalHeatGeneration ?? 0)
   const heatSim = simulateShipHeat({
     environment,
     heatCapacity: raw.heatCapacity ?? 0,
     heatInterface,
-    heatGeneration: heatModuleHeatGeneration,
-    operationalHeat: raw.operationalHeatGeneration ?? 0,
+    heatGeneration: raw.heatGeneration ?? 0,
     heatDissipation: raw.heatDissipation ?? 0,
     engineHeatDissipation: raw.engineHeatDissipation ?? 0,
     // Term B is the game's own "heat contributor" sum, which the bytecode

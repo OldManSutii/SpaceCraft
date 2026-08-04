@@ -299,7 +299,6 @@ describe('simulateShipHeat', () => {
     heatCapacity: 50,
     heatInterface: 1000,
     heatGeneration: 0,
-    operationalHeat: 0,
     heatDissipation: 0,
     engineHeatDissipation: 0,
     activeToolHeat: 1000,
@@ -430,7 +429,6 @@ describe('simulateShipHeat', () => {
         heatCapacity: 50,
         heatInterface: 0.001,
         heatGeneration: 0,
-        operationalHeat: 0,
         heatDissipation: 100000,
         engineHeatDissipation: 0,
         activeToolHeat: 0,
@@ -455,65 +453,11 @@ describe('simulateShipHeat', () => {
   })
 })
 
-describe('operationalHeat (Power Generator / Cockpit heatGeneration, unconditional unlike the auto-heater term)', () => {
-  // Reproduces the user-reported bug directly at the shipFormulas level: a
-  // build sitting exactly at Temperate's own equilibrium (0 internal, the
-  // simulation's neutral starting point) with no active tools and no
-  // dissipation previously reported zero heat change no matter how large
-  // heatGeneration was, because that term only ever fires in the control
-  // term's warming branch, which never engages when nothing pulls the pool
-  // negative. operationalHeat must not have that gap.
-  const baseParams = {
-    heatCapacity: 50,
-    heatInterface: 1000,
-    heatGeneration: 0,
-    operationalHeat: 0,
-    heatDissipation: 0,
-    engineHeatDissipation: 0,
-    activeToolHeat: 0,
-    systemEfficiency: 1
-  }
-
-  it('unlike heatGeneration, operationalHeat drives real warming even at Temperate\'s own equilibrium start with nothing else running', () => {
-    const r = simulateShipHeat({ ...baseParams, environment: 'temperate', operationalHeat: 9600 })
-    expect(r.heatChangePerSecond).toBeGreaterThan(0)
-    expect(r.timeToOverheatSeconds).not.toBeNull()
-
-    // The old (still-correct-for-Heat-Module) auto-heater term, at the same
-    // magnitude, changes nothing -- confirming this is a genuinely different
-    // code path, not the same number relabeled.
-    const viaHeatGeneration = simulateShipHeat({ ...baseParams, environment: 'temperate', heatGeneration: 9600 })
-    expect(viaHeatGeneration.heatChangePerSecond).toBe(0)
-    expect(viaHeatGeneration.timeToOverheatSeconds).toBeNull()
-  })
-
-  it('is never scaled by System Efficiency, matching the confirmed no-rescale rule for the HeatGeneration attribute it is sourced from', () => {
-    for (const environment of ['hot', 'space', 'frozen', 'temperate'] as const) {
-      const full = simulateShipHeat({ ...baseParams, environment, operationalHeat: 500, systemEfficiency: 1 })
-      const low = simulateShipHeat({ ...baseParams, environment, operationalHeat: 500, systemEfficiency: 0.1 })
-      expect(low.heatChangePerSecond).toBeCloseTo(full.heatChangePerSecond, 6)
-    }
-  })
-
-  it('stacks additively with activeToolHeat -- both are genuine per-tick heat sources now', () => {
-    const generatorOnly = simulateShipHeat({ ...baseParams, environment: 'temperate', operationalHeat: 1000 })
-    const both = simulateShipHeat({ ...baseParams, environment: 'temperate', operationalHeat: 1000, activeToolHeat: 500 })
-    expect(both.heatChangePerSecond).toBeGreaterThan(generatorOnly.heatChangePerSecond)
-  })
-
-  it('a strong enough radiator still prevents overheating even with large operationalHeat -- the control term still cools normally', () => {
-    const r = simulateShipHeat({ ...baseParams, environment: 'temperate', operationalHeat: 500, heatDissipation: 2000 })
-    expect(r.timeToOverheatSeconds).toBeNull()
-    expect(r.heatChangePerSecond).toBeLessThanOrEqual(0)
-  })
-})
-
 describe('external temperature override (ShipBuild.environmentTempC)', () => {
   const baseParams = {
     heatCapacity: 50,
     heatInterface: 1000,
     heatGeneration: 0,
-    operationalHeat: 0,
     heatDissipation: 0,
     engineHeatDissipation: 0,
     activeToolHeat: 1000,
@@ -604,7 +548,6 @@ describe('settle temperature', () => {
     heatCapacity: 4148,
     heatInterface: 58505.075,
     heatGeneration: 0,
-    operationalHeat: 0,
     engineHeatDissipation: 300,
     activeToolHeat: 0,
     systemEfficiency: 0.666,
@@ -656,7 +599,6 @@ describe('stationary vs in motion (ShipBuild.inMotion)', () => {
     heatCapacity: 4148,
     heatInterface: 58505.075,
     heatGeneration: 0,
-    operationalHeat: 0,
     heatDissipation: 2400,
     engineHeatDissipation: 300,
     activeToolHeat: 0,

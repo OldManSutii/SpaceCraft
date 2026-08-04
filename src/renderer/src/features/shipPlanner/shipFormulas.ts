@@ -564,29 +564,6 @@ export interface ShipHeatParams {
    */
   activeToolHeat: number
   /**
-   * Heat generated as an unconditional byproduct of running systems that are
-   * NOT dedicated cold-weather heaters -- confirmed by direct in-game testing
-   * (a player reported a build with active Power Generators, zero
-   * `heatDissipation`, and a Temperate environment overheating rapidly; this
-   * planner's prior model, which routes all `HeatGeneration`-tagged stats
-   * through `heatGeneration` above, predicted no change at all, since
-   * Temperate's equilibrium coincides exactly with the simulation's neutral
-   * starting point and the control term never engages there). `heatGeneration`
-   * ALONE remains the auto-heater reading the earlier bytecode trace
-   * confirmed for the `Heat Module` category specifically (its items are
-   * literally named "Boiler Heater"/"Electric Heater" -- dedicated
-   * temperature-gated devices, unlike a generator or cockpit's own running
-   * systems). `Power Generator` and `Cockpit` are the two other categories
-   * carrying the same `HeatGeneration` CDB attribute (see shipParts.json) and
-   * are folded in here instead: routed unconditionally into the per-tick pool
-   * every step, same as Term B, but -- matching the confirmed "never
-   * efficiency-scaled" treatment of `stats.heatGeneration` -- with no per-
-   * bucket System Efficiency scaling applied, since that scaling was only
-   * ever confirmed for `ActiveHeatGeneration`-sourced Term B contributions,
-   * not this one.
-   */
-  operationalHeat: number
-  /**
    * External environment temperature in display °C. Undefined falls back to
    * the environment band's own midpoint (see resolveExternalTempC) — the
    * historical behaviour. Ignored for Space, which has no external
@@ -646,11 +623,6 @@ export interface ShipHeatParams {
  *   warms when net-negative -- both capped so they can't overshoot past
  *   zero, approximating the game's temperature-threshold gating of these
  *   two auto-activating module types.
- * - **Term C (`operationalContribution`, added after the trace)**: unlike
- *   Term A/B/the control term, this one isn't from the disassembly -- it's a
- *   direct consequence of a confirmed real-world mismatch (see
- *   `operationalHeat`'s own doc comment on ShipHeatParams). Applied flat,
- *   every tick, with no gating and no System Efficiency scaling.
  *
  * Two knowingly-unmodeled refinements from the same trace, both edge-case:
  * the `NoNaturalHeatDissipationOnNotColdEnvironement` item flag (suppresses
@@ -683,8 +655,7 @@ function heatStep(p: ShipHeatParams, currentHeat: number, dt: number): { heatCha
       : env.bucket === 'planetHotOrDefault'
         ? ((HEAT.byproductHeatDiffHotPlanetScale * p.activeToolHeat) / efficiency) * dt
         : (p.activeToolHeat / efficiency) * dt
-  const operationalContribution = p.operationalHeat * dt
-  const naturalPlusActive = natural + activeContribution + operationalContribution
+  const naturalPlusActive = natural + activeContribution
   const beforeControl = currentHeat + naturalPlusActive
   let control = 0
   if (beforeControl > 0) {

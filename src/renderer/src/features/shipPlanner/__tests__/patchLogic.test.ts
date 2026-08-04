@@ -66,6 +66,38 @@ describe('compatiblePatchesForKey', () => {
     expect(patches.some((p) => p.family === 'Laser')).toBe(true)
   })
 
+  // The CDB's own compatibility rule for Heat Absorber patches (checked
+  // directly against the game's data.cdb.json) is "carries BoosterHeatGeneration,
+  // OR carries ActiveHeatGeneration under any skill" -- every Power Generator
+  // and Mining Laser in this catalog satisfies the second clause, but
+  // patchFamilies never had "HeatAbsorber" tagged on any of them (only
+  // LR "Speedster" Booster, via the first clause). Fixed by adding it to
+  // every part that qualifies and has real PatchSlots (Anvil Cockpit and
+  // several Engines also carry ActiveHeatGeneration/BoosterHeatGeneration but
+  // have 0 PatchSlots in the CDB, so they're correctly left untagged --
+  // there's nowhere to fit the patch regardless of family).
+  it('includes HeatAbsorber for every Power Generator that has real heat output', () => {
+    for (const key of ['power-generator__small-fuel-generator', 'power-generator__large-fuel-generator', 'power-generator__lr-nitrogenerator']) {
+      const patches = compatiblePatchesForKey(key)
+      expect(patches.some((p) => p.family === 'HeatAbsorber')).toBe(true)
+    }
+  })
+
+  it('includes HeatAbsorber for every Mining Laser', () => {
+    for (const key of [
+      'mining-laser__simple-mining-laser',
+      'mining-laser__overclocked-mining-laser',
+      'mining-laser__cooling-laser',
+      'mining-laser__hi-pi-laser',
+      'mining-laser__overclocked-hi-pi-laser',
+      'mining-laser__giant-laser',
+      'mining-laser__overclocked-giant-laser'
+    ]) {
+      const patches = compatiblePatchesForKey(key)
+      expect(patches.some((p) => p.family === 'HeatAbsorber')).toBe(true)
+    }
+  })
+
   it('is empty for a Mining Laser with no PatchSlots at all (Crude Mining Laser)', () => {
     expect(compatiblePatchesForKey('mining-laser__crude-mining-laser')).toEqual([])
   })

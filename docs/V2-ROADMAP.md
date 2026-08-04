@@ -5489,3 +5489,67 @@ Temperature **23.3°C → 1029.1°C**, Heat Change/sec **0 → 9,350**,
 Temperature Change/sec **0 → +14.63°C/s**, Time to Overheat **Never → 5.2s**,
 Time to Critical Heat **Never → 16.2s** — matching their report that the
 ship overheats extremely quickly with the generators running.
+
+## Post-v2.0 refinements #71: Xenic Farm's bulk toolbar, and the real root cause behind #70's heat fix
+
+Two new reports. First: Xenic Farm's Lighting/Temperature settings (its
+`options`-type config, a set of additive power deltas) had no bulk-edit
+control — `BulkToolbar.tsx` only ever branched on `variant`/`recipe` config
+types. Added an `optionsSelect` block mirroring `FloatToolbar.tsx`'s existing
+per-field `<select>` rendering, gated by the same `uniformDef` (all-selected-
+buildings-share-one-key) rule the other two blocks already use, with a
+"— mixed —" placeholder when the selection's current values differ.
+
+Second: "I don't see the 'Heat Absorber' patches as being available for any
+module... at least the fuel generators and mining lasers." Investigating
+this turned up the real root cause behind **#70's** fix, which had shipped
+one round earlier with the right qualitative outcome but the wrong
+mechanism. A copy of the game's actual `data.cdb.json` (left over from an
+earlier session's investigation, found under scratchpad) made it possible to
+check directly rather than infer:
+
+- **Heat Absorber's real compatibility rule**, read straight from the
+  patch's own `mustHaveAnyOf`: any item carrying `BoosterHeatGeneration`, or
+  `ActiveHeatGeneration` under any skill. Cross-checked against every item in
+  the export, 18 qualify; this catalog only had the family tagged on one of
+  them (LR "Speedster" Booster). Added `HeatAbsorber` to `patchFamilies` for
+  the 10 remaining ones that also have real `PatchSlots` — 3 Power
+  Generators (Small/Large Fuel Generator, LR Nitrogenerator) and 7 Mining
+  Lasers. (6 more items — Anvil Cockpit and 5 Engines — qualify by the same
+  rule but carry 0 `PatchSlots` in the CDB, so correctly stay untagged:
+  there's nowhere to fit the patch regardless of family.)
+- **The generators' heat itself was mistagged.** Checking why generators
+  don't carry `HeatAbsorber` led to checking *how* their heat is modeled at
+  all — and the CDB shows Small/Large Fuel Generator and LR Nitrogenerator's
+  heat output sitting inside a named skill (`FuelGenerator`/`Nitrogenerator`)
+  as `ActiveHeatGeneration`, the exact mechanism Mining Lasers already use —
+  not the flat, gated `HeatGeneration` attribute `shipParts.json` had them
+  tagged with. "Anvil" Cockpit turned out mistagged the same way
+  (`ActiveHeatGeneration` under `OnBoardSmelter`). **#70's `operationalHeat`
+  Term C was therefore the wrong fix** — a plausible-looking new sim term
+  invented to route around a data error, when the honest fix was correcting
+  the data to use the sim's existing, already-bytecode-verified Term B.
+  Reverted Term C entirely (`ShipHeatParams.operationalHeat`, `shipLogic.ts`'s
+  `OPERATIONAL_HEAT_CATEGORIES`) and retagged the 4 items'
+  `heatGeneration` stat to `activeHeatGeneration` in `shipParts.json`
+  instead. Cocoon Cockpit and both Heat Module heaters were checked the same
+  way and confirmed genuinely flat `HeatGeneration` in the CDB (matching
+  their real names — "Boiler Heater"/"Electric Heater" — and Cocoon's own
+  `Radiator`/`Heater` tags) — their gated auto-heater behavior is unchanged
+  and correct.
+
+**Verified**: `npm run typecheck` clean; 577/577 tests (the operational-heat
+tests from #70 replaced with tests against the corrected data path — a
+Power-Generator-only build still overheats at Temperate via the existing
+Term B, a Heat-Module-only build still doesn't; `patchLogic.test.ts` gained
+direct checks that every retagged Power Generator and every Mining Laser now
+returns a `HeatAbsorber` patch from `compatiblePatchesForKey`). Live-verified
+under `xvfb-run`: two Xenic Farms multi-selected show both Lighting and
+Temperature bulk selects, bulk-setting Lighting to UV lands on both tiles
+independently (confirmed by re-selecting one alone afterward); Small Fuel
+Generator's and Simple Mining Laser's patch panels both now offer a Heat
+Absorber group. Re-imported the user's real build from #70 to confirm the
+data-level fix still reproduces rapid overheating — Ship Temperature
+**893.6°C**, Time to Overheat **5.7s**, Time to Critical Heat **19.8s**,
+different exact numbers than #70's Term C (now correctly efficiency-scaled
+through Term B) but the same dramatic result.

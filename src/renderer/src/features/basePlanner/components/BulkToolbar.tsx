@@ -86,6 +86,44 @@ export default function BulkToolbar({
     )
   }
 
+  // Multi-field additive-power settings (e.g. Xenic Farm's Lighting/Temperature) -- one <select>
+  // per field, same uniform-type gating as the variant/recipe blocks above.
+  let optionsSelect: React.JSX.Element | null = null
+  if (uniformDef?.config?.type === 'options') {
+    const config = uniformDef.config
+    optionsSelect = (
+      <>
+        {config.fields.map((f) => {
+          const values = new Set(items.map((p) => p.settings?.[f.key] || f.default))
+          const singleValue = values.size === 1 ? (Array.from(values)[0] as string) : null
+          return (
+            <select
+              key={f.key}
+              title={f.label}
+              value={singleValue || ''}
+              onChange={(e) => bulkUpdateSettings(Array.from(multiSelectIds), { [f.key]: e.target.value })}
+            >
+              {values.size > 1 && (
+                <option value="" disabled>
+                  — mixed —
+                </option>
+              )}
+              {Object.keys(f.options).map((optKey) => {
+                const v = f.options[optKey]
+                return (
+                  <option key={optKey} value={optKey}>
+                    {optKey} ({v >= 0 ? '+' : ''}
+                    {v})
+                  </option>
+                )
+              })}
+            </select>
+          )
+        })}
+      </>
+    )
+  }
+
   // Only when the selection is entirely one building type that actually has a recipe -- a mixed
   // selection, or a type with no recipe config (e.g. Warehouse), gets no recipe control at all
   // rather than one that would silently do nothing or apply to the wrong buildings.
@@ -120,6 +158,7 @@ export default function BulkToolbar({
     <div id="bulkToolbar">
       <span>{items.length} selected</span>
       {typeSelect}
+      {optionsSelect}
       {recipeSelect}
       {toggleable.length > 0 && (
         <button
