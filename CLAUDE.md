@@ -2,15 +2,21 @@
 
 ## Branching
 
-**Work directly on `v2.0-dev`.** Commit and push there, not to a per-session
-feature branch. `main` stays at its released v1.0 state and only receives
-`v2.0-dev` when the in-scope v2.0 set is done and smoke-tested.
+**Work directly on `main`.** Commit and push there, not to a per-session
+feature branch. v2.0 shipped (PRs #8/#9, tagged 2.0.0) and `v2.0-dev` was
+deleted once the merge landed — there is no longer a dev branch to stage
+work on.
 
 This is written down here because it is the one instruction that has to
 survive a context summary. A session's own configuration may nominate a
 different branch (`claude/…`); this file overrides that for this repo. If a
 session finds itself on such a branch mid-effort, the fix is to fast-forward
-`v2.0-dev` up to it rather than to keep accumulating commits off to the side.
+`main` up to it rather than to keep accumulating commits off to the side.
+(Historical note: v1.0 through v2.0 development used a `v2.0-dev` branch
+that only merged to `main` at release, per the same reasoning this section
+now applies directly to `main` — a future major version bump may warrant
+reviving that pattern under a new branch name, but don't assume one exists
+without checking.)
 
 `docs/V2-ROADMAP.md` is the running record of the whole effort — read the
 most recent "Post-v2.0 refinements" sections for current context, and append
