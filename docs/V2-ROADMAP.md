@@ -5553,3 +5553,52 @@ data-level fix still reproduces rapid overheating — Ship Temperature
 **893.6°C**, Time to Overheat **5.7s**, Time to Critical Heat **19.8s**,
 different exact numbers than #70's Term C (now correctly efficiency-scaled
 through Term B) but the same dramatic result.
+
+## Post-v2.0 refinements #72: Heat Absorber had no effect at all, and a full patch-family/effect audit against the CDB
+
+Two reports. First, a request to double-check the other 9 non-Weapon patch
+families for the same kind of gap #71 found in HeatAbsorber. Second, a
+concrete symptom: Heat Absorber's own panel correctly showed "-15/-30/-60%",
+but nothing in the sim moved — a Small Fuel Generator with Heat Absorber III
+should drop from 1200 to 480 MW and didn't.
+
+**The effect bug.** Checked `data.cdb.json` directly again: each Heat
+Absorber tier has three real effects — a display-only
+`FakeAllActiveHeatGeneration` mirror, `BoosterHeatGeneration`, and
+`ActiveHeatGeneration` under `AnySkill`. `patches.json` only ever mapped the
+first two — the display mirror to `statKey: null` (correctly inert, that's
+its role) and `BoosterHeatGeneration` to `boostHeatGeneration` (correct) —
+but the third, the one that actually reduces a generator or mining laser's
+own heat output, was never added at all. Fixed by replacing the null entry
+with `activeHeatGeneration` at the same percentage on all three tiers
+(`heatabsorber__module-patch-heat-absorber-{i,ii,iii}`) — the display mirror
+was genuinely redundant once the real effect exists, so nothing was lost
+dropping it.
+
+**The family audit.** Built a script cross-referencing every patch family's
+real `mustHaveAnyOf` compatibility rule (read from each family's own patch
+entry in the CDB — 10 rules total, Weapon excluded since those patches are
+already filtered out everywhere as unimplemented) against every ship part's
+actual attributes/skills, restricted to parts with real `PatchSlots` (a
+0-slot part can't carry any patch regardless of family, so isn't a gap).
+Found exactly one more: **Simple Hose Pump** (`SystemRequirement` present,
+`PowerUsage` under its `FluidGather` skill, 2 real patch slots) had no
+`patchFamilies` at all — added `System`/`PowerEfficiency`. Every other item
+across all 114 catalog entries already matches the CDB exactly; zero
+over-tagged items either. A second pass diffed every remaining family's real
+CDB effects against `patches.json`'s (System, PowerEfficiency, FuelEfficiency,
+Battery, Laser, Generator, Radar, Shield) — all correct, no other
+Heat-Absorber-style gaps. The FTL family's own null-statKey effects
+(`ExplorationLevelReduction`, `FTOilConsumptionFactor`,
+`FTLDamageAbsorption`) were re-checked too and confirmed genuinely
+unmodeled mechanics (exploration/fuel/combat), matching `patchEffects.ts`'s
+existing doc comment — not a second instance of the same bug.
+
+**Verified**: `npm run typecheck` clean; 579/579 tests (2 new in
+`patchLogic.test.ts`, run against the real catalog end to end rather than a
+synthetic fixture since the whole point is confirming the shipped data:
+Heat Absorber III cuts a Small Fuel Generator's `activeHeatGeneration` from
+1200 to 480, and all three tiers apply their correct percentage to a Simple
+Mining Laser). Live-verified under `xvfb-run`: Small Fuel Generator's Heat
+Generated card reads **1,200 MW → 480 MW** after equipping Heat Absorber III
+in the running app.

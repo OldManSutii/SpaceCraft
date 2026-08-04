@@ -3532,6 +3532,10 @@
         "unit": ""
       }
     },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency"
+    ],
     "cdbVerified": true,
     "hasActiveSkill": true
   }

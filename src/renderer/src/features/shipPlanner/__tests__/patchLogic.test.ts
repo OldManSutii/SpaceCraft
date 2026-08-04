@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { patchSlotsForKey, compatiblePatchesForKey, dedupePatchGroups, conflictingPatchFor, withPatchAssigned } from '../patchLogic'
+import { computeShipTotals } from '../shipLogic'
 import { PATCHES } from '../data'
 
 // Exercises the real data files directly (shipParts.json/patches.json), unlike
@@ -213,5 +214,39 @@ describe('dedupePatchGroups -- repairing builds saved before the rule existed', 
     // its patches. An unknown key has no family to collide on and contributes
     // no stats, so keeping it costs nothing.
     expect(dedupePatchGroups([SYS_III, 'patch-from-a-newer-catalog'])).toEqual([SYS_III, 'patch-from-a-newer-catalog'])
+  })
+})
+
+describe('Heat Absorber actually reduces heat, not just System Efficiency-adjacent stats', () => {
+  // Regression test for a real bug: patches.json's three Heat Absorber tiers
+  // had a `statKey: null` effect where `activeHeatGeneration` belonged --
+  // the game's own data.cdb.json shows three real effects (a display-only
+  // "FakeAll..." mirror plus the two that actually apply: BoosterHeatGeneration
+  // and ActiveHeatGeneration under any skill), but this catalog only ever
+  // mapped BoosterHeatGeneration, so the panel reported "-60%" while nothing
+  // in the sim moved. Exercises the real catalog end to end, not a synthetic
+  // fixture, since the whole point is confirming the shipped data is right.
+  it('Heat Absorber III cuts a Small Fuel Generator\'s activeHeatGeneration by 60%', () => {
+    const bare = computeShipTotals({ 'power-generator__small-fuel-generator': 1 })
+    const patched = computeShipTotals(
+      { 'power-generator__small-fuel-generator': 1 },
+      { 'power-generator__small-fuel-generator': [{ qty: 1, patchKeys: ['heatabsorber__module-patch-heat-absorber-iii'] }] }
+    )
+    expect(bare.raw.activeHeatGeneration).toBe(1200)
+    expect(patched.raw.activeHeatGeneration).toBe(480) // 1200 * (1 - 0.6)
+  })
+
+  it('is offered on every Power Generator/Mining Laser it applies to, tiers I-III all reducing activeHeatGeneration', () => {
+    for (const [key, tier, factor] of [
+      ['heatabsorber__module-patch-heat-absorber-i', 'I', 0.85],
+      ['heatabsorber__module-patch-heat-absorber-ii', 'II', 0.7],
+      ['heatabsorber__module-patch-heat-absorber-iii', 'III', 0.4]
+    ] as const) {
+      const totals = computeShipTotals(
+        { 'mining-laser__simple-mining-laser': 1 },
+        { 'mining-laser__simple-mining-laser': [{ qty: 1, patchKeys: [key] }] }
+      )
+      expect(totals.raw.activeHeatGeneration, `tier ${tier}`).toBeCloseTo(900 * factor, 6)
+    }
   })
 })

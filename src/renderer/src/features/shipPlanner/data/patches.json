@@ -52,7 +52,7 @@
     "tier": 1,
     "effects": [
       {
-        "statKey": null,
+        "statKey": "activeHeatGeneration",
         "value": -15,
         "percent": true,
         "unit": "%"
@@ -73,7 +73,7 @@
     "tier": 2,
     "effects": [
       {
-        "statKey": null,
+        "statKey": "activeHeatGeneration",
         "value": -30,
         "percent": true,
         "unit": "%"
@@ -94,7 +94,7 @@
     "tier": 3,
     "effects": [
       {
-        "statKey": null,
+        "statKey": "activeHeatGeneration",
         "value": -60,
         "percent": true,
         "unit": "%"
