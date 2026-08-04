@@ -129,6 +129,18 @@ const SHIP_PARTS: ShipPartDef[] = [
     stats: { heatGeneration: { value: 50, unit: 'MW' }, heatDissipation: { value: 10, unit: 'MW' } }
   },
   {
+    key: 'power-generator__test-generator',
+    itemName: 'Test Generator',
+    category: 'Power Generator',
+    stats: { powerGeneration: { value: 100, unit: 'MA' }, heatGeneration: { value: 1200, unit: 'MW' } }
+  },
+  {
+    key: 'cockpit__test-cockpit',
+    itemName: 'Test Cockpit',
+    category: 'Cockpit',
+    stats: { heatGeneration: { value: 1000, unit: 'MW' } }
+  },
+  {
     key: 'shield__basic-shield',
     itemName: 'Basic Shield',
     category: 'Shield',
@@ -669,6 +681,35 @@ describe('Heat Generated includes both passive and active-tool sources', () => {
   it('netHeat also accounts for activeHeatGeneration, not just the passive source', () => {
     const totals = computeShipTotals({ 'heat-module__cold-heater': 1, 'mining-laser__dual-mode-laser': 1 })
     expect(totals.netHeat).toBe(940) // (50 + 900) - 10 dissipation
+  })
+})
+
+describe('Power Generator/Cockpit heatGeneration is operational, not a gated auto-heater', () => {
+  it('raw.operationalHeatGeneration sums only Power Generator + Cockpit heatGeneration, not Heat Module’s', () => {
+    const totals = computeShipTotals({
+      'heat-module__cold-heater': 1,
+      'power-generator__test-generator': 2,
+      'cockpit__test-cockpit': 1
+    })
+    expect(totals.raw.heatGeneration).toBe(50 + 1200 * 2 + 1000) // every source, unchanged display total
+    expect(totals.raw.operationalHeatGeneration).toBe(1200 * 2 + 1000) // Heat Module's 50 excluded
+  })
+
+  it('a Power Generator alone, with no dissipation, actually overheats a Temperate ship at rest -- reproduces the user-reported bug (heat generated rising while every rate stayed at 0)', () => {
+    // Real symptom: 8 Small Fuel Generators (9600 total heatGeneration), 0
+    // heatDissipation, Temperate. Before this fix, heatChangePerSecond and
+    // timeToOverheatSeconds stayed 0/null regardless of how much generator
+    // heat was fitted, because HeatGeneration only ever fed the (never
+    // engaged, at Temperate's own equilibrium) auto-heater control branch.
+    const totals = computeShipTotals({ 'steel-4x3x1': 1, 'power-generator__test-generator': 8 }, {}, {}, {}, 'temperate')
+    expect(totals.heatChangePerSecond).toBeGreaterThan(0)
+    expect(totals.timeToOverheatSeconds).not.toBeNull()
+  })
+
+  it('a Heat Module alone, under the same conditions, still never overheats the ship -- the gated auto-heater behavior is unchanged for its own category', () => {
+    const totals = computeShipTotals({ 'steel-4x3x1': 1, 'heat-module__cold-heater': 20 }, {}, {}, {}, 'temperate')
+    expect(totals.heatChangePerSecond).toBe(0)
+    expect(totals.timeToOverheatSeconds).toBeNull()
   })
 })
 

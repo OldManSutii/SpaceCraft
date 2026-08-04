@@ -5435,4 +5435,57 @@ Assembler shows a "choose a recipe" button; picking a recipe from the modal
 resolves the same non-"mixed" recipe name for both; adding a Warehouse
 (different type, no recipe) to the selection removes the recipe button
 entirely.
-status tags, and both Weekly/Repeatable sections alphabetical.
+
+## Post-v2.0 refinements #70: Power Generator/Cockpit heat is operational, not a gated auto-heater — generators finally overheat a ship
+
+The user's exported build (`Speed Daemon - Prototype`, 8× Small Fuel
+Generator, Temperate, 0 heat dissipation) reported Heat Generated correctly
+rising to 9,600MW, but Heat Change/sec, Temperature Change/sec, and Time to
+Overheat all sat inert at 0/0/Never — contradicting their direct in-game
+testing, which they confirmed overheats "even at rest," not just in hot
+environments.
+
+**Root cause.** `refinements #47-50` (several rounds ago) drew a real,
+bytecode-trace-confirmed conclusion: the CDB `HeatGeneration` attribute only
+feeds `heatStep()`'s control term's *warming* branch — it can prevent a ship
+drifting below ambient, but can never push heat up, by design, since it
+models auto-activating cold-weather heaters. That conclusion is still
+correct for the `Heat Module` category (`Boiler Heater`/`Electric Heater` —
+literally named heaters). The bug is that `Power Generator` and `Cockpit`
+also carry the same `HeatGeneration` attribute in the CDB (confirmed in
+`shipParts.json` — e.g. Small Fuel Generator's `heatGeneration: 1200`), and
+this planner routed all three categories through the identical gated
+pathway. In Temperate specifically, the sim's neutral starting point (0
+internal) exactly equals Temperate's own equilibrium, so the control term
+never engages at all regardless of how much `heatGeneration` is fitted —
+generators were mathematically inert in that one environment, matching the
+exact symptom reported.
+
+**Fix, scoped by category rather than reworking the confirmed trace.** Added
+`OPERATIONAL_HEAT_CATEGORIES` (`Power Generator`, `Cockpit`) in
+`shipLogic.ts`: `accumulateStatsGroup` now also mirrors those two
+categories' `heatGeneration` into a new `raw.operationalHeatGeneration`
+subtotal, alongside the unchanged full sum in `raw.heatGeneration` (the
+display total is untouched). `computeShipTotals` subtracts that subtotal
+back out before feeding the sim, so only the genuine `Heat Module` slice
+still goes through the gated `heatGeneration` param — the Power
+Generator/Cockpit slice goes through a new `operationalHeat` param instead.
+`shipFormulas.ts`'s `heatStep()` gained a new Term C: `operationalHeat * dt`,
+added unconditionally into the per-tick pool every step, with no gating and
+(matching the confirmed "never efficiency-scaled" rule for this same CDB
+attribute) no System Efficiency scaling either — the safest reading given
+there's no bytecode evidence either way for this specific case.
+
+**Verified**: `npm run typecheck` clean; 579/579 tests (7 new — 4 in
+`shipFormulas.test.ts` covering `operationalHeat` unconditionally warming at
+Temperate's own equilibrium where the old `heatGeneration` path stayed
+inert, no System Efficiency scaling, additive stacking with active-tool
+heat, and radiators still cooling normally against it; 3 in
+`shipLogic.test.ts` covering the category split itself, a Power-Generator-
+only build actually overheating at Temperate, and a Heat-Module-only build
+under the same conditions staying inert exactly as before). Live-verified
+under `xvfb-run` by importing the user's real exported build: Ship
+Temperature **23.3°C → 1029.1°C**, Heat Change/sec **0 → 9,350**,
+Temperature Change/sec **0 → +14.63°C/s**, Time to Overheat **Never → 5.2s**,
+Time to Critical Heat **Never → 16.2s** — matching their report that the
+ship overheats extremely quickly with the generators running.
