@@ -114,6 +114,8 @@ delivery-progress logging and a live countdown to the weekly reset.
 
 ## Ship Planner
 
+<img width="1845" height="1366" alt="Ship Planner" src="docs/screenshots/ship-planner.png" />
+
 Builds a ship part by part and rolls up every stat the game tracks — power,
 heat, thrust, storage, validity — while an optional goal-directed optimizer
 can fill in a loadout for you.
@@ -150,6 +152,13 @@ can fill in a loadout for you.
   the calculator's own breakdown tree is what reveals the raw materials.
 
 ## Permits & Blueprints
+
+<table>
+<tr>
+<td><img width="480" alt="Permit Manager" src="docs/screenshots/permits.png" /></td>
+<td><img width="480" alt="Blueprint Manager" src="docs/screenshots/blueprints.png" /></td>
+</tr>
+</table>
 
 Two menus, reachable from the top bar on every tool, that track what you've
 actually unlocked in-game and feed that into every recipe picker and part
