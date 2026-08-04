@@ -176,24 +176,3 @@ catalog across the app.
   items** (reveals debug/unimplemented content normally filtered out) and a
   whole-app **Export all data / Import all data** backup covering every
   tool's saved state at once.
-
-## Notes for contributors
-
-- All building icons for the Base Planner are bundled locally (`src/renderer/src/features/basePlanner/assets/icons/`,
-  decoded from the legacy file's embedded base64 data) — the app works fully offline.
-- The cross-tool hand-off (Base Planner / Corp Requests / Ship Planner →
-  Crafting Calculator) is a direct in-memory call (`src/renderer/src/store/appShell.ts`)
-  rather than the old base64-URL-param/popup mechanism.
-- Each tool's state persists to its own JSON file via the main process
-  (`src/main/store.ts`) instead of `localStorage`.
-- Corp Requests' "Import from screenshot" flow (`src/main/ocr.ts`,
-  `src/renderer/src/features/corpRequests/{importParsing.ts,components/ImportRequestsModal.tsx}`)
-  OCRs screenshots of in-game request cards entirely offline via `tesseract.js`,
-  running in the **main process** (not a renderer Web Worker — avoids both a CDN
-  fetch of the trained-data/wasm core and `file://` fetch/CORS uncertainty in a
-  packaged build) using the locally-bundled `@tesseract.js-data/eng` package as
-  its language data. Parsed cards go through a review step (editable fields,
-  Weekly/Repeatable toggle — the screenshot itself doesn't indicate which) before
-  import; duplicate detection matches on repeatable+level+items only, deliberately
-  ignoring title text, since the game's own UI isn't internally consistent about it
-  (see the comment above `requestSignature` in `importParsing.ts`).

@@ -5602,3 +5602,37 @@ Heat Absorber III cuts a Small Fuel Generator's `activeHeatGeneration` from
 Mining Laser). Live-verified under `xvfb-run`: Small Fuel Generator's Heat
 Generated card reads **1,200 MW → 480 MW** after equipping Heat Absorber III
 in the running app.
+
+## Post-v2.0 refinements #73: confirming Auto-Fill actually uses Heat Absorber, and a docs cleanup
+
+Two small items. First, a request to specifically check whether Auto-Fill
+uses Heat Absorber given #72's fix — `shipOptimizer.ts` has exactly one
+`computeShipTotals()` call site (`evaluate()`), used by every search path, so
+there was no separate heat logic to have missed; Auto-Fill's only lever over
+patches is `usePreferredPatches` (the "Use my preferred patches" checkbox,
+on by default), which fits a part's `PatchLoadoutManager`-configured default
+loadout to anything the search places that isn't hand-patched or locked.
+Since `PatchLoadoutManager` reads the same `compatiblePatchesForKey` #71
+fixed, Heat Absorber becoming selectable there for generators/lasers was
+already the whole fix — nothing in `shipOptimizer.ts` itself needed to
+change. Added a regression test in `shipOptimizer.test.ts` mirroring the
+existing generator-patch test but for `activeHeatGeneration` specifically
+(the exact stat #72's bug was in), which caught a real, useful fact about
+`preferredPatches()`'s existing design while writing it: **locked parts are
+excluded from preferred-patch fitting**, since a lock represents "the player
+already decided this, patches included" — so the test sizes the heater
+count via a constraint instead of locking it, the same way the original
+generator-patch test does.
+
+Second, removed the README's "Notes for contributors" section — sole
+developer, no contributors to document.
+
+**Verified**: `npm run typecheck` clean; 580/580 tests (1 new —
+`activeHeatGeneration`-based heat sizes correctly under
+`usePreferredPatches`, needing double the heaters once patched to hit the
+same heat floor). Live-verified under `xvfb-run` end to end: set Small Fuel
+Generator's preferred loadout to Heat Absorber III (now offered, and its row
+correctly describes "Heat Generation: -60% · Boost Heat Generation: -60%"),
+ran a real Auto-Fill search with a Power Generation (Generators) ≥ 300
+constraint, confirmed it placed 2 Small Fuel Generators, applied the result,
+and confirmed the placed generators carry Heat Absorber III automatically.

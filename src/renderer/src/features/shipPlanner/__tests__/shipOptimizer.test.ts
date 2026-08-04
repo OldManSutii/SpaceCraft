@@ -86,7 +86,8 @@ const SHIP_PARTS: ShipPartDef[] = [
     // cold and can never drive overheating -- see shipFormulas.ts's
     // ShipHeatParams.
     category: 'Heat Tools',
-    stats: { activeHeatGeneration: { value: 20, unit: 'MW' }, systemRequirements: { value: 5, unit: 'SP' } }
+    patchFamilies: ['HeatAbsorberTest'],
+    stats: { activeHeatGeneration: { value: 20, unit: 'MW' }, systemRequirements: { value: 5, unit: 'SP' }, patchSlots: { value: 1, unit: '' } }
   },
   {
     key: 'heat-module__cooler',
@@ -167,11 +168,24 @@ const GENERATOR_PATCH: PatchDef = {
   tier: 2,
   effects: [{ statKey: 'powerGeneration', value: 100, percent: true, unit: '%' }]
 }
-const PATCHES: PatchDef[] = [GENERATOR_PATCH]
-const PATCHES_BY_KEY = { [GENERATOR_PATCH.key]: GENERATOR_PATCH }
+// Mirrors the real Heat Absorber patch: a percent effect on activeHeatGeneration,
+// the same mechanism mining lasers and (as of the real catalog's own fix) fuel
+// generators use -- confirms the optimizer's usePreferredPatches path exercises
+// this stat, not just flat/power ones (see the "sizes the build against patched
+// stats" test above for the generator__basic/GENERATOR_PATCH equivalent).
+const HEAT_ABSORBER_PATCH: PatchDef = {
+  key: 'heatabsorbertest__reduction',
+  itemName: 'Heat Absorber Test Patch',
+  family: 'HeatAbsorberTest',
+  group: 'Patch_HeatAbsorberTest',
+  tier: 1,
+  effects: [{ statKey: 'activeHeatGeneration', value: -50, percent: true, unit: '%' }]
+}
+const PATCHES: PatchDef[] = [GENERATOR_PATCH, HEAT_ABSORBER_PATCH]
+const PATCHES_BY_KEY = { [GENERATOR_PATCH.key]: GENERATOR_PATCH, [HEAT_ABSORBER_PATCH.key]: HEAT_ABSORBER_PATCH }
 
 const ITEMS: ItemsMap = Object.fromEntries(
-  [...HULL_FRAMES, ...SHIP_PARTS, GENERATOR_PATCH].map((p) => [
+  [...HULL_FRAMES, ...SHIP_PARTS, GENERATOR_PATCH, HEAT_ABSORBER_PATCH].map((p) => [
     p.itemName,
     { category: 'Ship Parts', gameTier: null, value: 100, weight: 10, recipes: [{ inputs: {}, output: 1, byproducts: {}, machine: 'Assembler', machineTime: '1m', handTime: null, power: null, unlockSource: 'blueprint' }] }
   ])
@@ -367,6 +381,38 @@ describe('runAutoFill', () => {
     expect(patched.parts['generator__basic']).toBe(2)
     // Both really clear the floor -- the patched one just does it with fewer.
     expect(patched.totals.powerGenerationGenerators).toBeGreaterThanOrEqual(40)
+    usePatchLoadoutStore.setState({ loadout: {} })
+  })
+
+  it('applies the preferred loadout to a heat-generating part\'s activeHeatGeneration, sizing the build around the patched value', () => {
+    // Mirrors the real Heat Absorber gap: the fix (see docs/V2-ROADMAP.md
+    // refinements #72) was that Heat Absorber's own effect never reached
+    // activeHeatGeneration at all, so this checks the exact stat the bug was
+    // in, not a stand-in. A minimum-heat floor is the inverse of the
+    // "sizes the build against patched stats" test above (there a patched
+    // Generator needs *fewer* placed to hit a floor; here a patched Heater
+    // makes *less* heat each, so it takes *more* of them to hit the same
+    // floor) -- same evaluate() path Auto-Fill uses for every real candidate,
+    // proven from the other direction. Locking the part isn't an option here:
+    // preferredPatches() deliberately skips locked parts (a lock means "the
+    // player already decided this, patches included"), so the quantity has to
+    // be left for the search to size, same as the generator test does.
+    usePatchLoadoutStore.setState({ loadout: { 'heat-module__heater': [HEAT_ABSORBER_PATCH.key] } })
+    const build = { parts: { 'hull-a': 8, 'cockpit__small': 1, 'generator__basic': 1, 'battery__basic': 1, 'engine__weak': 1 } }
+    const goal = {
+      objectiveKey: 'totalPieceCount',
+      direction: 'minimize' as const,
+      constraints: [{ statKey: 'raw.activeHeatGeneration', op: '>=' as const, value: 80 }]
+    }
+
+    const unpatched = runAutoFill(build, {}, goal, TEST_MAX_ITERATIONS)
+    const patched = runAutoFill(build, {}, goal, TEST_MAX_ITERATIONS, false, false, undefined, undefined, false, true)
+
+    expect(unpatched.satisfied).toBe(true)
+    expect(patched.satisfied).toBe(true)
+    expect(unpatched.parts['heat-module__heater']).toBe(4) // 4 * 20 = 80
+    expect(patched.parts['heat-module__heater']).toBe(8) // patched to half output: 8 * 20 * 0.5 = 80
+    expect(patched.totals.raw.activeHeatGeneration).toBeGreaterThanOrEqual(80)
     usePatchLoadoutStore.setState({ loadout: {} })
   })
 
