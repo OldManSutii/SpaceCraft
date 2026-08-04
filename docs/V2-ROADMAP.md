@@ -5402,3 +5402,37 @@ alphabetically-sorted negative-net rows (Concrete, Stainless Plate,
 Structural Beam, Support Hardware, Titanium Part Casing); Corp Requests'
 Manage Requests modal screenshot confirming legible full-width titles, zero
 status tags, and both Weekly/Repeatable sections alphabetical.
+
+## Post-v2.0 refinements #69: Base Planner's bulk toolbar dead zone, and recipe bulk-edit for every recipe-capable building
+
+Two reports against the multi-select workflow. First: shift/ctrl-clicking a
+*single* building landed nowhere — `FloatToolbar` only renders for a
+plain-click `selectedId`, and `onToggleMultiSelect` explicitly clears that
+state when adding to `multiSelectIds`, while `BulkToolbar.tsx` had its own
+hardcoded `if (items.length < 2) return null`. A one-building multi-selection
+satisfied neither toolbar's render condition — a genuine dead end, not a
+styling gap. Fixed by dropping the guard to `< 1`.
+
+Second: bulk recipe editing only ever worked for Smelters in practice,
+because the toolbar's recipe control was written against the `variant`
+config shape specifically. Added a second branch alongside it, gated on
+`uniformDef?.config?.type === 'recipe'` — `uniformDef` was already computed
+as `keys.size === 1 ? BMAP[items[0].key] : null` for the Smelter case, so
+reusing it for the recipe case comes with the "uniform type" restriction for
+free: a mixed selection, or a selection of a type with no recipe (e.g.
+Warehouse), gets no recipe control at all, exactly as asked, rather than one
+that would silently no-op or write to the wrong buildings. The control
+itself opens the same `RecipePickerModal` `FloatToolbar` already uses for a
+single selection, wired to `bulkUpdateSettings(Array.from(multiSelectIds), {
+[field]: key })` so every selected building gets the same recipe key in one
+write.
+
+**Verified**: `npm run typecheck` clean; 572/572 tests unaffected (no test
+coverage gap — this is UI wiring over already-tested `bulkUpdateSettings`/
+`recipeOptionsForMachine`). Live-verified under `xvfb-run`: shift-clicking
+one Assembler now shows the bulk toolbar immediately; adding a second
+Assembler shows a "choose a recipe" button; picking a recipe from the modal
+resolves the same non-"mixed" recipe name for both; adding a Warehouse
+(different type, no recipe) to the selection removes the recipe button
+entirely.
+status tags, and both Weekly/Repeatable sections alphabetical.
