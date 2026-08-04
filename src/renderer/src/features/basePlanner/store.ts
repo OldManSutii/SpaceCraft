@@ -7,7 +7,11 @@ import type { LayoutData, LayoutsState, PlacedBuilding, PlacedSettings } from '.
 
 function freshState(): LayoutsState {
   const id = makeLayoutId()
-  return { layouts: [{ id, name: 'Layout 1', data: blankLayoutData() }], activeLayoutId: id }
+  return { layouts: [{ id, name: 'Base Layout 1', data: blankLayoutData() }], activeLayoutId: id, layoutLinks: [] }
+}
+
+function makeLayoutLinkId(): string {
+  return 'LL' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36)
 }
 
 interface BasePlannerStore {
@@ -22,6 +26,11 @@ interface BasePlannerStore {
   renameLayout: (name: string) => void
   deleteLayout: () => void
   moveLayoutOrder: (from: number, to: number) => void
+  toggleActive: (id: string) => void
+  /** Marks a layout as a corporation base — see Layout.corp. */
+  toggleCorp: (id: string) => void
+  addLayoutLink: (fromLayoutId: string, toLayoutId: string, note?: string) => void
+  removeLayoutLink: (id: string) => void
 
   resizeGrid: (cols: number, rows: number) => void
   setCellSize: (cell: number) => void
@@ -37,7 +46,8 @@ interface BasePlannerStore {
     rot: boolean,
     variant?: string,
     material?: string,
-    optionsChoice?: Record<string, string>
+    optionsChoice?: Record<string, string>,
+    recipeChoice?: string
   ) => void
   moveBuilding: (id: number, col: number, row: number) => boolean
   deleteBuilding: (id: number) => void
@@ -47,6 +57,8 @@ interface BasePlannerStore {
   updateBuildingSettings: (id: number, patch: PlacedSettings) => void
   setCustomPower: (id: number, value: number) => void
   bulkUpdateSettings: (ids: number[], patch: PlacedSettings) => void
+  setPoweredOn: (id: number, poweredOn: boolean) => void
+  bulkSetPoweredOn: (ids: number[], poweredOn: boolean) => void
 
   changeOverlayCount: (key: string, delta: number) => void
 }
@@ -69,7 +81,11 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
       newLayout: (name) => {
         const id = makeLayoutId()
         set((st) => ({
-          layoutsState: { layouts: [...st.layoutsState.layouts, { id, name, data: blankLayoutData() }], activeLayoutId: id }
+          layoutsState: {
+            ...st.layoutsState,
+            layouts: [...st.layoutsState.layouts, { id, name, data: blankLayoutData() }],
+            activeLayoutId: id
+          }
         }))
       },
 
@@ -78,6 +94,7 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
         const id = makeLayoutId()
         set((st) => ({
           layoutsState: {
+            ...st.layoutsState,
             layouts: [...st.layoutsState.layouts, { id, name, data: JSON.parse(JSON.stringify(current)) }],
             activeLayoutId: id
           }
@@ -95,8 +112,13 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
       deleteLayout: () =>
         set((st) => {
           if (st.layoutsState.layouts.length <= 1) return st
-          const remaining = st.layoutsState.layouts.filter((l) => l.id !== st.layoutsState.activeLayoutId)
-          return { layoutsState: { layouts: remaining, activeLayoutId: remaining[0].id } }
+          const deletedId = st.layoutsState.activeLayoutId
+          const remaining = st.layoutsState.layouts.filter((l) => l.id !== deletedId)
+          // Drop any link that pointed at the deleted layout -- a dangling
+          // fromLayoutId/toLayoutId would otherwise silently reference a
+          // layout that no longer exists.
+          const layoutLinks = st.layoutsState.layoutLinks.filter((l) => l.fromLayoutId !== deletedId && l.toLayoutId !== deletedId)
+          return { layoutsState: { layouts: remaining, activeLayoutId: remaining[0].id, layoutLinks } }
         }),
 
       moveLayoutOrder: (from, to) =>
@@ -107,6 +129,35 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
           layouts.splice(to, 0, item)
           return { layoutsState: { ...st.layoutsState, layouts } }
         }),
+
+      toggleCorp: (id) =>
+        set((st) => ({
+          layoutsState: {
+            ...st.layoutsState,
+            layouts: st.layoutsState.layouts.map((l) => (l.id === id ? { ...l, corp: !l.corp } : l))
+          }
+        })),
+
+      toggleActive: (id) =>
+        set((st) => ({
+          layoutsState: {
+            ...st.layoutsState,
+            layouts: st.layoutsState.layouts.map((l) => (l.id === id ? { ...l, active: !l.active } : l))
+          }
+        })),
+
+      addLayoutLink: (fromLayoutId, toLayoutId, note) =>
+        set((st) => ({
+          layoutsState: {
+            ...st.layoutsState,
+            layoutLinks: [...st.layoutsState.layoutLinks, { id: makeLayoutLinkId(), fromLayoutId, toLayoutId, note }]
+          }
+        })),
+
+      removeLayoutLink: (id) =>
+        set((st) => ({
+          layoutsState: { ...st.layoutsState, layoutLinks: st.layoutsState.layoutLinks.filter((l) => l.id !== id) }
+        })),
 
       resizeGrid: (cols, rows) =>
         updateActiveData(set, get, (d) => ({
@@ -121,9 +172,16 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
 
       importLayoutData: (data) => updateActiveData(set, get, () => data),
 
-      placeBuilding: (key, col, row, w, h, rot, variant, material, optionsChoice) => {
+      placeBuilding: (key, col, row, w, h, rot, variant, material, optionsChoice, recipeChoice) => {
         const def = BMAP[key]
         if (!def) return
+        // Enforced here as well as in the palette: the palette disables the
+        // tile, but a build could still reach this via an imported layout or
+        // a stale armed key, and the rule is the game's, not the UI's.
+        if (def.corpOnly) {
+          const current = get().layoutsState.layouts.find((l) => l.id === get().layoutsState.activeLayoutId)
+          if (!current?.corp) return
+        }
         const layout = get().activeLayout()
         if (!fitsInBounds(layout, col, row, w, h) || collides(layout, col, row, w, h)) return
 
@@ -137,6 +195,8 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
           } else if (def.config.type === 'variant') {
             placedObj.settings = { [def.config.field]: variant || def.config.default }
             if (material) placedObj.settings.material = material
+          } else if (def.config.type === 'recipe') {
+            placedObj.settings = { [def.config.field]: recipeChoice || def.config.default }
           }
         }
         updateActiveData(set, get, (d) => ({ placed: [...d.placed, placedObj], nextId: d.nextId + 1 }))
@@ -185,6 +245,16 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
         }))
       },
 
+      setPoweredOn: (id, poweredOn) =>
+        updateActiveData(set, get, (d) => ({ placed: d.placed.map((p) => (p.id === id ? { ...p, poweredOn } : p)) })),
+
+      bulkSetPoweredOn: (ids, poweredOn) => {
+        const idSet = new Set(ids)
+        updateActiveData(set, get, (d) => ({
+          placed: d.placed.map((p) => (idSet.has(p.id) ? { ...p, poweredOn } : p))
+        }))
+      },
+
       changeOverlayCount: (key, delta) =>
         updateActiveData(set, get, (d) => ({
           overlayCounts: { ...d.overlayCounts, [key]: Math.max(0, (d.overlayCounts[key] || 0) + delta) }
@@ -196,7 +266,10 @@ export const useBasePlannerStore = create<BasePlannerStore>()(
       partialize: (s) => ({ layoutsState: s.layoutsState }),
       merge: (persisted, current) => {
         const incoming = (persisted as Partial<BasePlannerStore>)?.layoutsState
-        return { ...current, layoutsState: incoming ?? freshState(), hydrated: true }
+        // layoutLinks didn't exist before Item 2b -- default it for anyone
+        // upgrading from a persisted file that predates it.
+        const layoutsState = incoming ? { ...incoming, layoutLinks: incoming.layoutLinks ?? [] } : freshState()
+        return { ...current, layoutsState, hydrated: true }
       }
     }
   )

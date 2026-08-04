@@ -8,19 +8,21 @@ export default function GridControls({
   layout,
   zoomMode,
   currentZoom,
-  onZoomChange
+  onZoomChange,
+  multiSelectIds
 }: {
   layout: LayoutData
   zoomMode: 'auto' | 'manual'
   currentZoom: number
   onZoomChange: (mode: 'auto' | 'manual', pct?: number) => void
+  multiSelectIds: Set<number>
 }): React.JSX.Element {
   const resizeGrid = useBasePlannerStore((s) => s.resizeGrid)
   const setCellSize = useBasePlannerStore((s) => s.setCellSize)
   const clearLayout = useBasePlannerStore((s) => s.clearLayout)
   const importLayoutData = useBasePlannerStore((s) => s.importLayoutData)
   const layoutsState = useBasePlannerStore((s) => s.layoutsState)
-  const sendToCraftingPlan = useSendToCraftingPlan()
+  const sendToCraftingPlan = useSendToCraftingPlan(multiSelectIds)
 
   const [cols, setCols] = useState(layout.cols)
   const [rows, setRows] = useState(layout.rows)
@@ -117,27 +119,30 @@ export default function GridControls({
         Fit
       </button>
 
-      <span className="sep" />
-
-      <button
-        type="button"
-        className="danger"
-        onClick={async () => {
-          if (await confirmDialog('Clear the entire base layout?')) clearLayout()
-        }}
-      >
-        Clear
-      </button>
-      <button type="button" onClick={handleExport}>
-        Export
-      </button>
-      <button type="button" onClick={() => fileInputRef.current?.click()}>
-        Import
-      </button>
-      <input ref={fileInputRef} type="file" accept="application/json" hidden onChange={handleImportFile} />
-      <button type="button" onClick={sendToCraftingPlan}>
-        📦 Send to Crafting Plan
-      </button>
+      {/* Grouped and pushed right, rather than four loose siblings after a
+          separator: these are the layout-level actions, and a group keeps
+          them together when the toolbar wraps on a narrow window. */}
+      <div className="grid-controls-actions">
+        <button
+          type="button"
+          className="danger"
+          onClick={async () => {
+            if (await confirmDialog('Clear the entire base layout?')) clearLayout()
+          }}
+        >
+          Clear
+        </button>
+        <button type="button" onClick={handleExport}>
+          Export
+        </button>
+        <button type="button" onClick={() => fileInputRef.current?.click()}>
+          Import
+        </button>
+        <input ref={fileInputRef} type="file" accept="application/json" hidden onChange={handleImportFile} />
+        <button type="button" onClick={sendToCraftingPlan} title={multiSelectIds.size > 0 ? 'Sends materials for the selected buildings only' : undefined}>
+          📦 Crafting Plan{multiSelectIds.size > 0 ? ` (${multiSelectIds.size} selected)` : ''}
+        </button>
+      </div>
     </div>
   )
 }

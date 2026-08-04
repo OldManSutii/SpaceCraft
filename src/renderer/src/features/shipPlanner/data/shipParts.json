@@ -1,0 +1,3542 @@
+[
+  {
+    "key": "ammunition__anti-matter-torpedo",
+    "itemName": "Anti-matter Torpedo",
+    "category": "Ammunition",
+    "stats": {},
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "ammunition__blasting-missile",
+    "itemName": "Blasting Missile",
+    "category": "Ammunition",
+    "stats": {},
+    "cdbVerified": true
+  },
+  {
+    "key": "ammunition__hypergate-beacon",
+    "itemName": "Hypergate Beacon",
+    "category": "Ammunition",
+    "stats": {},
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "ammunition__nitro-capsule",
+    "itemName": "Nitro Capsule",
+    "category": "Ammunition",
+    "stats": {},
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "ammunition__pathway-kernel",
+    "itemName": "Pathway Kernel",
+    "category": "Ammunition",
+    "stats": {},
+    "cdbVerified": true
+  },
+  {
+    "key": "ammunition__personal-capsule",
+    "itemName": "Personal Capsule",
+    "category": "Ammunition",
+    "stats": {},
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "ammunition__seeker-missile",
+    "itemName": "Seeker Missile",
+    "category": "Ammunition",
+    "stats": {},
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "ammunition__small-cartridge",
+    "itemName": "Small Cartridge",
+    "category": "Ammunition",
+    "stats": {},
+    "cdbVerified": true
+  },
+  {
+    "key": "battery__bess-module",
+    "itemName": "BESS Module",
+    "category": "Battery",
+    "stats": {
+      "systemRequirements": {
+        "value": 2000,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 3,
+        "unit": ""
+      },
+      "powerStorage": {
+        "value": 40000,
+        "unit": "MAs"
+      },
+      "maxChargeSpeed": {
+        "value": 1000,
+        "unit": "MA"
+      },
+      "theoreticalEfficiency": {
+        "value": 0.7,
+        "unit": "%"
+      },
+      "selfDischarge": {
+        "value": 0.0001,
+        "unit": "%/s"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "Battery"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "battery__battery-module",
+    "itemName": "Battery Module",
+    "category": "Battery",
+    "stats": {
+      "systemRequirements": {
+        "value": 300,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      },
+      "powerStorage": {
+        "value": 5000,
+        "unit": "MAs"
+      },
+      "maxChargeSpeed": {
+        "value": 100,
+        "unit": "MA"
+      },
+      "theoreticalEfficiency": {
+        "value": 0.7,
+        "unit": "%"
+      },
+      "selfDischarge": {
+        "value": 0.0001,
+        "unit": "%/s"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "Battery"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "battery__crude-battery",
+    "itemName": "Crude Battery",
+    "category": "Battery",
+    "stats": {
+      "systemRequirements": {
+        "value": 200,
+        "unit": "SP"
+      },
+      "systemPenalty": {
+        "value": 60,
+        "unit": "SP"
+      },
+      "powerStorage": {
+        "value": 1000,
+        "unit": "MAs"
+      },
+      "maxChargeSpeed": {
+        "value": 100,
+        "unit": "MA"
+      },
+      "theoreticalEfficiency": {
+        "value": 0.7,
+        "unit": "%"
+      },
+      "selfDischarge": {
+        "value": 0.008,
+        "unit": "%/s"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "battery__flywheel-battery",
+    "itemName": "Flywheel Battery",
+    "category": "Battery",
+    "stats": {
+      "systemRequirements": {
+        "value": 100,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      },
+      "powerStorage": {
+        "value": 500,
+        "unit": "MAs"
+      },
+      "maxChargeSpeed": {
+        "value": 500,
+        "unit": "MA"
+      },
+      "theoreticalEfficiency": {
+        "value": 1,
+        "unit": "%"
+      },
+      "selfDischarge": {
+        "value": 0.008,
+        "unit": "%/s"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "Battery"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "battery__paradoxical-battery",
+    "itemName": "Paradoxical Battery",
+    "category": "Battery",
+    "stats": {
+      "systemRequirements": {
+        "value": 200,
+        "unit": "SP"
+      },
+      "powerStorage": {
+        "value": 2000,
+        "unit": "MAs"
+      },
+      "maxChargeSpeed": {
+        "value": 0,
+        "unit": "MA"
+      },
+      "theoreticalEfficiency": {
+        "value": 1,
+        "unit": "%"
+      },
+      "selfDischarge": {
+        "value": 0.002,
+        "unit": "%/s"
+      }
+    },
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "booster__lr-speedster",
+    "itemName": "LR \"Speedster\"",
+    "category": "Booster",
+    "stats": {
+      "systemRequirements": {
+        "value": 450,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      },
+      "boostThrust": {
+        "value": 200,
+        "unit": ""
+      },
+      "boostPowerConsumption": {
+        "value": 80,
+        "unit": "MA"
+      },
+      "boostHeatGeneration": {
+        "value": 500,
+        "unit": "MW"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "HeatAbsorber",
+      "PowerEfficiency"
+    ],
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "cockpit__anvil-cockpit",
+    "itemName": "\"Anvil\" Cockpit",
+    "category": "Cockpit",
+    "stats": {
+      "powerUsage": {
+        "value": 60,
+        "unit": "MA"
+      },
+      "activeHeatGeneration": {
+        "value": 1000,
+        "unit": "MW"
+      },
+      "systemSupport": {
+        "value": 400,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 512,
+        "unit": ""
+      },
+      "weight": {
+        "value": 128,
+        "unit": "t"
+      },
+      "heatCapacity": {
+        "value": 176,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 96,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 60,
+        "unit": "W/aK"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "cockpit__beaver-cockpit",
+    "itemName": "\"Beaver\" Cockpit",
+    "category": "Cockpit",
+    "stats": {
+      "systemSupport": {
+        "value": 100,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 48,
+        "unit": ""
+      },
+      "weight": {
+        "value": 40,
+        "unit": "t"
+      },
+      "heatCapacity": {
+        "value": 40,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 24,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 60,
+        "unit": "W/aK"
+      },
+      "solidStorage": {
+        "value": 300,
+        "unit": "su"
+      },
+      "hullImpactDamage": {
+        "value": 40,
+        "unit": ""
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "cockpit__brick-cockpit",
+    "itemName": "\"Brick\" Cockpit",
+    "category": "Cockpit",
+    "stats": {
+      "systemSupport": {
+        "value": 200,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 20,
+        "unit": ""
+      },
+      "weight": {
+        "value": 40,
+        "unit": "t"
+      },
+      "heatCapacity": {
+        "value": 40,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 24,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 60,
+        "unit": "W/aK"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "cockpit__cocoon-cockpit",
+    "itemName": "\"Cocoon\" Cockpit",
+    "category": "Cockpit",
+    "stats": {
+      "systemSupport": {
+        "value": 200,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 48,
+        "unit": ""
+      },
+      "weight": {
+        "value": 40,
+        "unit": "t"
+      },
+      "heatCapacity": {
+        "value": 40,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 16,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 40,
+        "unit": "W/aK"
+      },
+      "heatDissipation": {
+        "value": 300,
+        "unit": "MW"
+      },
+      "heatGeneration": {
+        "value": 4000,
+        "unit": "MW"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "cockpit__pathfinder-cockpit",
+    "itemName": "\"Pathfinder\" Cockpit",
+    "category": "Cockpit",
+    "stats": {
+      "systemSupport": {
+        "value": 200,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 48,
+        "unit": ""
+      },
+      "weight": {
+        "value": 40,
+        "unit": "t"
+      },
+      "heatCapacity": {
+        "value": 40,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 24,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 60,
+        "unit": "W/aK"
+      },
+      "powerStorage": {
+        "value": 1000,
+        "unit": "MAs"
+      },
+      "maxChargeSpeed": {
+        "value": 100,
+        "unit": "MA"
+      },
+      "theoreticalEfficiency": {
+        "value": 1,
+        "unit": "%"
+      },
+      "selfDischarge": {
+        "value": 0,
+        "unit": "%/s"
+      },
+      "ftlCritChance": {
+        "value": 50,
+        "unit": ""
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "cockpit__wanderback-cockpit",
+    "itemName": "\"Wanderback\" Cockpit",
+    "category": "Cockpit",
+    "stats": {
+      "systemSupport": {
+        "value": 400,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 512,
+        "unit": ""
+      },
+      "weight": {
+        "value": 128,
+        "unit": "t"
+      },
+      "heatCapacity": {
+        "value": 176,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 96,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 60,
+        "unit": "W/aK"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "cockpit__ae-skygazer-deck",
+    "itemName": "AE \"Skygazer\" Deck",
+    "category": "Cockpit",
+    "stats": {
+      "systemSupport": {
+        "value": 1000,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 1280,
+        "unit": ""
+      },
+      "weight": {
+        "value": 298,
+        "unit": "t"
+      },
+      "heatCapacity": {
+        "value": 352,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 192,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 60,
+        "unit": "W/aK"
+      }
+    },
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "cockpit__lr-interceptor-cockpit",
+    "itemName": "LR \"Interceptor\" Cockpit",
+    "category": "Cockpit",
+    "stats": {
+      "systemSupport": {
+        "value": 200,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 20,
+        "unit": ""
+      },
+      "weight": {
+        "value": 40,
+        "unit": "t"
+      },
+      "hull": {
+        "value": 50,
+        "unit": ""
+      },
+      "heatCapacity": {
+        "value": 40,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 24,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 60,
+        "unit": "W/aK"
+      }
+    },
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "cockpit__lr-marauder-deck",
+    "itemName": "LR \"Marauder\" Deck",
+    "category": "Cockpit",
+    "stats": {
+      "systemSupport": {
+        "value": 1000,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 1280,
+        "unit": ""
+      },
+      "weight": {
+        "value": 298,
+        "unit": "t"
+      },
+      "hull": {
+        "value": 150,
+        "unit": ""
+      },
+      "heatCapacity": {
+        "value": 352,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 192,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 60,
+        "unit": "W/aK"
+      }
+    },
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "cockpit__lr-raptor-cockpit",
+    "itemName": "LR \"Raptor\" Cockpit",
+    "category": "Cockpit",
+    "stats": {
+      "systemSupport": {
+        "value": 1000,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 512,
+        "unit": ""
+      },
+      "weight": {
+        "value": 128,
+        "unit": "t"
+      },
+      "heatCapacity": {
+        "value": 176,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 96,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 60,
+        "unit": "W/aK"
+      }
+    },
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "cockpit__mandk-foreman-deck",
+    "itemName": "M&K \"Foreman\" Deck",
+    "category": "Cockpit",
+    "stats": {
+      "systemSupport": {
+        "value": 1000,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 1280,
+        "unit": ""
+      },
+      "weight": {
+        "value": 298,
+        "unit": "t"
+      },
+      "heatCapacity": {
+        "value": 352,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 192,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 60,
+        "unit": "W/aK"
+      }
+    },
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "control-module__booster-control-mod",
+    "itemName": "Booster Control Mod",
+    "category": "Control Module",
+    "stats": {
+      "systemRequirements": {
+        "value": 50,
+        "unit": "SP"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "control-module__mining-laser-control-mod",
+    "itemName": "Mining Laser Control Mod",
+    "category": "Control Module",
+    "stats": {
+      "systemRequirements": {
+        "value": 50,
+        "unit": "SP"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "engine__cart-pusher-thruster",
+    "itemName": "\"Cart Pusher\" Thruster",
+    "category": "Engine",
+    "stats": {
+      "systemRequirements": {
+        "value": 300,
+        "unit": "SP"
+      },
+      "partsHeatInterface": {
+        "value": 12,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 60,
+        "unit": "W/aK"
+      },
+      "force": {
+        "value": 300,
+        "unit": "t"
+      },
+      "thrust": {
+        "value": 50,
+        "unit": "np/s"
+      },
+      "powerConsumption": {
+        "value": 35,
+        "unit": "MA"
+      },
+      "steeringStrength": {
+        "value": 8,
+        "unit": ""
+      },
+      "boostThrust": {
+        "value": 100,
+        "unit": ""
+      },
+      "boostPowerConsumption": {
+        "value": 100,
+        "unit": "MA"
+      },
+      "boostHeatGeneration": {
+        "value": 1000,
+        "unit": "MW"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "engine__grasshopper-thruster",
+    "itemName": "\"Grasshopper\" Thruster",
+    "category": "Engine",
+    "stats": {
+      "systemRequirements": {
+        "value": 600,
+        "unit": "SP"
+      },
+      "partsHeatInterface": {
+        "value": 36,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 120,
+        "unit": "W/aK"
+      },
+      "force": {
+        "value": 600,
+        "unit": "t"
+      },
+      "thrust": {
+        "value": 100,
+        "unit": "np/s"
+      },
+      "powerConsumption": {
+        "value": 80,
+        "unit": "MA"
+      },
+      "steeringStrength": {
+        "value": 15,
+        "unit": ""
+      },
+      "boostThrust": {
+        "value": 150,
+        "unit": ""
+      },
+      "boostPowerConsumption": {
+        "value": 150,
+        "unit": "MA"
+      },
+      "engineHeatDissipation": {
+        "value": 50,
+        "unit": "Ws/p"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "engine__long-haul-booster",
+    "itemName": "\"Long Haul Booster\"",
+    "category": "Engine",
+    "stats": {
+      "systemRequirements": {
+        "value": 1200,
+        "unit": "SP"
+      },
+      "force": {
+        "value": 1400,
+        "unit": "t"
+      },
+      "thrust": {
+        "value": 150,
+        "unit": "np/s"
+      },
+      "steeringStrength": {
+        "value": 30,
+        "unit": ""
+      },
+      "powerConsumption": {
+        "value": 60,
+        "unit": "MA"
+      },
+      "boostThrust": {
+        "value": 600,
+        "unit": ""
+      },
+      "boostPowerConsumption": {
+        "value": 190,
+        "unit": "MA"
+      },
+      "boostHeatGeneration": {
+        "value": 1400,
+        "unit": "MW"
+      }
+    },
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "engine__quiet-breeze-thruster",
+    "itemName": "\"Quiet Breeze\" Thruster",
+    "category": "Engine",
+    "stats": {
+      "systemRequirements": {
+        "value": 1000,
+        "unit": "SP"
+      },
+      "partsHeatInterface": {
+        "value": 18,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 60,
+        "unit": "W/aK"
+      },
+      "force": {
+        "value": 700,
+        "unit": "t"
+      },
+      "thrust": {
+        "value": 60,
+        "unit": "np/s"
+      },
+      "powerConsumption": {
+        "value": 15,
+        "unit": "MA"
+      },
+      "steeringStrength": {
+        "value": 15,
+        "unit": ""
+      },
+      "nightPowerConsumption": {
+        "value": 0.6,
+        "unit": ""
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "engine__silent-thruster",
+    "itemName": "\"Silent Thruster\"",
+    "category": "Engine",
+    "stats": {
+      "systemRequirements": {
+        "value": 1100,
+        "unit": "SP"
+      },
+      "force": {
+        "value": 1250,
+        "unit": "t"
+      },
+      "thrust": {
+        "value": 150,
+        "unit": "np/s"
+      },
+      "steeringStrength": {
+        "value": 30,
+        "unit": ""
+      },
+      "powerConsumption": {
+        "value": 50,
+        "unit": "MA"
+      },
+      "boostThrust": {
+        "value": 200,
+        "unit": ""
+      },
+      "boostPowerConsumption": {
+        "value": 150,
+        "unit": "MA"
+      },
+      "boostHeatGeneration": {
+        "value": 500,
+        "unit": "MW"
+      }
+    },
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "engine__voidseeker-thruster",
+    "itemName": "\"Voidseeker\" Thruster",
+    "category": "Engine",
+    "stats": {
+      "systemRequirements": {
+        "value": 450,
+        "unit": "SP"
+      },
+      "partsHeatInterface": {
+        "value": 12,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 40,
+        "unit": "W/aK"
+      },
+      "force": {
+        "value": 600,
+        "unit": "t"
+      },
+      "thrust": {
+        "value": 50,
+        "unit": "np/s"
+      },
+      "powerConsumption": {
+        "value": 70,
+        "unit": "MA"
+      },
+      "steeringStrength": {
+        "value": 20,
+        "unit": ""
+      },
+      "boostThrust": {
+        "value": 80,
+        "unit": ""
+      },
+      "boostPowerConsumption": {
+        "value": 80,
+        "unit": "MA"
+      },
+      "boostHeatGeneration": {
+        "value": 800,
+        "unit": "MW"
+      },
+      "liftoffSpeedBonus": {
+        "value": 1.2,
+        "unit": ""
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "ftl-module__advanced-ftl-engine-solo",
+    "itemName": "Advanced FTL Engine - Solo",
+    "category": "FTL Module",
+    "stats": {
+      "ftlJumpCost": {
+        "value": 0.25,
+        "unit": "L/np"
+      },
+      "ftlWeightCapacity": {
+        "value": 600,
+        "unit": "t"
+      },
+      "systemRequirements": {
+        "value": 360,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 3,
+        "unit": ""
+      },
+      "magPlasmaStorage": {
+        "value": 200,
+        "unit": "L"
+      },
+      "ftlEngineClass": {
+        "value": 3,
+        "unit": ""
+      }
+    },
+    "installOnceTag": "FTL Engine",
+    "patchFamilies": [
+      "System",
+      "FTLEngine"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "ftl-module__advanced-ftl-engine-support",
+    "itemName": "Advanced FTL Engine - Support",
+    "category": "FTL Module",
+    "stats": {
+      "ftlJumpCost": {
+        "value": 1.25,
+        "unit": "L/np"
+      },
+      "ftlWeightCapacity": {
+        "value": 4800,
+        "unit": "t"
+      },
+      "patchSlots": {
+        "value": 3,
+        "unit": ""
+      },
+      "systemRequirements": {
+        "value": 900,
+        "unit": "SP"
+      },
+      "magPlasmaStorage": {
+        "value": 200,
+        "unit": "L"
+      },
+      "ftlEngineClass": {
+        "value": 3,
+        "unit": ""
+      }
+    },
+    "installOnceTag": "FTL Engine",
+    "patchFamilies": [
+      "System",
+      "FTLEngine"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "ftl-module__big-mag-plasma-tank",
+    "itemName": "Big Mag-Plasma Tank",
+    "category": "FTL Module",
+    "stats": {
+      "systemRequirements": {
+        "value": 3000,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      },
+      "magPlasmaStorage": {
+        "value": 2000,
+        "unit": "L"
+      }
+    },
+    "hidden": true,
+    "patchFamilies": [
+      "System"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "ftl-module__cosmic-navigator",
+    "itemName": "Cosmic Navigator",
+    "category": "FTL Module",
+    "stats": {
+      "systemRequirements": {
+        "value": 50,
+        "unit": "SP"
+      },
+      "unlockPathPlanning": {
+        "value": 1,
+        "unit": ""
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "ftl-module__ftl-engine-eco",
+    "itemName": "FTL Engine - Eco",
+    "category": "FTL Module",
+    "stats": {
+      "ftlJumpCost": {
+        "value": 0.5,
+        "unit": "L/np"
+      },
+      "ftlWeightCapacity": {
+        "value": 300,
+        "unit": "t"
+      },
+      "systemRequirements": {
+        "value": 50,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      },
+      "magPlasmaStorage": {
+        "value": 200,
+        "unit": "L"
+      },
+      "ftlEngineClass": {
+        "value": 1,
+        "unit": ""
+      }
+    },
+    "installOnceTag": "FTL Engine",
+    "patchFamilies": [
+      "System",
+      "FTLEngine"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "ftl-module__ftl-engine-heavy",
+    "itemName": "FTL Engine - Heavy",
+    "category": "FTL Module",
+    "stats": {
+      "ftlJumpCost": {
+        "value": 1,
+        "unit": "L/np"
+      },
+      "ftlWeightCapacity": {
+        "value": 2400,
+        "unit": "t"
+      },
+      "systemRequirements": {
+        "value": 600,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      },
+      "magPlasmaStorage": {
+        "value": 200,
+        "unit": "L"
+      },
+      "ftlEngineClass": {
+        "value": 2,
+        "unit": ""
+      },
+      "optimalUpTo": {
+        "value": 5000,
+        "unit": "t"
+      }
+    },
+    "installOnceTag": "FTL Engine",
+    "patchFamilies": [
+      "System",
+      "FTLEngine"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "ftl-module__ftl-engine-light",
+    "itemName": "FTL Engine - Light",
+    "category": "FTL Module",
+    "stats": {
+      "ftlJumpCost": {
+        "value": 0.25,
+        "unit": "L/np"
+      },
+      "ftlWeightCapacity": {
+        "value": 164.6,
+        "unit": "t"
+      },
+      "systemRequirements": {
+        "value": 150,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      },
+      "magPlasmaStorage": {
+        "value": 200,
+        "unit": "L"
+      },
+      "ftlEngineClass": {
+        "value": 2,
+        "unit": ""
+      },
+      "optimalUpTo": {
+        "value": 500,
+        "unit": "t"
+      }
+    },
+    "installOnceTag": "FTL Engine",
+    "patchFamilies": [
+      "System",
+      "FTLEngine"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "ftl-module__ftl-engine-mid-weight",
+    "itemName": "FTL Engine - Mid-weight",
+    "category": "FTL Module",
+    "stats": {
+      "ftlJumpCost": {
+        "value": 0.5,
+        "unit": "L/np"
+      },
+      "ftlWeightCapacity": {
+        "value": 591.6,
+        "unit": "t"
+      },
+      "systemRequirements": {
+        "value": 300,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      },
+      "magPlasmaStorage": {
+        "value": 200,
+        "unit": "L"
+      },
+      "ftlEngineClass": {
+        "value": 2,
+        "unit": ""
+      },
+      "optimalUpTo": {
+        "value": 1500,
+        "unit": "t"
+      }
+    },
+    "installOnceTag": "FTL Engine",
+    "patchFamilies": [
+      "System",
+      "FTLEngine"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "ftl-module__mag-plasma-tank",
+    "itemName": "Mag-Plasma Tank",
+    "category": "FTL Module",
+    "stats": {
+      "systemRequirements": {
+        "value": 2000,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      },
+      "magPlasmaStorage": {
+        "value": 1000,
+        "unit": "L"
+      }
+    },
+    "patchFamilies": [
+      "System"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "ftl-module__small-mag-plasma-tank",
+    "itemName": "Small Mag-Plasma Tank",
+    "category": "FTL Module",
+    "stats": {
+      "systemRequirements": {
+        "value": 500,
+        "unit": "SP"
+      },
+      "magPlasmaStorage": {
+        "value": 200,
+        "unit": "L"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "heat-module__boiler-heater",
+    "itemName": "Boiler Heater",
+    "category": "Heat Module",
+    "stats": {
+      "systemRequirements": {
+        "value": 400,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      },
+      "heatGeneration": {
+        "value": 5000,
+        "unit": "MW"
+      },
+      "powerUsage": {
+        "value": 200,
+        "unit": "MA"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "heat-module__electric-heater",
+    "itemName": "Electric Heater",
+    "category": "Heat Module",
+    "stats": {
+      "systemRequirements": {
+        "value": 50,
+        "unit": "SP"
+      },
+      "heatGeneration": {
+        "value": 400,
+        "unit": "MW"
+      },
+      "powerUsage": {
+        "value": 35,
+        "unit": "MA"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "heat-module__heat-condenser",
+    "itemName": "Heat Condenser",
+    "category": "Heat Module",
+    "stats": {
+      "systemRequirements": {
+        "value": 250,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      },
+      "heatDissipation": {
+        "value": 500,
+        "unit": "MW"
+      },
+      "heatCapacity": {
+        "value": 100,
+        "unit": "MJ/K"
+      }
+    },
+    "hidden": true,
+    "patchFamilies": [
+      "System"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "heat-tools__medium-radiator",
+    "itemName": "Medium Radiator",
+    "category": "Heat Tools",
+    "stats": {
+      "systemRequirements": {
+        "value": 1000,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      },
+      "heatDissipation": {
+        "value": 600,
+        "unit": "MW"
+      },
+      "powerUsage": {
+        "value": 16,
+        "unit": "MA"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "heat-tools__small-radiator",
+    "itemName": "Small Radiator",
+    "category": "Heat Tools",
+    "stats": {
+      "systemRequirements": {
+        "value": 300,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      },
+      "heatDissipation": {
+        "value": 150,
+        "unit": "MW"
+      },
+      "powerUsage": {
+        "value": 5,
+        "unit": "MA"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "inventory-module__cargo-hold",
+    "itemName": "Cargo Hold",
+    "category": "Inventory Module",
+    "stats": {
+      "systemRequirements": {
+        "value": 350,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      },
+      "solidStorage": {
+        "value": 500,
+        "unit": "su"
+      }
+    },
+    "patchFamilies": [
+      "System"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "inventory-module__large-cargo-hold",
+    "itemName": "Large Cargo Hold",
+    "category": "Inventory Module",
+    "stats": {
+      "systemRequirements": {
+        "value": 3000,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      },
+      "solidStorage": {
+        "value": 5000,
+        "unit": "su"
+      }
+    },
+    "patchFamilies": [
+      "System"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "inventory-module__large-liquid-tank",
+    "itemName": "Large Liquid Tank",
+    "category": "Inventory Module",
+    "stats": {
+      "systemRequirements": {
+        "value": 2000,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      },
+      "reservoirSize": {
+        "value": 10000,
+        "unit": "L"
+      }
+    },
+    "patchFamilies": [
+      "System"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "inventory-module__large-pressure-chamber",
+    "itemName": "Large Pressure Chamber",
+    "category": "Inventory Module",
+    "stats": {
+      "systemRequirements": {
+        "value": 500,
+        "unit": "SP"
+      },
+      "reservoirSize": {
+        "value": 500,
+        "unit": "L"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "inventory-module__medium-liquid-tank",
+    "itemName": "Medium Liquid Tank",
+    "category": "Inventory Module",
+    "stats": {
+      "systemRequirements": {
+        "value": 500,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      },
+      "reservoirSize": {
+        "value": 2000,
+        "unit": "L"
+      }
+    },
+    "hidden": true,
+    "patchFamilies": [
+      "System"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "inventory-module__medium-pressure-chamber",
+    "itemName": "Medium Pressure Chamber",
+    "category": "Inventory Module",
+    "stats": {
+      "systemRequirements": {
+        "value": 500,
+        "unit": "SP"
+      },
+      "reservoirSize": {
+        "value": 500,
+        "unit": "L"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "inventory-module__small-cargo-hold",
+    "itemName": "Small Cargo Hold",
+    "category": "Inventory Module",
+    "stats": {
+      "systemRequirements": {
+        "value": 100,
+        "unit": "SP"
+      },
+      "solidStorage": {
+        "value": 100,
+        "unit": "su"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "inventory-module__small-liquid-tank",
+    "itemName": "Small Liquid Tank",
+    "category": "Inventory Module",
+    "stats": {
+      "systemRequirements": {
+        "value": 200,
+        "unit": "SP"
+      },
+      "reservoirSize": {
+        "value": 600,
+        "unit": "L"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "inventory-module__small-pressure-chamber",
+    "itemName": "Small Pressure Chamber",
+    "category": "Inventory Module",
+    "stats": {
+      "systemRequirements": {
+        "value": 500,
+        "unit": "SP"
+      },
+      "reservoirSize": {
+        "value": 500,
+        "unit": "L"
+      }
+    },
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "light__headlight",
+    "itemName": "Headlight",
+    "category": "Light",
+    "stats": {
+      "lightAngle": {
+        "value": 90,
+        "unit": "deg"
+      },
+      "luminousPower": {
+        "value": 1,
+        "unit": "lm"
+      },
+      "lightRange": {
+        "value": 400,
+        "unit": "np"
+      },
+      "powerUsage": {
+        "value": 0.08,
+        "unit": "MA"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "light__light-strip",
+    "itemName": "Light Strip",
+    "category": "Light",
+    "stats": {
+      "lightAngle": {
+        "value": 45,
+        "unit": "deg"
+      },
+      "luminousPower": {
+        "value": 0.5,
+        "unit": "lm"
+      },
+      "lightRange": {
+        "value": 200,
+        "unit": "np"
+      },
+      "powerUsage": {
+        "value": 0.05,
+        "unit": "MA"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "light__spot-light",
+    "itemName": "Spot Light",
+    "category": "Light",
+    "stats": {
+      "lightAngle": {
+        "value": 45,
+        "unit": "deg"
+      },
+      "luminousPower": {
+        "value": 4,
+        "unit": "lm"
+      },
+      "lightRange": {
+        "value": 200,
+        "unit": "np"
+      },
+      "powerUsage": {
+        "value": 0.05,
+        "unit": "MA"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "module__kinetic-shield-projector",
+    "itemName": "Kinetic Shield Projector",
+    "category": "Module",
+    "stats": {},
+    "hidden": true,
+    "cdbVerified": true
+  },
+  {
+    "key": "module__stealth-macro-projector",
+    "itemName": "Stealth Macro-Projector",
+    "category": "Module",
+    "stats": {},
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "module__stealth-micro-projector",
+    "itemName": "Stealth Micro-Projector",
+    "category": "Module",
+    "stats": {},
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "module__thermal-shield",
+    "itemName": "Thermal Shield",
+    "category": "Module",
+    "stats": {},
+    "hidden": true,
+    "cdbVerified": true
+  },
+  {
+    "key": "power-generator__fusion-generator",
+    "itemName": "Fusion Generator",
+    "category": "Power Generator",
+    "stats": {
+      "systemRequirements": {
+        "value": 100,
+        "unit": "SP"
+      },
+      "powerGeneration": {
+        "value": 15,
+        "unit": "MA"
+      }
+    },
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "power-generator__isotopic-generator",
+    "itemName": "Isotopic Generator",
+    "category": "Power Generator",
+    "stats": {
+      "systemRequirements": {
+        "value": 100,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      },
+      "powerGeneration": {
+        "value": 15,
+        "unit": "MA"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "Generator"
+    ],
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "power-generator__lr-nitrogenerator",
+    "itemName": "LR Nitrogenerator",
+    "category": "Power Generator",
+    "stats": {
+      "activeHeatGeneration": {
+        "value": 4000,
+        "unit": "MW"
+      },
+      "fuelConsumption": {
+        "value": 20,
+        "unit": "Hz"
+      },
+      "powerGeneration": {
+        "value": 2000,
+        "unit": "MA"
+      },
+      "systemRequirements": {
+        "value": 200,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "FuelEfficiency",
+      "Generator",
+      "HeatAbsorber"
+    ],
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "power-generator__large-fuel-generator",
+    "itemName": "Large Fuel Generator",
+    "category": "Power Generator",
+    "stats": {
+      "activeHeatGeneration": {
+        "value": 18000,
+        "unit": "MW"
+      },
+      "fuelConsumption": {
+        "value": 9000,
+        "unit": "Hz"
+      },
+      "powerGeneration": {
+        "value": 2700,
+        "unit": "MA"
+      },
+      "systemRequirements": {
+        "value": 4000,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 3,
+        "unit": ""
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "FuelEfficiency",
+      "Generator",
+      "HeatAbsorber"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "power-generator__power-projector",
+    "itemName": "Power Projector",
+    "category": "Power Generator",
+    "stats": {},
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "power-generator__small-fuel-generator",
+    "itemName": "Small Fuel Generator",
+    "category": "Power Generator",
+    "stats": {
+      "activeHeatGeneration": {
+        "value": 1200,
+        "unit": "MW"
+      },
+      "fuelConsumption": {
+        "value": 600,
+        "unit": "Hz"
+      },
+      "powerGeneration": {
+        "value": 180,
+        "unit": "MA"
+      },
+      "systemRequirements": {
+        "value": 400,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "FuelEfficiency",
+      "Generator",
+      "HeatAbsorber"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "power-tools__large-solar-panel",
+    "itemName": "Large Solar Panel",
+    "category": "Power Tools",
+    "stats": {
+      "systemRequirements": {
+        "value": 2000,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      },
+      "powerGeneration": {
+        "value": 1000,
+        "unit": "MA"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "Generator"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "power-tools__medium-solar-panel",
+    "itemName": "Medium Solar Panel",
+    "category": "Power Tools",
+    "stats": {
+      "systemRequirements": {
+        "value": 360,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      },
+      "powerGeneration": {
+        "value": 150,
+        "unit": "MA"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "Generator"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "power-tools__small-solar-panel",
+    "itemName": "Small Solar Panel",
+    "category": "Power Tools",
+    "stats": {
+      "systemRequirements": {
+        "value": 120,
+        "unit": "SP"
+      },
+      "powerGeneration": {
+        "value": 40,
+        "unit": "MA"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "radar__crude-resource-detector",
+    "itemName": "Crude Resource Detector",
+    "category": "Radar",
+    "stats": {
+      "powerUsage": {
+        "value": 40,
+        "unit": "MA"
+      },
+      "maxRange": {
+        "value": 9,
+        "unit": "np"
+      },
+      "systemRequirements": {
+        "value": 100,
+        "unit": "SP"
+      },
+      "systemPenalty": {
+        "value": 15,
+        "unit": "SP"
+      }
+    },
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "radar__gravitron",
+    "itemName": "Gravitron",
+    "category": "Radar",
+    "stats": {},
+    "cdbVerified": true
+  },
+  {
+    "key": "radar__mimetic-detector",
+    "itemName": "Mimetic Detector",
+    "category": "Radar",
+    "stats": {
+      "powerUsage": {
+        "value": 40,
+        "unit": "MA"
+      },
+      "maxRange": {
+        "value": 50,
+        "unit": "np"
+      },
+      "systemRequirements": {
+        "value": 200,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      },
+      "durability": {
+        "value": 500,
+        "unit": ""
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Radar"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "radar__simple-resource-detector",
+    "itemName": "Simple Resource Detector",
+    "category": "Radar",
+    "stats": {
+      "powerUsage": {
+        "value": 40,
+        "unit": "MA"
+      },
+      "maxRange": {
+        "value": 12,
+        "unit": "np"
+      },
+      "systemRequirements": {
+        "value": 100,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Radar"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "radar__spectral-resource-detector",
+    "itemName": "Spectral Resource Detector",
+    "category": "Radar",
+    "stats": {
+      "powerUsage": {
+        "value": 50,
+        "unit": "MA"
+      },
+      "maxRange": {
+        "value": 12,
+        "unit": "np"
+      },
+      "revealKnownResourcesFromAfar": {
+        "value": 1,
+        "unit": ""
+      },
+      "systemRequirements": {
+        "value": 300,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      },
+      "durability": {
+        "value": 1000,
+        "unit": ""
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Radar"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "shield__barrier-shield",
+    "itemName": "Barrier Shield",
+    "category": "Shield",
+    "stats": {
+      "powerUsage": {
+        "value": 20,
+        "unit": "MA"
+      },
+      "regenPowerConsumption": {
+        "value": 50,
+        "unit": "MA"
+      },
+      "shieldMaxCharge": {
+        "value": 2000,
+        "unit": ""
+      },
+      "damageNegation": {
+        "value": 0,
+        "unit": ""
+      },
+      "regenDelay": {
+        "value": 20,
+        "unit": "s"
+      },
+      "regenSpeed": {
+        "value": 3,
+        "unit": ""
+      },
+      "regenSpeedDeactivated": {
+        "value": 0.3,
+        "unit": ""
+      },
+      "systemRequirements": {
+        "value": 2000,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      }
+    },
+    "installOnceTag": "Shield",
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Shield"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "shield__heavy-shield",
+    "itemName": "Heavy Shield",
+    "category": "Shield",
+    "stats": {
+      "powerUsage": {
+        "value": 50,
+        "unit": "MA"
+      },
+      "regenPowerConsumption": {
+        "value": 50,
+        "unit": "MA"
+      },
+      "shieldMaxCharge": {
+        "value": 500,
+        "unit": ""
+      },
+      "damageNegation": {
+        "value": 30,
+        "unit": ""
+      },
+      "regenDelay": {
+        "value": 20,
+        "unit": "s"
+      },
+      "regenSpeed": {
+        "value": 3,
+        "unit": ""
+      },
+      "regenSpeedDeactivated": {
+        "value": 0.3,
+        "unit": ""
+      },
+      "systemRequirements": {
+        "value": 2000,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      }
+    },
+    "installOnceTag": "Shield",
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Shield"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true,
+    "hidden": true
+  },
+  {
+    "key": "shield__hyper-reactive-shield",
+    "itemName": "Hyper Reactive Shield",
+    "category": "Shield",
+    "stats": {
+      "powerUsage": {
+        "value": 10,
+        "unit": "MA"
+      },
+      "regenPowerConsumption": {
+        "value": 190,
+        "unit": "MA"
+      },
+      "shieldMaxCharge": {
+        "value": 400,
+        "unit": ""
+      },
+      "damageNegation": {
+        "value": 0,
+        "unit": ""
+      },
+      "regenDelay": {
+        "value": 0,
+        "unit": "s"
+      },
+      "regenSpeed": {
+        "value": 10,
+        "unit": ""
+      },
+      "regenSpeedDeactivated": {
+        "value": 0.3,
+        "unit": ""
+      },
+      "systemRequirements": {
+        "value": 4000,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 3,
+        "unit": ""
+      }
+    },
+    "installOnceTag": "Shield",
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Shield"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "shield__large-barrier-shield",
+    "itemName": "Large Barrier Shield",
+    "category": "Shield",
+    "stats": {
+      "powerUsage": {
+        "value": 50,
+        "unit": "MA"
+      },
+      "regenPowerConsumption": {
+        "value": 50,
+        "unit": "MA"
+      },
+      "shieldMaxCharge": {
+        "value": 10000,
+        "unit": ""
+      },
+      "damageNegation": {
+        "value": 0,
+        "unit": ""
+      },
+      "regenDelay": {
+        "value": 20,
+        "unit": "s"
+      },
+      "regenSpeed": {
+        "value": 3,
+        "unit": ""
+      },
+      "regenSpeedDeactivated": {
+        "value": 0.3,
+        "unit": ""
+      },
+      "systemRequirements": {
+        "value": 8000,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 3,
+        "unit": ""
+      }
+    },
+    "installOnceTag": "Shield",
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Shield"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "shield__large-heavy-shield",
+    "itemName": "Large Heavy Shield",
+    "category": "Shield",
+    "stats": {
+      "powerUsage": {
+        "value": 100,
+        "unit": "MA"
+      },
+      "regenPowerConsumption": {
+        "value": 50,
+        "unit": "MA"
+      },
+      "shieldMaxCharge": {
+        "value": 1000,
+        "unit": ""
+      },
+      "damageNegation": {
+        "value": 50,
+        "unit": ""
+      },
+      "regenDelay": {
+        "value": 20,
+        "unit": "s"
+      },
+      "regenSpeed": {
+        "value": 3,
+        "unit": ""
+      },
+      "regenSpeedDeactivated": {
+        "value": 0.3,
+        "unit": ""
+      },
+      "systemRequirements": {
+        "value": 8000,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 3,
+        "unit": ""
+      }
+    },
+    "installOnceTag": "Shield",
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Shield"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "shield__magnetokinetic-shield-generator",
+    "itemName": "Magnetokinetic Shield Generator",
+    "category": "Shield",
+    "stats": {},
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "shield__reactive-shield",
+    "itemName": "Reactive Shield",
+    "category": "Shield",
+    "stats": {
+      "powerUsage": {
+        "value": 10,
+        "unit": "MA"
+      },
+      "regenPowerConsumption": {
+        "value": 90,
+        "unit": "MA"
+      },
+      "shieldMaxCharge": {
+        "value": 300,
+        "unit": ""
+      },
+      "damageNegation": {
+        "value": 0,
+        "unit": ""
+      },
+      "regenDelay": {
+        "value": 0,
+        "unit": "s"
+      },
+      "regenSpeed": {
+        "value": 5,
+        "unit": ""
+      },
+      "regenSpeedDeactivated": {
+        "value": 0.3,
+        "unit": ""
+      },
+      "systemRequirements": {
+        "value": 2000,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      }
+    },
+    "installOnceTag": "Shield",
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Shield"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "shield__small-barrier-shield",
+    "itemName": "Small Barrier Shield",
+    "category": "Shield",
+    "stats": {
+      "powerUsage": {
+        "value": 10,
+        "unit": "MA"
+      },
+      "regenPowerConsumption": {
+        "value": 50,
+        "unit": "MA"
+      },
+      "shieldMaxCharge": {
+        "value": 500,
+        "unit": ""
+      },
+      "damageNegation": {
+        "value": 0,
+        "unit": ""
+      },
+      "regenDelay": {
+        "value": 20,
+        "unit": "s"
+      },
+      "regenSpeed": {
+        "value": 3,
+        "unit": ""
+      },
+      "regenSpeedDeactivated": {
+        "value": 0.3,
+        "unit": ""
+      },
+      "systemRequirements": {
+        "value": 600,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      }
+    },
+    "installOnceTag": "Shield",
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Shield"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "shield__small-reactive-shield",
+    "itemName": "Small Reactive Shield",
+    "category": "Shield",
+    "stats": {
+      "powerUsage": {
+        "value": 10,
+        "unit": "MA"
+      },
+      "regenPowerConsumption": {
+        "value": 50,
+        "unit": "MA"
+      },
+      "shieldMaxCharge": {
+        "value": 200,
+        "unit": ""
+      },
+      "damageNegation": {
+        "value": 0,
+        "unit": ""
+      },
+      "regenDelay": {
+        "value": 0,
+        "unit": "s"
+      },
+      "regenSpeed": {
+        "value": 3,
+        "unit": ""
+      },
+      "regenSpeedDeactivated": {
+        "value": 0.3,
+        "unit": ""
+      },
+      "systemRequirements": {
+        "value": 600,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      }
+    },
+    "installOnceTag": "Shield",
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Shield"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "ship-decorative__big-intake-vent",
+    "itemName": "Big Intake Vent",
+    "category": "Ship Decorative",
+    "stats": {
+      "weight": {
+        "value": 0,
+        "unit": "t"
+      },
+      "decorationPointsCost": {
+        "value": 10,
+        "unit": "DP"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "ship-decorative__intake-vent",
+    "itemName": "Intake Vent",
+    "category": "Ship Decorative",
+    "stats": {
+      "weight": {
+        "value": 0,
+        "unit": "t"
+      },
+      "decorationPointsCost": {
+        "value": 2,
+        "unit": "DP"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "ship-decorative__round-hatch",
+    "itemName": "Round Hatch",
+    "category": "Ship Decorative",
+    "stats": {
+      "weight": {
+        "value": 0,
+        "unit": "t"
+      },
+      "decorationPointsCost": {
+        "value": 1,
+        "unit": "DP"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "tool-special__scanalyzer-alpha",
+    "itemName": "Scanalyzer Alpha",
+    "category": "Tool Special",
+    "stats": {
+      "powerUsage": {
+        "value": 30,
+        "unit": "MA"
+      },
+      "scanningPower": {
+        "value": 20,
+        "unit": "MJ"
+      },
+      "scanningTier": {
+        "value": 3,
+        "unit": ""
+      },
+      "systemRequirements": {
+        "value": 50,
+        "unit": "SP"
+      }
+    },
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "tool-special__scanalyzer-beta",
+    "itemName": "Scanalyzer Beta",
+    "category": "Tool Special",
+    "stats": {
+      "powerUsage": {
+        "value": 50,
+        "unit": "MA"
+      },
+      "scanningPower": {
+        "value": 30,
+        "unit": "MJ"
+      },
+      "scanningTier": {
+        "value": 7,
+        "unit": ""
+      },
+      "systemRequirements": {
+        "value": 200,
+        "unit": "SP"
+      }
+    },
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "tool-special__spacetime-puncher",
+    "itemName": "Spacetime Puncher",
+    "category": "Tool Special",
+    "stats": {
+      "ammoConsumption": {
+        "value": 1,
+        "unit": ""
+      },
+      "systemRequirements": {
+        "value": 100,
+        "unit": "SP"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "weapon__8-tube-missile-launcher",
+    "itemName": "8-Tube Missile Launcher",
+    "category": "Weapon",
+    "stats": {
+      "systemRequirements": {
+        "value": 400,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      }
+    },
+    "modes": {
+      "mining": {
+        "ammoConsumption": {
+          "value": 1,
+          "unit": ""
+        },
+        "powerUsage": {
+          "value": 100,
+          "unit": "MA"
+        },
+        "projectileSpeed": {
+          "value": 0.5,
+          "unit": "np/s"
+        }
+      },
+      "attack": {
+        "ammoConsumption": {
+          "value": 8,
+          "unit": ""
+        },
+        "powerUsage": {
+          "value": 200,
+          "unit": "MA"
+        },
+        "projectileSpeed": {
+          "value": 0.5,
+          "unit": "np/s"
+        },
+        "accuracy": {
+          "value": 20,
+          "unit": ""
+        },
+        "burstShotDuration": {
+          "value": 0.01,
+          "unit": "s"
+        },
+        "burstShotCount": {
+          "value": 8,
+          "unit": ""
+        }
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Weapon"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true,
+    "hidden": true
+  },
+  {
+    "key": "weapon__gun-turret",
+    "itemName": "Gun Turret",
+    "category": "Weapon",
+    "stats": {
+      "ammoConsumption": {
+        "value": 3,
+        "unit": ""
+      },
+      "powerUsage": {
+        "value": 5,
+        "unit": "MA"
+      },
+      "structuralDamage": {
+        "value": 40,
+        "unit": "hp"
+      },
+      "burstShotDuration": {
+        "value": 0.1,
+        "unit": "s"
+      },
+      "burstShotCount": {
+        "value": 3,
+        "unit": ""
+      },
+      "accuracy": {
+        "value": 10,
+        "unit": ""
+      },
+      "reliability": {
+        "value": 0.2,
+        "unit": ""
+      },
+      "projectileSpeed": {
+        "value": 0.5,
+        "unit": "np/s"
+      },
+      "systemRequirements": {
+        "value": 50,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Weapon"
+    ],
+    "cdbVerified": true
+  },
+  {
+    "key": "weapon__single-tube-missile-launcher",
+    "itemName": "Single-Tube Missile Launcher",
+    "category": "Weapon",
+    "stats": {
+      "systemRequirements": {
+        "value": 150,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      }
+    },
+    "modes": {
+      "mining": {
+        "ammoConsumption": {
+          "value": 1,
+          "unit": ""
+        },
+        "powerUsage": {
+          "value": 100,
+          "unit": "MA"
+        },
+        "projectileSpeed": {
+          "value": 0.15,
+          "unit": "np/s"
+        }
+      },
+      "attack": {
+        "ammoConsumption": {
+          "value": 1,
+          "unit": ""
+        },
+        "powerUsage": {
+          "value": 100,
+          "unit": "MA"
+        },
+        "projectileSpeed": {
+          "value": 0.5,
+          "unit": "np/s"
+        },
+        "accuracy": {
+          "value": 30,
+          "unit": ""
+        }
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Weapon"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "weapon__small-gun-turret",
+    "itemName": "Small Gun Turret",
+    "category": "Weapon",
+    "stats": {
+      "ammoConsumption": {
+        "value": 3,
+        "unit": ""
+      },
+      "powerUsage": {
+        "value": 5,
+        "unit": "MA"
+      },
+      "structuralDamage": {
+        "value": 40,
+        "unit": "hp"
+      },
+      "burstShotDuration": {
+        "value": 0.1,
+        "unit": "s"
+      },
+      "burstShotCount": {
+        "value": 3,
+        "unit": ""
+      },
+      "accuracy": {
+        "value": 10,
+        "unit": ""
+      },
+      "reliability": {
+        "value": 0.2,
+        "unit": ""
+      },
+      "projectileSpeed": {
+        "value": 0.5,
+        "unit": "np/s"
+      },
+      "systemRequirements": {
+        "value": 50,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Weapon"
+    ],
+    "cdbVerified": true,
+    "hidden": true
+  },
+  {
+    "key": "wing__catfin-spoiler",
+    "itemName": "\"Catfin\" Spoiler",
+    "category": "Wing",
+    "stats": {
+      "systemSupport": {
+        "value": 19.2,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 8,
+        "unit": ""
+      },
+      "weight": {
+        "value": 4,
+        "unit": "t"
+      },
+      "hull": {
+        "value": 1.5,
+        "unit": ""
+      },
+      "steeringStrength": {
+        "value": 2,
+        "unit": ""
+      },
+      "heatCapacity": {
+        "value": 5,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 3,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 60,
+        "unit": "W/aK"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "wing__condor-wing",
+    "itemName": "\"Condor\" Wing",
+    "category": "Wing",
+    "stats": {
+      "systemSupport": {
+        "value": 384,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 204.8,
+        "unit": ""
+      },
+      "weight": {
+        "value": 51.2,
+        "unit": "t"
+      },
+      "hull": {
+        "value": 12,
+        "unit": ""
+      },
+      "steeringStrength": {
+        "value": 16,
+        "unit": ""
+      },
+      "heatCapacity": {
+        "value": 88,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 48,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 60,
+        "unit": "W/aK"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "wing__nimbus-spoiler",
+    "itemName": "\"Nimbus\" Spoiler",
+    "category": "Wing",
+    "stats": {
+      "systemSupport": {
+        "value": 19.2,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 8,
+        "unit": ""
+      },
+      "weight": {
+        "value": 4,
+        "unit": "t"
+      },
+      "hull": {
+        "value": 1.5,
+        "unit": ""
+      },
+      "steeringStrength": {
+        "value": 2,
+        "unit": ""
+      },
+      "heatCapacity": {
+        "value": 5,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 3,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 60,
+        "unit": "W/aK"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "wing__warden-wing",
+    "itemName": "\"Warden\" Wing",
+    "category": "Wing",
+    "stats": {
+      "systemSupport": {
+        "value": 38.4,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 16,
+        "unit": ""
+      },
+      "weight": {
+        "value": 8,
+        "unit": "t"
+      },
+      "hull": {
+        "value": 3,
+        "unit": ""
+      },
+      "steeringStrength": {
+        "value": 4,
+        "unit": ""
+      },
+      "heatCapacity": {
+        "value": 10,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 6,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 60,
+        "unit": "W/aK"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "wing__thermal-catfin-spoiler",
+    "itemName": "Thermal \"Catfin\" Spoiler",
+    "category": "Wing",
+    "stats": {
+      "systemSupport": {
+        "value": 19.2,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 8,
+        "unit": ""
+      },
+      "weight": {
+        "value": 4,
+        "unit": "t"
+      },
+      "hull": {
+        "value": 1.5,
+        "unit": ""
+      },
+      "steeringStrength": {
+        "value": 2,
+        "unit": ""
+      },
+      "heatCapacity": {
+        "value": 5,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 2,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 40,
+        "unit": "W/aK"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "wing__thermal-condor-wing",
+    "itemName": "Thermal \"Condor\" Wing",
+    "category": "Wing",
+    "stats": {
+      "systemSupport": {
+        "value": 384,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 204.8,
+        "unit": ""
+      },
+      "weight": {
+        "value": 51.2,
+        "unit": "t"
+      },
+      "hull": {
+        "value": 12,
+        "unit": ""
+      },
+      "steeringStrength": {
+        "value": 16,
+        "unit": ""
+      },
+      "heatCapacity": {
+        "value": 88,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 32,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 40,
+        "unit": "W/aK"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "wing__thermal-nimbus-spoiler",
+    "itemName": "Thermal \"Nimbus\" Spoiler",
+    "category": "Wing",
+    "stats": {
+      "systemSupport": {
+        "value": 19.2,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 8,
+        "unit": ""
+      },
+      "weight": {
+        "value": 4,
+        "unit": "t"
+      },
+      "hull": {
+        "value": 1.5,
+        "unit": ""
+      },
+      "steeringStrength": {
+        "value": 2,
+        "unit": ""
+      },
+      "heatCapacity": {
+        "value": 5,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 2,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 40,
+        "unit": "W/aK"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "wing__thermal-warden-spoiler",
+    "itemName": "Thermal \"Warden\" Spoiler",
+    "category": "Wing",
+    "stats": {
+      "systemSupport": {
+        "value": 38.4,
+        "unit": "SP"
+      },
+      "frame": {
+        "value": 16,
+        "unit": ""
+      },
+      "weight": {
+        "value": 8,
+        "unit": "t"
+      },
+      "hull": {
+        "value": 3,
+        "unit": ""
+      },
+      "steeringStrength": {
+        "value": 4,
+        "unit": ""
+      },
+      "heatCapacity": {
+        "value": 10,
+        "unit": "MJ/K"
+      },
+      "partsHeatInterface": {
+        "value": 4,
+        "unit": ""
+      },
+      "materialHeatConductivity": {
+        "value": 40,
+        "unit": "W/aK"
+      }
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "mining-laser__crude-mining-laser",
+    "itemName": "Crude Mining Laser",
+    "category": "Mining Laser",
+    "stats": {
+      "systemRequirements": {
+        "value": 100,
+        "unit": "SP"
+      },
+      "systemPenalty": {
+        "value": 30,
+        "unit": ""
+      }
+    },
+    "modes": {
+      "mining": {
+        "powerUsage": {
+          "value": 90,
+          "unit": "MA"
+        },
+        "activeHeatGeneration": {
+          "value": 900,
+          "unit": "MW"
+        },
+        "miningTier": {
+          "value": 1,
+          "unit": ""
+        },
+        "miningPower": {
+          "value": 10,
+          "unit": "MJ"
+        }
+      },
+      "attack": {
+        "powerUsage": {
+          "value": 250,
+          "unit": "MA"
+        },
+        "activeHeatGeneration": {
+          "value": 1350,
+          "unit": "MW"
+        },
+        "structuralDamage": {
+          "value": 70,
+          "unit": "hp"
+        },
+        "sustain": {
+          "value": 1.2,
+          "unit": "s"
+        },
+        "burstShotDuration": {
+          "value": 1.2,
+          "unit": "s"
+        },
+        "accuracy": {
+          "value": -10,
+          "unit": ""
+        },
+        "reliability": {
+          "value": 0.8,
+          "unit": ""
+        }
+      }
+    },
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "mining-laser__simple-mining-laser",
+    "itemName": "Simple Mining Laser",
+    "category": "Mining Laser",
+    "stats": {
+      "systemRequirements": {
+        "value": 100,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 1,
+        "unit": ""
+      }
+    },
+    "modes": {
+      "mining": {
+        "powerUsage": {
+          "value": 90,
+          "unit": "MA"
+        },
+        "activeHeatGeneration": {
+          "value": 900,
+          "unit": "MW"
+        },
+        "miningTier": {
+          "value": 2,
+          "unit": ""
+        },
+        "miningPower": {
+          "value": 15,
+          "unit": "MJ"
+        }
+      },
+      "attack": {
+        "powerUsage": {
+          "value": 250,
+          "unit": "MA"
+        },
+        "activeHeatGeneration": {
+          "value": 1350,
+          "unit": "MW"
+        },
+        "structuralDamage": {
+          "value": 100,
+          "unit": "hp"
+        },
+        "sustain": {
+          "value": 1.2,
+          "unit": "s"
+        },
+        "burstShotDuration": {
+          "value": 1.2,
+          "unit": "s"
+        },
+        "accuracy": {
+          "value": -10,
+          "unit": ""
+        },
+        "reliability": {
+          "value": 0.8,
+          "unit": ""
+        }
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Weapon",
+      "Laser",
+      "HeatAbsorber"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "mining-laser__overclocked-mining-laser",
+    "itemName": "Overclocked Mining Laser",
+    "category": "Mining Laser",
+    "stats": {
+      "systemRequirements": {
+        "value": 200,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 3,
+        "unit": ""
+      },
+      "durability": {
+        "value": 1000,
+        "unit": ""
+      },
+      "powerUsage": {
+        "value": 150,
+        "unit": "MA"
+      },
+      "activeHeatGeneration": {
+        "value": 2000,
+        "unit": "MW"
+      },
+      "miningTier": {
+        "value": 3,
+        "unit": ""
+      },
+      "miningPower": {
+        "value": 15,
+        "unit": "MJ"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Laser",
+      "HeatAbsorber"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "mining-laser__cooling-laser",
+    "itemName": "Cooling Laser",
+    "category": "Mining Laser",
+    "stats": {
+      "systemRequirements": {
+        "value": 500,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      },
+      "powerUsage": {
+        "value": 100,
+        "unit": "MA"
+      },
+      "activeHeatGeneration": {
+        "value": -2500,
+        "unit": "MW"
+      },
+      "miningTier": {
+        "value": 2,
+        "unit": ""
+      },
+      "miningPower": {
+        "value": 20,
+        "unit": "MJ"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Laser",
+      "HeatAbsorber"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "mining-laser__hi-pi-laser",
+    "itemName": "Hi-Pi Laser",
+    "category": "Mining Laser",
+    "stats": {
+      "systemRequirements": {
+        "value": 400,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      },
+      "powerUsage": {
+        "value": 300,
+        "unit": "MA"
+      },
+      "activeHeatGeneration": {
+        "value": 3000,
+        "unit": "MW"
+      },
+      "miningTier": {
+        "value": 3,
+        "unit": ""
+      },
+      "miningPower": {
+        "value": 40,
+        "unit": "MJ"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Laser",
+      "HeatAbsorber"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "mining-laser__overclocked-hi-pi-laser",
+    "itemName": "Overclocked Hi-Pi Laser",
+    "category": "Mining Laser",
+    "stats": {
+      "systemRequirements": {
+        "value": 800,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 4,
+        "unit": ""
+      },
+      "durability": {
+        "value": 2000,
+        "unit": ""
+      },
+      "powerUsage": {
+        "value": 500,
+        "unit": "MA"
+      },
+      "activeHeatGeneration": {
+        "value": 7500,
+        "unit": "MW"
+      },
+      "miningTier": {
+        "value": 4,
+        "unit": ""
+      },
+      "miningPower": {
+        "value": 40,
+        "unit": "MJ"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Laser",
+      "HeatAbsorber"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "mining-laser__giant-laser",
+    "itemName": "Giant Laser",
+    "category": "Mining Laser",
+    "stats": {
+      "systemRequirements": {
+        "value": 3500,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 3,
+        "unit": ""
+      },
+      "powerUsage": {
+        "value": 2700,
+        "unit": "MA"
+      },
+      "activeHeatGeneration": {
+        "value": 27000,
+        "unit": "MW"
+      },
+      "miningTier": {
+        "value": 4,
+        "unit": ""
+      },
+      "miningPower": {
+        "value": 150,
+        "unit": "MJ"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Laser",
+      "HeatAbsorber"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "mining-laser__overclocked-giant-laser",
+    "itemName": "Overclocked Giant Laser",
+    "category": "Mining Laser",
+    "stats": {
+      "systemRequirements": {
+        "value": 7000,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 5,
+        "unit": ""
+      },
+      "durability": {
+        "value": 4000,
+        "unit": ""
+      },
+      "powerUsage": {
+        "value": 4500,
+        "unit": "MA"
+      },
+      "activeHeatGeneration": {
+        "value": 90000,
+        "unit": "MW"
+      },
+      "miningTier": {
+        "value": 5,
+        "unit": ""
+      },
+      "miningPower": {
+        "value": 150,
+        "unit": "MJ"
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency",
+      "Laser",
+      "HeatAbsorber"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  },
+  {
+    "key": "tool-special__simple-hose-pump",
+    "itemName": "Simple Hose Pump",
+    "category": "Tool Special",
+    "stats": {
+      "systemRequirements": {
+        "value": 250,
+        "unit": "SP"
+      },
+      "patchSlots": {
+        "value": 2,
+        "unit": ""
+      },
+      "solidStorage": {
+        "value": 10,
+        "unit": "su"
+      },
+      "powerUsage": {
+        "value": 55,
+        "unit": "MA"
+      },
+      "fluidPumpingSpeed": {
+        "value": 20,
+        "unit": ""
+      }
+    },
+    "patchFamilies": [
+      "System",
+      "PowerEfficiency"
+    ],
+    "cdbVerified": true,
+    "hasActiveSkill": true
+  }
+]

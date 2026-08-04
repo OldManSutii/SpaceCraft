@@ -30,7 +30,21 @@ export interface OptionsConfig {
   fields: OptionsField[]
 }
 
-export type BuildingConfig = VariantConfig | CustomPowerConfig | OptionsConfig
+/**
+ * A per-instance recipe designation (roadmap Item 2a) — resolved dynamically
+ * against craftingCalculator's items.json via data/machineRecipes.ts's
+ * recipeOptionsForMachine(), unlike VariantConfig's static `options` map.
+ * `default` is '' (no recipe chosen yet) rather than auto-picking one, since
+ * this is meant to record what the player has explicitly set their building
+ * to produce, not a guess.
+ */
+export interface RecipeConfig {
+  type: 'recipe'
+  field: string
+  default: string
+}
+
+export type BuildingConfig = VariantConfig | CustomPowerConfig | OptionsConfig | RecipeConfig
 
 export interface BuildingDef {
   key: string
@@ -44,6 +58,8 @@ export interface BuildingDef {
   icon: string
   mats: Record<string, number>
   config?: BuildingConfig
+  /** Placeable only on a base marked as a corporation base (see Layout.corp) — the game restricts these to corp-owned sites. */
+  corpOnly?: boolean
 }
 
 /** One building instance's per-placement, config-driven settings. */
@@ -65,6 +81,8 @@ export interface PlacedBuilding {
   settings?: PlacedSettings
   /** customPower config only. */
   customPower?: number
+  /** Whether this building contributes its power/production rates to totals. Undefined means on (default), so existing persisted layouts need no migration. */
+  poweredOn?: boolean
 }
 
 export interface LayoutData {
@@ -80,9 +98,34 @@ export interface Layout {
   id: string
   name: string
   data: LayoutData
+  /** Marks this layout as an actually-built base (roadmap Item 3), distinct from activeLayoutId ("open in editor") -- feeds the Crafting Calculator machine-count sync. Undefined/false = not active. */
+  active?: boolean
+  /**
+   * Marks this base as belonging to a corporation. Gates the buildings the
+   * game itself restricts to corp bases (see BuildingDef.corpOnly) and the
+   * footprint bonus corp licenses grant (see corpLicenses.ts). Off by
+   * default — most bases are personal.
+   */
+  corp?: boolean
+}
+
+/**
+ * A user-declared "feeds into" relationship between two layouts (roadmap
+ * Item 2b) — e.g. a mining base's output feeding a factory base's crafting.
+ * Purely explicit/documentation: no automatic inference exists, and the
+ * v2.0 scope is visualization only (compare the `from` layout's output/hr
+ * against the `to` layout's material needs side by side), not a true
+ * supply/demand balance calculator.
+ */
+export interface LayoutLink {
+  id: string
+  fromLayoutId: string
+  toLayoutId: string
+  note?: string
 }
 
 export interface LayoutsState {
   layouts: Layout[]
   activeLayoutId: string
+  layoutLinks: LayoutLink[]
 }

@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { BMAP } from '../data'
-import { computeSummary } from '../layoutLogic'
+import { computeLayoutInputRates, computeLayoutOutputRates, computeSummary } from '../layoutLogic'
+import { fmt } from '../../craftingCalculator/format'
 import type { LayoutData } from '../types'
 
-export function SummaryPanel({ layout }: { layout: LayoutData }): React.JSX.Element {
-  const summary = useMemo(() => computeSummary(layout), [layout])
+export function SummaryPanel({ layout, bonusFootprint = 0 }: { layout: LayoutData; bonusFootprint?: number }): React.JSX.Element {
+  const summary = useMemo(() => computeSummary(layout, bonusFootprint), [layout, bonusFootprint])
 
   return (
     <div className="summary-panel">
@@ -27,10 +28,11 @@ export function SummaryPanel({ layout }: { layout: LayoutData }): React.JSX.Elem
   )
 }
 
-export function MaterialsPanel({ layout }: { layout: LayoutData }): React.JSX.Element {
+export function MaterialsPanel({ layout, selectedIds }: { layout: LayoutData; selectedIds?: Set<number> | null }): React.JSX.Element {
   const [collapsed, setCollapsed] = useState(true)
-  const summary = useMemo(() => computeSummary(layout), [layout])
-  const matEntries = Object.entries(summary.materials).sort((a, b) => b[1] - a[1])
+  const hasSelection = !!selectedIds && selectedIds.size > 0
+  const summary = useMemo(() => computeSummary(layout, 0, hasSelection ? selectedIds : null), [layout, hasSelection, selectedIds])
+  const matEntries = Object.entries(summary.materials).sort((a, b) => a[0].localeCompare(b[0], undefined, { sensitivity: 'base' }))
 
   return (
     <div className={`materials-panel${collapsed ? ' collapsed' : ''}`}>
@@ -39,13 +41,18 @@ export function MaterialsPanel({ layout }: { layout: LayoutData }): React.JSX.El
           <span className="chevron">{collapsed ? '▸' : '▾'}</span>
           <span>Materials required</span>
         </div>
+        {hasSelection && (
+          <div className="panel-toggle-stats">
+            <span className="panel-toggle-badge">{selectedIds!.size} selected</span>
+          </div>
+        )}
       </div>
       {!collapsed && (
         <div className="panel-body">
           {matEntries.length === 0 ? (
             <div className="row">
               <span>—</span>
-              <span>place buildings to see totals</span>
+              <span>{hasSelection ? 'selected buildings need no materials' : 'place buildings to see totals'}</span>
             </div>
           ) : (
             matEntries.map(([m, v]) => (
@@ -61,9 +68,10 @@ export function MaterialsPanel({ layout }: { layout: LayoutData }): React.JSX.El
   )
 }
 
-export function PowerBreakdownPanel({ layout }: { layout: LayoutData }): React.JSX.Element {
+export function PowerBreakdownPanel({ layout, selectedIds }: { layout: LayoutData; selectedIds?: Set<number> | null }): React.JSX.Element {
   const [collapsed, setCollapsed] = useState(true)
-  const summary = useMemo(() => computeSummary(layout), [layout])
+  const hasSelection = !!selectedIds && selectedIds.size > 0
+  const summary = useMemo(() => computeSummary(layout, 0, hasSelection ? selectedIds : null), [layout, hasSelection, selectedIds])
   const entries = Object.entries(summary.powerByType)
     .filter(([, pw]) => pw !== 0)
     .map(([key, pw]) => [BMAP[key]?.name || key, pw] as [string, number])
@@ -76,13 +84,18 @@ export function PowerBreakdownPanel({ layout }: { layout: LayoutData }): React.J
           <span className="chevron">{collapsed ? '▸' : '▾'}</span>
           <span>Power breakdown</span>
         </div>
+        {hasSelection && (
+          <div className="panel-toggle-stats">
+            <span className="panel-toggle-badge">{selectedIds!.size} selected</span>
+          </div>
+        )}
       </div>
       {!collapsed && (
         <div className="panel-body">
           {entries.length === 0 ? (
             <div className="row">
               <span>—</span>
-              <span>place buildings to see power usage</span>
+              <span>{hasSelection ? 'selected buildings use no power' : 'place buildings to see power usage'}</span>
             </div>
           ) : (
             <>
@@ -107,9 +120,10 @@ export function PowerBreakdownPanel({ layout }: { layout: LayoutData }): React.J
   )
 }
 
-export function CountsPanel({ layout }: { layout: LayoutData }): React.JSX.Element {
+export function CountsPanel({ layout, selectedIds }: { layout: LayoutData; selectedIds?: Set<number> | null }): React.JSX.Element {
   const [collapsed, setCollapsed] = useState(true)
-  const summary = useMemo(() => computeSummary(layout), [layout])
+  const hasSelection = !!selectedIds && selectedIds.size > 0
+  const summary = useMemo(() => computeSummary(layout, 0, hasSelection ? selectedIds : null), [layout, hasSelection, selectedIds])
   const entries = Object.entries(summary.counts)
     .filter(([, q]) => q > 0)
     .map(([key, q]) => [BMAP[key]?.name || key, q] as [string, number])
@@ -123,13 +137,18 @@ export function CountsPanel({ layout }: { layout: LayoutData }): React.JSX.Eleme
           <span className="chevron">{collapsed ? '▸' : '▾'}</span>
           <span>Building counts</span>
         </div>
+        {hasSelection && (
+          <div className="panel-toggle-stats">
+            <span className="panel-toggle-badge">{selectedIds!.size} selected</span>
+          </div>
+        )}
       </div>
       {!collapsed && (
         <div className="panel-body">
           {entries.length === 0 ? (
             <div className="row">
               <span>—</span>
-              <span>place buildings to see counts</span>
+              <span>{hasSelection ? 'no selected buildings' : 'place buildings to see counts'}</span>
             </div>
           ) : (
             <>
@@ -143,6 +162,88 @@ export function CountsPanel({ layout }: { layout: LayoutData }): React.JSX.Eleme
                 <span>Total buildings</span>
                 <span>{total}</span>
               </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * What this one base consumes and produces per hour, from the recipes its
+ * machines are set to.
+ *
+ * Deliberately per-layout, unlike the Combined Output view which sums every
+ * active base: the question this answers is "is *this* base self-consistent"
+ * — whether a smelter here is being fed by an extractor here. It reuses the
+ * same `computeLayoutOutputRates`/`computeLayoutInputRates` pair that view
+ * builds its totals from, so the two can never disagree about one base.
+ *
+ * Net is shown per material rather than only the two sides, because that is
+ * the number a player acts on: a positive net is exportable surplus, a
+ * negative one is a shortfall this base has to import.
+ */
+export function ProductionRatesPanel({ layout, selectedIds }: { layout: LayoutData; selectedIds?: Set<number> | null }): React.JSX.Element {
+  const [collapsed, setCollapsed] = useState(true)
+  const hasSelection = !!selectedIds && selectedIds.size > 0
+  const onlyIds = hasSelection ? selectedIds : null
+  const outputs = useMemo(() => computeLayoutOutputRates(layout, onlyIds), [layout, onlyIds])
+  const inputs = useMemo(() => computeLayoutInputRates(layout, onlyIds), [layout, onlyIds])
+
+  const rows = useMemo(() => {
+    const names = [...new Set([...Object.keys(outputs), ...Object.keys(inputs)])]
+    // Positive net (surplus) > neutral (net 0) > negative (shortfall), alphabetical within each group
+    // -- grouping by sign is the useful signal here, magnitude within a group isn't.
+    const signGroup = (net: number): number => (net > 0 ? 0 : net < 0 ? 2 : 1)
+    return names
+      .map((name) => {
+        const made = outputs[name] || 0
+        const used = inputs[name] || 0
+        return { name, made, used, net: made - used }
+      })
+      .sort((a, b) => signGroup(a.net) - signGroup(b.net) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+  }, [outputs, inputs])
+
+  return (
+    <div className={`production-rates-panel${collapsed ? ' collapsed' : ''}`}>
+      <div className="panel-toggle" onClick={() => setCollapsed((c) => !c)}>
+        <div className="panel-toggle-main">
+          <span className="chevron">{collapsed ? '▸' : '▾'}</span>
+          <span>Production rates</span>
+        </div>
+        {hasSelection && (
+          <div className="panel-toggle-stats">
+            <span className="panel-toggle-badge">{selectedIds!.size} selected</span>
+          </div>
+        )}
+      </div>
+      {!collapsed && (
+        <div className="panel-body">
+          {rows.length === 0 ? (
+            <div className="row">
+              <span>—</span>
+              <span>{hasSelection ? 'no recipes set on selected machines' : "set recipes on this base's machines to see rates"}</span>
+            </div>
+          ) : (
+            <>
+              <div className="row rates-head">
+                <span>Material</span>
+                <span>Made /hr</span>
+                <span>Used /hr</span>
+                <span>Net /hr</span>
+              </div>
+              {rows.map((r) => (
+                <div className="row rates-row" key={r.name}>
+                  <span>{r.name}</span>
+                  <span>{r.made ? fmt(r.made) : '—'}</span>
+                  <span>{r.used ? fmt(r.used) : '—'}</span>
+                  <span className={r.net > 0 ? 'pos' : r.net < 0 ? 'neg' : undefined}>
+                    {r.net > 0 ? '+' : ''}
+                    {fmt(r.net)}
+                  </span>
+                </div>
+              ))}
             </>
           )}
         </div>

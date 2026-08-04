@@ -55,7 +55,11 @@ select {
   text-transform: uppercase;
 }
 
-.wrap h1 {
+/* Not `.wrap h1` — the Base Planner deliberately skips the `.wrap` max-width
+   container because its grid is full-bleed, and scoping the page title to that
+   container is what left it needing a 34px copy of this rule of its own. Every
+   view has exactly one page title and they all want the same one. */
+h1 {
   font-family: var(--font-heading);
   font-weight: 800;
   font-size: 42px;
@@ -63,6 +67,16 @@ select {
   text-transform: uppercase;
   margin: 4px 0 2px;
   line-height: 1;
+}
+/* Gap below the page title, matching the Base Planner's 16px. Scoped to a
+   direct child of `.wrap` on purpose: that selects exactly the three views
+   whose title stands alone above the content. The Base Planner's h1 sits
+   inside `.bp-header`, a flex row it shares with the layout bar, and already
+   gets its spacing from that row's own margin — this rule must not reach it
+   or the header grows instead. Previously the gap came from `.subtitle`'s
+   margin, so removing the subtitles took the spacing with it. */
+.wrap > h1 {
+  margin-bottom: 16px;
 }
 
 .text-muted {
@@ -78,6 +92,11 @@ select {
   align-items: center;
   justify-content: center;
   z-index: 100;
+}
+/* DialogHost's own overlay -- a confirm/alert raised *from* another modal
+   must sit above it, and DOM order alone would put it underneath. */
+.dialog-host-overlay {
+  z-index: 200;
 }
 .prompt-dialog-panel {
   background: var(--panel);
@@ -158,6 +177,7 @@ select {
   width: 20px;
   height: 15px;
   padding: 0;
+  font-family: var(--font-mono);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -176,4 +196,481 @@ select {
 .select-stepper button:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+/* Flags an unowned recipe without hiding it — see components/OwnershipBadge.tsx. */
+.ownership-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--amber);
+  border-radius: 3px;
+  color: var(--amber);
+  font-size: 10px;
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* Generic text-only toggle button (teal border/text when "on") -- same
+   recipe as .layout-active-toggle, factored out for any new on/off toggle
+   that should look the same, e.g. Ship Planner's Lock/Active buttons
+   (AddedPartsList.tsx). "Hide unowned recipes" used to be one of these
+   (CraftingCalculatorView.tsx) before it moved into SettingsDialog.tsx as a
+   plain checkbox alongside "Show unobtainable items". */
+.toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px 10px;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.toggle-btn:hover {
+  color: var(--text);
+  border-color: var(--amber);
+}
+.toggle-btn.active {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+
+/* Global plain-button style, for components that aren't nested inside any
+   one feature view's own wrapper (e.g. BlueprintManager, SettingsDialog) --
+   every feature view defines its own scoped `.foo-view .btn` with this same
+   look, which wins on specificity inside that view; this is the fallback
+   for everywhere else so `className="btn"` looks consistent app-wide
+   instead of rendering unstyled outside a feature view's own CSS scope. */
+/* The app's one button look, on the bare element rather than on a class.
+   This is the Base Planner's long-standing approach promoted app-wide: it had
+   styled `button` directly while the other three views each kept their own
+   near-copy under `.foo-view .btn`, which had already drifted (Corp Requests
+   ran 5px/9px, two of four omitted `white-space`). Styling the element means a
+   plain `<button>` looks right everywhere instead of only in one view, and
+   there is exactly one place to change it.
+
+   `.btn` stays as an alias so existing markup keeps working and intent stays
+   readable; anything wanting a different look sets its own background/border,
+   which wins on specificity. */
+button,
+.btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 5px;
+  padding: 6px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:hover,
+.btn:hover {
+  color: var(--text);
+  border-color: var(--amber);
+}
+button.primary {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+button.danger:hover {
+  color: var(--red-warn);
+  border-color: var(--red-warn);
+}
+
+.blueprint-manager-panel {
+  width: 560px;
+  max-height: 80vh;
+}
+.module-power-panel {
+  width: 560px;
+  max-height: 80vh;
+}
+.blueprint-manager-bulk-row {
+  display: flex;
+  gap: 8px;
+}
+.blueprint-manager-list {
+  overflow-y: auto;
+  max-height: 50vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 4px;
+}
+.blueprint-manager-item-name {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.blueprint-manager-recipe-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 2px 0 2px 12px;
+  cursor: pointer;
+}
+.blueprint-manager-recipe-via {
+  flex: 1;
+}
+.blueprint-manager-recipe-via .sub {
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+/* Shared recipe-selection popup — see RecipePickerModal.tsx (basePlanner). */
+/* The filter sits inside the actions row, left of Cancel: the list can be
+   hundreds of rows (255 for the Assembler) and a field at the top would
+   scroll away with it. `justify-content: flex-end` on the row already pushes
+   Cancel right, so the input only needs to claim the remaining space. */
+.recipe-picker-actions {
+  align-items: center;
+}
+.recipe-picker-filter {
+  flex: 1;
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.recipe-picker-filter:focus {
+  outline: 1.5px solid var(--teal);
+  border-color: var(--teal);
+}
+
+.recipe-picker-panel {
+  width: 480px;
+  max-height: 80vh;
+}
+.recipe-picker-list {
+  overflow-y: auto;
+  max-height: 55vh;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 4px;
+}
+.recipe-picker-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  cursor: pointer;
+  color: var(--text);
+}
+.recipe-picker-row:hover {
+  border-color: var(--teal);
+}
+.recipe-picker-row--selected {
+  border-color: var(--teal);
+  background: rgba(79, 214, 196, 0.08);
+}
+.recipe-picker-output {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+.recipe-picker-detail {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Goal-directed Auto-Fill — see AutoFillModal.tsx (shipPlanner). */
+.autofill-panel {
+  width: 520px;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.autofill-note {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+.autofill-owned-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+.autofill-note--warning {
+  color: var(--amber);
+}
+.autofill-objective-row,
+.autofill-effort-row,
+.autofill-constraint-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.autofill-objective-row select,
+.autofill-effort-row select,
+.autofill-constraint-row select,
+.autofill-constraint-row input[type='number'] {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 5px;
+  padding: 6px 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.autofill-objective-row select:first-child {
+  flex: 0 0 120px;
+}
+.autofill-effort-label {
+  flex: 0 0 120px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.autofill-progress-bar {
+  height: 6px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.autofill-progress-fill {
+  height: 100%;
+  background: var(--teal);
+  transition: width 0.2s linear;
+}
+.autofill-objective-bounds-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+.autofill-objective-bounds-row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.autofill-objective-bounds-row input[type='number'] {
+  width: 90px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 5px;
+  padding: 6px 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.autofill-constraint-row select:first-child {
+  flex: 1;
+}
+.autofill-constraint-row input[type='number'] {
+  width: 90px;
+}
+.autofill-diff-list {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.autofill-diff-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+.autofill-diff-row:first-child {
+  border-top: none;
+}
+.autofill-ratio-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-alt);
+}
+.autofill-ratio-side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.autofill-ratio-side-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.autofill-ratio-side select[multiple] {
+  height: 80px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 5px;
+  padding: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.autofill-ratio-op {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-top: 18px;
+}
+.autofill-ratio-op select,
+.autofill-ratio-op input[type='number'] {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 5px;
+  padding: 6px 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  width: 70px;
+  text-align: center;
+}
+
+/* Reorder modal — shared by base layouts, ship builds and crafting plans, so
+   it lives here unscoped rather than under any one view's selector. It used to
+   sit in basePlanner.css scoped to `.base-planner-view`, which is how the Ship
+   Planner's copy of the markup shipped with no styling at all. */
+.reorder-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 12, 15, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+.reorder-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  width: 360px;
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+}
+.reorder-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.reorder-header button {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 6px;
+  line-height: 1;
+}
+.reorder-header button:hover {
+  color: var(--text);
+}
+.reorder-list {
+  overflow-y: auto;
+  padding: 8px;
+}
+.reorder-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 6px;
+  cursor: grab;
+}
+.reorder-row .nm {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reorder-row.active {
+  background: rgba(79, 214, 196, 0.08);
+}
+.reorder-row.dragging {
+  opacity: 0.5;
+}
+.reorder-btns {
+  display: flex;
+  gap: 4px;
+}
+.reorder-btns button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  line-height: 1;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.reorder-btns button:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--amber);
+}
+.reorder-btns button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Corp licences sit below the permit list in the same dialog but are a
+   separate kind of thing (LP, corp-owned, numeric effect), so they get a
+   rule and heading rather than blending into the scrolling list above. */
+.corp-license-section {
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.corp-license-heading {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 6px;
 }

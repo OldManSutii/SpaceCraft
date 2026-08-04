@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useCorpRequestsStore } from '../store'
+import { REQUESTS } from '../data'
 
 // The store's persist middleware auto-hydrates once, asynchronously, the
 // moment this module is first imported (racing against this file's own
@@ -10,7 +11,16 @@ import { useCorpRequestsStore } from '../store'
 beforeEach(async () => {
   await useCorpRequestsStore.persist.rehydrate()
   useCorpRequestsStore.setState({
-    state: { deadline: Date.now() + 1000, delivered: {}, active: {}, location: {}, uiCollapsed: {}, customRequests: [] },
+    state: {
+      deadline: Date.now() + 1000,
+      delivered: {},
+      active: {},
+      location: {},
+      uiCollapsed: {},
+      customRequests: [],
+      removedRequests: [],
+      requestOverrides: {}
+    },
     hydrated: true,
     flashMessage: ''
   })
@@ -141,6 +151,95 @@ describe('importRequests', () => {
     const secondResult = useCorpRequestsStore.getState().importRequests([{ ...brandNewReq, id: 'a-different-id' }], 'helicon')
     expect(secondResult.added).toEqual([])
     expect(secondResult.skipped.map((r) => r.id)).toEqual(['imp-brand-new'])
+  })
+})
+
+describe('removeRequest', () => {
+  const custom = {
+    id: 'imp-removable',
+    title: 'Removable',
+    color: 'var(--teal)',
+    active: true,
+    locations: ['helicon'],
+    items: [{ id: 'imp-removable-1', name: 'Some Widget', needed: 42 }]
+  }
+
+  it('drops an imported request from customRequests without leaving a tombstone', () => {
+    useCorpRequestsStore.getState().importRequests([custom], 'helicon')
+    useCorpRequestsStore.getState().removeRequest('imp-removable')
+
+    const s = useCorpRequestsStore.getState()
+    expect(s.state.customRequests).toEqual([])
+    expect(s.state.removedRequests).toEqual([])
+    expect(s.allRequests().some((r) => r.id === 'imp-removable')).toBe(false)
+  })
+
+  it('records a bundled request as removed, since data.ts hands it back on every load', () => {
+    const bundledId = REQUESTS[0].id
+    useCorpRequestsStore.getState().removeRequest(bundledId)
+
+    const s = useCorpRequestsStore.getState()
+    expect(s.state.removedRequests).toEqual([bundledId])
+    expect(s.allRequests().some((r) => r.id === bundledId)).toBe(false)
+    // active/location entries go with it, so re-normalizing can't resurrect a dangling row.
+    expect(s.state.active[bundledId]).toBeUndefined()
+    expect(s.state.location[bundledId]).toBeUndefined()
+  })
+
+  it('does not record the same bundled id twice', () => {
+    const bundledId = REQUESTS[0].id
+    useCorpRequestsStore.getState().removeRequest(bundledId)
+    useCorpRequestsStore.getState().removeRequest(bundledId)
+    expect(useCorpRequestsStore.getState().state.removedRequests).toEqual([bundledId])
+  })
+
+  it('discards a bundled request\'s override too, so re-adding it can never revive stale edits', () => {
+    const bundled = REQUESTS[0]
+    useCorpRequestsStore.getState().updateRequest(bundled.id, { ...bundled, title: 'Edited' })
+    useCorpRequestsStore.getState().removeRequest(bundled.id)
+    expect(useCorpRequestsStore.getState().state.requestOverrides?.[bundled.id]).toBeUndefined()
+  })
+})
+
+describe('updateRequest', () => {
+  it('edits an imported request in place rather than creating an override', () => {
+    const custom = {
+      id: 'imp-editable',
+      title: 'Editable',
+      color: 'var(--teal)',
+      active: true,
+      locations: ['helicon'],
+      items: [{ id: 'imp-editable-1', name: 'Some Widget', needed: 42 }]
+    }
+    useCorpRequestsStore.getState().importRequests([custom], 'helicon')
+    useCorpRequestsStore.getState().updateRequest('imp-editable', { ...custom, title: 'Renamed' })
+
+    const s = useCorpRequestsStore.getState()
+    expect(s.state.customRequests[0].title).toBe('Renamed')
+    expect(s.state.requestOverrides).toEqual({})
+  })
+
+  it('overrides a bundled request without touching data.ts, and allRequests serves the override', () => {
+    const bundled = REQUESTS[0]
+    useCorpRequestsStore.getState().updateRequest(bundled.id, {
+      ...bundled,
+      title: 'My Version',
+      items: [{ id: bundled.items[0].id, name: 'Renamed Item', needed: 5 }]
+    })
+
+    const served = useCorpRequestsStore.getState().allRequests().find((r) => r.id === bundled.id)
+    expect(served?.title).toBe('My Version')
+    expect(served?.items).toEqual([{ id: bundled.items[0].id, name: 'Renamed Item', needed: 5 }])
+    // The source definition is untouched — the override is a layer, not a mutation.
+    expect(REQUESTS[0].title).toBe(bundled.title)
+  })
+
+  it('keeps the original id even when the caller supplies a different one', () => {
+    const bundled = REQUESTS[0]
+    useCorpRequestsStore.getState().updateRequest(bundled.id, { ...bundled, id: 'something-else' })
+    const s = useCorpRequestsStore.getState()
+    expect(s.state.requestOverrides?.[bundled.id]?.id).toBe(bundled.id)
+    expect(s.allRequests().some((r) => r.id === 'something-else')).toBe(false)
   })
 })
 

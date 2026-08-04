@@ -64,9 +64,6 @@ export default function CorpRequestsView(): React.JSX.Element {
     <div className="corp-requests-view wrap">
       <div className="eyebrow">SPACE CRAFT // LOGISTICS DIVISION</div>
       <h1>Corp Requests</h1>
-      <div className="subtitle">
-        Weekly delivery manifest — {activeReqCount} open contract{activeReqCount === 1 ? '' : 's'}
-      </div>
 
       <Countdown />
 

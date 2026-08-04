@@ -45,4 +45,13 @@ export interface CorpRequestsState {
   /** User-imported requests (e.g. via the screenshot-import tool) — kept separate from the
    *  bundled, hand-curated REQUESTS list in data.ts since that's static source code. */
   customRequests: CorpRequestDef[]
+  /** Ids of bundled requests the user deleted. A bundled request lives in source code and can't
+   *  be removed from the array, so removal is recorded here and applied as a filter — the same
+   *  reason edits go through `requestOverrides` rather than mutating the definition. */
+  removedRequests?: string[]
+  /** reqId -> user-edited replacement for a bundled request's definition. Stored whole rather
+   *  than as a field-level patch so a later data.ts change never half-applies: an overridden
+   *  request is entirely the user's, which is what they asked for when they edited it. Custom
+   *  requests aren't in here — they're editable in place, in `customRequests`. */
+  requestOverrides?: Record<string, CorpRequestDef>
 }

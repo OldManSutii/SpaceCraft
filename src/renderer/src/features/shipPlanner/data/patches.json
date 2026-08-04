@@ -1,0 +1,1076 @@
+[
+  {
+    "key": "system__module-patch-system-i",
+    "itemName": "Module Patch: System I",
+    "family": "System",
+    "group": "Patch_SystemIntegration",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "systemRequirements",
+        "value": -5,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "system__module-patch-system-ii",
+    "itemName": "Module Patch: System II",
+    "family": "System",
+    "group": "Patch_SystemIntegration",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": "systemRequirements",
+        "value": -10,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "system__module-patch-system-iii",
+    "itemName": "Module Patch: System III",
+    "family": "System",
+    "group": "Patch_SystemIntegration",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": "systemRequirements",
+        "value": -20,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "heatabsorber__module-patch-heat-absorber-i",
+    "itemName": "Module Patch: Heat Absorber I",
+    "family": "HeatAbsorber",
+    "group": "Patch_HeatAbsorber",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "activeHeatGeneration",
+        "value": -15,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "boostHeatGeneration",
+        "value": -15,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "heatabsorber__module-patch-heat-absorber-ii",
+    "itemName": "Module Patch: Heat Absorber II",
+    "family": "HeatAbsorber",
+    "group": "Patch_HeatAbsorber",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": "activeHeatGeneration",
+        "value": -30,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "boostHeatGeneration",
+        "value": -30,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "heatabsorber__module-patch-heat-absorber-iii",
+    "itemName": "Module Patch: Heat Absorber III",
+    "family": "HeatAbsorber",
+    "group": "Patch_HeatAbsorber",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": "activeHeatGeneration",
+        "value": -60,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "boostHeatGeneration",
+        "value": -60,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "powerefficiency__module-patch-power-efficiency-i",
+    "itemName": "Module Patch: Power Efficiency I",
+    "family": "PowerEfficiency",
+    "group": "Patch_PowerEfficiency",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": null,
+        "value": -10,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "powerUsage",
+        "value": -10,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "boostPowerConsumption",
+        "value": -10,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "powerConsumption",
+        "value": -10,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "regenPowerConsumption",
+        "value": -10,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "powerefficiency__module-patch-power-efficiency-ii",
+    "itemName": "Module Patch: Power Efficiency II",
+    "family": "PowerEfficiency",
+    "group": "Patch_PowerEfficiency",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": null,
+        "value": -20,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "powerUsage",
+        "value": -20,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "boostPowerConsumption",
+        "value": -20,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "powerConsumption",
+        "value": -20,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "regenPowerConsumption",
+        "value": -20,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "powerefficiency__module-patch-power-efficiency-iii",
+    "itemName": "Module Patch: Power Efficiency III",
+    "family": "PowerEfficiency",
+    "group": "Patch_PowerEfficiency",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": null,
+        "value": -40,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "powerUsage",
+        "value": -40,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "boostPowerConsumption",
+        "value": -40,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "powerConsumption",
+        "value": -40,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "regenPowerConsumption",
+        "value": -40,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "fuelefficiency__module-patch-fuel-efficiency-i",
+    "itemName": "Module Patch: Fuel Efficiency I",
+    "family": "FuelEfficiency",
+    "group": "Patch_FuelEfficiency",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "fuelConsumption",
+        "value": -5,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "fuelefficiency__module-patch-fuel-efficiency-ii",
+    "itemName": "Module Patch: Fuel Efficiency II",
+    "family": "FuelEfficiency",
+    "group": "Patch_FuelEfficiency",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": "fuelConsumption",
+        "value": -10,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "fuelefficiency__module-patch-fuel-efficiency-iii",
+    "itemName": "Module Patch: Fuel Efficiency III",
+    "family": "FuelEfficiency",
+    "group": "Patch_FuelEfficiency",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": "fuelConsumption",
+        "value": -20,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "battery__battery-patch-overload-i",
+    "itemName": "Battery Patch: Overload I",
+    "family": "Battery",
+    "group": "Patch_BatteryMultiplicator",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "powerStorage",
+        "value": 25,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "battery__battery-patch-overload-ii",
+    "itemName": "Battery Patch: Overload II",
+    "family": "Battery",
+    "group": "Patch_BatteryMultiplicator",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": "powerStorage",
+        "value": 50,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "battery__battery-patch-overload-iii",
+    "itemName": "Battery Patch: Overload III",
+    "family": "Battery",
+    "group": "Patch_BatteryMultiplicator",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": "powerStorage",
+        "value": 100,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "weapon__weapon-patch-precision-i",
+    "itemName": "Weapon Patch: Precision I",
+    "family": "Weapon",
+    "group": "Patch_PrecisionTargeting",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "accuracy",
+        "value": 10,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "weapon__weapon-patch-precision-ii",
+    "itemName": "Weapon Patch: Precision II",
+    "family": "Weapon",
+    "group": "Patch_PrecisionTargeting",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": "accuracy",
+        "value": 20,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "weapon__weapon-patch-precision-iii",
+    "itemName": "Weapon Patch: Precision III",
+    "family": "Weapon",
+    "group": "Patch_PrecisionTargeting",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": "accuracy",
+        "value": 40,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "weapon__weapon-patch-wild-shot-i",
+    "itemName": "Weapon Patch: Wild Shot I",
+    "family": "Weapon",
+    "group": "Patch_WildShot",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "structuralDamage",
+        "value": 15,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "reliability",
+        "value": -13,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "weapon__weapon-patch-wild-shot-ii",
+    "itemName": "Weapon Patch: Wild Shot II",
+    "family": "Weapon",
+    "group": "Patch_WildShot",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": "structuralDamage",
+        "value": 30,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "reliability",
+        "value": -23,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "weapon__weapon-patch-wild-shot-iii",
+    "itemName": "Weapon Patch: Wild Shot III",
+    "family": "Weapon",
+    "group": "Patch_WildShot",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": "structuralDamage",
+        "value": 60,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "reliability",
+        "value": -37,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "weapon__weapon-patch-sure-shot-i",
+    "itemName": "Weapon Patch: Sure Shot I",
+    "family": "Weapon",
+    "group": "Patch_SureShot",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "reliability",
+        "value": 0.1,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "weapon__weapon-patch-sure-shot-ii",
+    "itemName": "Weapon Patch: Sure Shot II",
+    "family": "Weapon",
+    "group": "Patch_SureShot",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": "reliability",
+        "value": 0.2,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "weapon__weapon-patch-sure-shot-iii",
+    "itemName": "Weapon Patch: Sure Shot III",
+    "family": "Weapon",
+    "group": "Patch_SureShot",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": "reliability",
+        "value": 0.4,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "ftlengine__ftl-patch-edge-explorer-i",
+    "itemName": "FTL Patch: Edge Explorer I",
+    "family": "FTLEngine",
+    "group": "Patch_EdgeExplorer",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": null,
+        "value": 1,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "ftlengine__ftl-patch-edge-explorer-ii",
+    "itemName": "FTL Patch: Edge Explorer II",
+    "family": "FTLEngine",
+    "group": "Patch_EdgeExplorer",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": null,
+        "value": 2,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "ftlengine__ftl-patch-mag-plasma-i",
+    "itemName": "FTL Patch: Mag-Plasma I",
+    "family": "FTLEngine",
+    "group": "Patch_Magplasma",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": null,
+        "value": -5,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "ftlengine__ftl-patch-mag-plasma-ii",
+    "itemName": "FTL Patch: Mag-Plasma II",
+    "family": "FTLEngine",
+    "group": "Patch_Magplasma",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": null,
+        "value": -10,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "ftlengine__ftl-patch-mag-plasma-iii",
+    "itemName": "FTL Patch: Mag-Plasma III",
+    "family": "FTLEngine",
+    "group": "Patch_Magplasma",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": null,
+        "value": -20,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "ftlengine__ftl-patch-light-dodging-i",
+    "itemName": "FTL Patch: Light Dodging I",
+    "family": "FTLEngine",
+    "group": "Patch_FTLDodge",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": null,
+        "value": 15,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "ftlengine__ftl-patch-light-dodging-ii",
+    "itemName": "FTL Patch: Light Dodging II",
+    "family": "FTLEngine",
+    "group": "Patch_FTLDodge",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": null,
+        "value": 30,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "ftlengine__ftl-patch-light-dodging-iii",
+    "itemName": "FTL Patch: Light Dodging III",
+    "family": "FTLEngine",
+    "group": "Patch_FTLDodge",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": null,
+        "value": 60,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "ftlengine__ftl-patch-charted-skies-i",
+    "itemName": "FTL Patch: Charted Skies I",
+    "family": "FTLEngine",
+    "group": "Patch_Charted",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": null,
+        "value": -10,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "ftlengine__ftl-patch-charted-skies-ii",
+    "itemName": "FTL Patch: Charted Skies II",
+    "family": "FTLEngine",
+    "group": "Patch_Charted",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": null,
+        "value": -20,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "ftlengine__ftl-patch-charted-skies-iii",
+    "itemName": "FTL Patch: Charted Skies III",
+    "family": "FTLEngine",
+    "group": "Patch_Charted",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": null,
+        "value": -40,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-mining-tier-i",
+    "itemName": "Laser Patch: Mining Tier I",
+    "family": "Laser",
+    "group": "Patch_MiningTier",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "miningTier",
+        "value": 1,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-mining-tier-ii",
+    "itemName": "Laser Patch: Mining Tier II",
+    "family": "Laser",
+    "group": "Patch_MiningTier",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": "miningTier",
+        "value": 2,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-last-yield-i",
+    "itemName": "Laser Patch: Last Yield I",
+    "family": "Laser",
+    "group": "Patch_LastYield",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "miningLastYield",
+        "value": 1,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-mining-power-i",
+    "itemName": "Laser Patch: Mining Power I",
+    "family": "Laser",
+    "group": "Patch_MiningPower",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "miningPower",
+        "value": 20,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-mining-power-ii",
+    "itemName": "Laser Patch: Mining Power II",
+    "family": "Laser",
+    "group": "Patch_MiningPower",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": "miningPower",
+        "value": 40,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-mining-power-iii",
+    "itemName": "Laser Patch: Mining Power III",
+    "family": "Laser",
+    "group": "Patch_MiningPower",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": "miningPower",
+        "value": 80,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-increased-output-i",
+    "itemName": "Laser Patch: Increased Output I",
+    "family": "Laser",
+    "group": "Patch_IncreasedOutput",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "miningOutputIncrease",
+        "value": 25,
+        "percent": false,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-increased-output-ii",
+    "itemName": "Laser Patch: Increased Output II",
+    "family": "Laser",
+    "group": "Patch_IncreasedOutput",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": "miningOutputIncrease",
+        "value": 50,
+        "percent": false,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-increased-output-iii",
+    "itemName": "Laser Patch: Increased Output III",
+    "family": "Laser",
+    "group": "Patch_IncreasedOutput",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": "miningOutputIncrease",
+        "value": 100,
+        "percent": false,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-rare-find-i",
+    "itemName": "Laser Patch: Rare Find I",
+    "family": "Laser",
+    "group": "Patch_RareFind",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "miningSecondaryChanceIncrease",
+        "value": 1.5,
+        "percent": false,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-rare-find-ii",
+    "itemName": "Laser Patch: Rare Find II",
+    "family": "Laser",
+    "group": "Patch_RareFind",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": "miningSecondaryChanceIncrease",
+        "value": 3,
+        "percent": false,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "laser__laser-patch-rare-find-iii",
+    "itemName": "Laser Patch: Rare Find III",
+    "family": "Laser",
+    "group": "Patch_RareFind",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": "miningSecondaryChanceIncrease",
+        "value": 6,
+        "percent": false,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "generator__generator-patch-power-i",
+    "itemName": "Generator Patch: Power I",
+    "family": "Generator",
+    "group": "Patch_PowerProduction",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "powerGeneration",
+        "value": 5,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "generator__generator-patch-power-ii",
+    "itemName": "Generator Patch: Power II",
+    "family": "Generator",
+    "group": "Patch_PowerProduction",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": "powerGeneration",
+        "value": 10,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "generator__generator-patch-power-iii",
+    "itemName": "Generator Patch: Power III",
+    "family": "Generator",
+    "group": "Patch_PowerProduction",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": "powerGeneration",
+        "value": 20,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "radar__radar-patch-range-i",
+    "itemName": "Radar Patch: Range I",
+    "family": "Radar",
+    "group": "Patch_RadarRange",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "maxRange",
+        "value": 25,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "radar__radar-patch-range-ii",
+    "itemName": "Radar Patch: Range II",
+    "family": "Radar",
+    "group": "Patch_RadarRange",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": "maxRange",
+        "value": 50,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "radar__radar-patch-range-iii",
+    "itemName": "Radar Patch: Range III",
+    "family": "Radar",
+    "group": "Patch_RadarRange",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": "maxRange",
+        "value": 100,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "shield__shield-patch-tough-i",
+    "itemName": "Shield Patch: Tough I",
+    "family": "Shield",
+    "group": "Patch_BarrierToughness",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "shieldMaxCharge",
+        "value": 10,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "shield__shield-patch-tough-ii",
+    "itemName": "Shield Patch: Tough II",
+    "family": "Shield",
+    "group": "Patch_BarrierToughness",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": "shieldMaxCharge",
+        "value": 20,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "shield__shield-patch-tough-iii",
+    "itemName": "Shield Patch: Tough III",
+    "family": "Shield",
+    "group": "Patch_BarrierToughness",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": "shieldMaxCharge",
+        "value": 40,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "shield__shield-patch-fast-i",
+    "itemName": "Shield Patch: Fast I",
+    "family": "Shield",
+    "group": "Patch_FastShield",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "regenSpeed",
+        "value": 15,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "regenPowerConsumption",
+        "value": 15,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "shield__shield-patch-fast-ii",
+    "itemName": "Shield Patch: Fast II",
+    "family": "Shield",
+    "group": "Patch_FastShield",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": "regenSpeed",
+        "value": 30,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "regenPowerConsumption",
+        "value": 30,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "shield__shield-patch-fast-iii",
+    "itemName": "Shield Patch: Fast III",
+    "family": "Shield",
+    "group": "Patch_FastShield",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": "regenSpeed",
+        "value": 60,
+        "percent": true,
+        "unit": "%"
+      },
+      {
+        "statKey": "regenPowerConsumption",
+        "value": 60,
+        "percent": true,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "key": "shield__shield-patch-heavy-i",
+    "itemName": "Shield Patch: Heavy I",
+    "family": "Shield",
+    "group": "Patch_HeavyBarrier",
+    "tier": 1,
+    "effects": [
+      {
+        "statKey": "damageNegation",
+        "value": 4,
+        "percent": false,
+        "unit": ""
+      },
+      {
+        "statKey": "powerUsage",
+        "value": 10,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "shield__shield-patch-heavy-ii",
+    "itemName": "Shield Patch: Heavy II",
+    "family": "Shield",
+    "group": "Patch_HeavyBarrier",
+    "tier": 2,
+    "effects": [
+      {
+        "statKey": "damageNegation",
+        "value": 8,
+        "percent": false,
+        "unit": ""
+      },
+      {
+        "statKey": "powerUsage",
+        "value": 20,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "key": "shield__shield-patch-heavy-iii",
+    "itemName": "Shield Patch: Heavy III",
+    "family": "Shield",
+    "group": "Patch_HeavyBarrier",
+    "tier": 3,
+    "effects": [
+      {
+        "statKey": "damageNegation",
+        "value": 16,
+        "percent": false,
+        "unit": ""
+      },
+      {
+        "statKey": "powerUsage",
+        "value": 40,
+        "percent": false,
+        "unit": ""
+      }
+    ]
+  }
+]

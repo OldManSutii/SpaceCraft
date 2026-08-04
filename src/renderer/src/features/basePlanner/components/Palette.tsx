@@ -1,12 +1,42 @@
+import { useState } from 'react'
 import { BUILDINGS, CATEGORY_ORDER } from '../data'
-import type { BuildingDef } from '../types'
+import { resolvePower } from '../layoutLogic'
+import { recipeOptionsForMachine, outputPerHour, BUILDING_TO_MACHINE } from '../../../data/machineRecipes'
+import { fmt } from '../../craftingCalculator/format'
+import { useOwnedRecipes } from '../../../components/useOwnedRecipes'
+import OwnershipBadge from '../../../components/OwnershipBadge'
+import type { BuildingDef, PlacedSettings } from '../types'
 import BuildingIcon from './BuildingIcon'
 import OverlayCounters from './OverlayCounters'
+import RecipePickerModal from './RecipePickerModal'
 
-function powerLabel(b: BuildingDef): string {
-  if (b.config) return '⚡ varies'
-  if (b.power === 0) return ' '
-  return b.power < 0 ? `⚡+${-b.power}` : `⚡-${b.power}`
+/** Builds the same settings shape a placed instance would carry, from whatever's currently armed in the palette — lets resolvePower() (layoutLogic.ts) preview real power for a not-yet-placed building instead of a vague "varies" placeholder. */
+function armedSettingsFor(
+  b: BuildingDef,
+  armedVariantChoice: Record<string, string>,
+  armedMaterialChoice: Record<string, string>,
+  armedOptionsChoice: Record<string, Record<string, string>>,
+  armedRecipeChoice: Record<string, string>
+): PlacedSettings | undefined {
+  const config = b.config
+  if (!config) return undefined
+  if (config.type === 'variant') {
+    return { [config.field]: armedVariantChoice[b.key] || config.default, material: armedMaterialChoice[b.key] || undefined }
+  }
+  if (config.type === 'options') {
+    const settings: PlacedSettings = {}
+    for (const f of config.fields) settings[f.key] = armedOptionsChoice[b.key]?.[f.key] || f.default
+    return settings
+  }
+  if (config.type === 'recipe') {
+    return { [config.field]: armedRecipeChoice[b.key] || config.default }
+  }
+  return undefined
+}
+
+function powerLabel(pw: number): string {
+  if (pw === 0) return ' '
+  return pw < 0 ? `⚡+${-pw}` : `⚡-${pw}`
 }
 function footprintLabel(b: BuildingDef): string {
   if (b.footprint === 0) return ''
@@ -18,20 +48,30 @@ export default function Palette({
   armedVariantChoice,
   armedMaterialChoice,
   armedOptionsChoice,
+  armedRecipeChoice,
   onArm,
+  isCorpBase,
   onSetVariant,
   onSetMaterial,
-  onSetOption
+  onSetOption,
+  onSetRecipe
 }: {
   armedKey: string | null
   armedVariantChoice: Record<string, string>
   armedMaterialChoice: Record<string, string>
   armedOptionsChoice: Record<string, Record<string, string>>
+  armedRecipeChoice: Record<string, string>
   onArm: (key: string) => void
+  /** Whether the open layout is a corporation base — corpOnly buildings are shown but not armable elsewhere. */
+  isCorpBase: boolean
   onSetVariant: (key: string, value: string) => void
   onSetMaterial: (key: string, value: string) => void
   onSetOption: (key: string, fieldKey: string, value: string) => void
+  onSetRecipe: (key: string, value: string) => void
 }): React.JSX.Element {
+  const { isOwned } = useOwnedRecipes()
+  const [recipePickerFor, setRecipePickerFor] = useState<{ buildingKey: string; machineName: string } | null>(null)
+
   return (
     <div id="palette" className="palette">
       {CATEGORY_ORDER.map((cat) => {
@@ -44,9 +84,26 @@ export default function Palette({
               const isVariant = b.config?.type === 'variant'
               const typeVal = isVariant ? armedVariantChoice[b.key] || (b.config as { default: string }).default : undefined
               const matsMap = isVariant && typeVal ? b.config?.type === 'variant' && b.config.options[typeVal]?.materials : undefined
+              const settings = armedSettingsFor(b, armedVariantChoice, armedMaterialChoice, armedOptionsChoice, armedRecipeChoice)
+              const pw = resolvePower(b, settings)
 
+              const isRecipe = b.config?.type === 'recipe'
+              const machineName = isRecipe ? BUILDING_TO_MACHINE[b.name] || b.name : ''
+              const recipeOptions = isRecipe ? recipeOptionsForMachine(machineName) : []
+              const selectedRecipeKey = isRecipe ? armedRecipeChoice[b.key] || (b.config as { default: string }).default : ''
+              const selectedRecipe = recipeOptions.find((o) => o.key === selectedRecipeKey)
+
+              // Shown but not armable off a corp base, rather than hidden:
+              // the player should be able to see what a corp base would let
+              // them build before deciding to mark one.
+              const corpBlocked = !!b.corpOnly && !isCorpBase
               return (
-                <div key={b.key} className={`item${armedKey === b.key ? ' armed' : ''}`} onClick={() => onArm(b.key)}>
+                <div
+                  key={b.key}
+                  className={`item${armedKey === b.key ? ' armed' : ''}${corpBlocked ? ' item--corp-locked' : ''}`}
+                  title={corpBlocked ? `${b.name} can only be built on a base marked as a Corp Base.` : undefined}
+                  onClick={() => !corpBlocked && onArm(b.key)}
+                >
                   <div className="ic">
                     <BuildingIcon def={b} variantVal={typeVal} material={armedMaterialChoice[b.key]} />
                   </div>
@@ -57,7 +114,7 @@ export default function Palette({
                     </div>
                   </div>
                   <div className="stats">
-                    <div className={`pw${b.config ? '' : b.power < 0 ? ' gen' : b.power > 0 ? ' use' : ''}`}>{powerLabel(b)}</div>
+                    <div className={`pw${pw < 0 ? ' gen' : pw > 0 ? ' use' : ''}`}>{powerLabel(pw)}</div>
                     <div className={`fp${b.footprint < 0 ? ' gen' : b.footprint > 0 ? ' use' : ''}`}>{footprintLabel(b)}</div>
                   </div>
                   {isVariant && b.config?.type === 'variant' && (
@@ -110,6 +167,31 @@ export default function Palette({
                         ))}
                       </select>
                     ))}
+                  {isRecipe && (
+                    <>
+                      <button
+                        type="button"
+                        className="prep-variant btn"
+                        title="Recipe to place with"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setRecipePickerFor({ buildingKey: b.key, machineName })
+                        }}
+                      >
+                        {selectedRecipe ? selectedRecipe.itemName : '— choose a recipe —'}
+                      </button>
+                      {selectedRecipe && (
+                        <span
+                          className="recipe-output-info"
+                          title="Raw output at 100% uptime — doesn't account for stalls waiting on inputs"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {fmt(outputPerHour(selectedRecipe.recipe))} {selectedRecipe.itemName}/hr
+                          <OwnershipBadge owned={isOwned(selectedRecipe.key)} />
+                        </span>
+                      )}
+                    </>
+                  )}
                 </div>
               )
             })}
@@ -120,6 +202,15 @@ export default function Palette({
       <div className="cat-label">Support Items</div>
       <div className="support-hint">Place-anywhere — just track how many you&apos;re using</div>
       <OverlayCounters />
+
+      {recipePickerFor && (
+        <RecipePickerModal
+          machineName={recipePickerFor.machineName}
+          selectedKey={armedRecipeChoice[recipePickerFor.buildingKey] || ''}
+          onSelect={(key) => onSetRecipe(recipePickerFor.buildingKey, key)}
+          onClose={() => setRecipePickerFor(null)}
+        />
+      )}
     </div>
   )
 }

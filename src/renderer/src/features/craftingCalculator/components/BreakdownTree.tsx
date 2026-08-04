@@ -6,35 +6,55 @@ import JumpableName from './JumpableName'
 function BreakdownNodeView({
   node,
   depth,
-  onJump
+  onJump,
+  flaggedNames,
+  forcedBreakdownNames
 }: {
   node: BreakdownNode
   depth: number
   onJump: (name: string) => void
+  flaggedNames: Set<string>
+  forcedBreakdownNames: Set<string>
 }): React.JSX.Element {
-  const stock = useCraftingPlansStore((s) => s.activeState().stock[node.name])
-  const setStock = useCraftingPlansStore((s) => s.setStock)
   const setCraftOverride = useCraftingPlansStore((s) => s.setCraftOverride)
+  const toggleBreakdown = useCraftingPlansStore((s) => s.toggleBreakdown)
+  // A flagged item's own recursion here is governed by breakdownEnabled, not craftOverride (see
+  // planSummary's ctxForTree doc comment) -- writing through setCraftOverride for one would silently
+  // do nothing, since buildCraftsRequired never reads craftOverride for a flagged name.
+  const isFlagged = flaggedNames.has(node.name)
+  const isForced = forcedBreakdownNames.has(node.name)
+
+  function handleToggle(nextChecked: boolean): void {
+    if (isFlagged) toggleBreakdown(node.name)
+    else setCraftOverride(node.name, nextChecked)
+  }
 
   let statusEl: React.JSX.Element
-  let stockInputEl: React.JSX.Element | null = null
   let craftToggleEl: React.JSX.Element | null = null
 
   if (node.recipe) {
     statusEl = <span className="bd-status craft">craft</span>
     craftToggleEl = (
-      <label className="bd-craft-toggle">
-        <input type="checkbox" checked onChange={(e) => setCraftOverride(node.name, e.target.checked)} />
-        <span>break down</span>
-      </label>
+      <button
+        type="button"
+        className="bd-craft-toggle active"
+        disabled={isForced}
+        title={
+          isForced
+            ? "Covered by stock on its own, but still needed elsewhere in the plan — can't stop breaking this down until that's resolved"
+            : 'Stop breaking this down and acquire it directly instead'
+        }
+        onClick={() => handleToggle(false)}
+      >
+        break down
+      </button>
     )
   } else if (node.acquireOnly) {
     statusEl = <span className="bd-status acquire">acquire {fmt(node.qtyToCraft ?? 0)}×</span>
     craftToggleEl = (
-      <label className="bd-craft-toggle">
-        <input type="checkbox" checked={false} onChange={(e) => setCraftOverride(node.name, e.target.checked)} />
-        <span>break down</span>
-      </label>
+      <button type="button" className="bd-craft-toggle" title="Break this down into its own recipe instead of acquiring it directly" onClick={() => handleToggle(true)}>
+        break down
+      </button>
     )
   } else {
     const qtyToCraft = node.qtyToCraft ?? 0
@@ -44,21 +64,6 @@ function BreakdownNodeView({
       ) : (
         <span className="bd-status acquire">acquire {fmt(qtyToCraft)}×</span>
       )
-    stockInputEl = (
-      <span className="bd-stock">
-        <label>Have</label>
-        <input
-          type="number"
-          min={0}
-          step="any"
-          value={stock ?? 0}
-          onChange={(e) => {
-            const v = parseFloat(e.target.value)
-            setStock(node.name, Number.isNaN(v) || v < 0 ? 0 : v)
-          }}
-        />
-      </span>
-    )
   }
 
   return (
@@ -67,15 +72,13 @@ function BreakdownNodeView({
         <span className="bd-name">
           <JumpableName name={node.name} onJump={onJump} />
         </span>
-        <span className="bd-need">need {fmt(node.qtyNeeded)}×</span>
-        {stockInputEl}
         {statusEl}
         {craftToggleEl}
       </div>
       {node.children.length > 0 && (
         <div className="bd-children">
           {node.children.map((c, i) => (
-            <BreakdownNodeView key={`${c.name}-${i}`} node={c} depth={depth + 1} onJump={onJump} />
+            <BreakdownNodeView key={`${c.name}-${i}`} node={c} depth={depth + 1} onJump={onJump} flaggedNames={flaggedNames} forcedBreakdownNames={forcedBreakdownNames} />
           ))}
         </div>
       )}
@@ -86,10 +89,14 @@ function BreakdownNodeView({
 export default function BreakdownTree({
   trees,
   breakdownItemNames,
+  flaggedNames,
+  forcedBreakdownNames,
   onJump
 }: {
   trees: BreakdownNode[]
   breakdownItemNames: string[]
+  flaggedNames: Set<string>
+  forcedBreakdownNames: Set<string>
   onJump: (name: string) => void
 }): React.JSX.Element | null {
   if (breakdownItemNames.length === 0) return null
@@ -97,7 +104,9 @@ export default function BreakdownTree({
     <details className="bd-panel" open>
       <summary className="bd-panel-title">Full breakdown — combined for {breakdownItemNames.join(', ')}</summary>
       {trees.length ? (
-        trees.map((t, i) => <BreakdownNodeView key={`${t.name}-${i}`} node={t} depth={1} onJump={onJump} />)
+        trees.map((t, i) => (
+          <BreakdownNodeView key={`${t.name}-${i}`} node={t} depth={1} onJump={onJump} flaggedNames={flaggedNames} forcedBreakdownNames={forcedBreakdownNames} />
+        ))
       ) : (
         <div className="plan-empty">No craftable inputs to break down.</div>
       )}

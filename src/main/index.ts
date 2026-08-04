@@ -3,7 +3,8 @@ import { join } from 'node:path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { readStore, writeStore, type StoreName } from './store'
 import { loadWindowBounds, trackWindowBounds } from './windowState'
-import { recognizeText } from './ocr'
+import { recognizeText, recognizeBatch } from './ocr'
+import type { OcrRegion } from './ocrRegions'
 import icon from '../../resources/icon.png?asset'
 
 async function createWindow(): Promise<void> {
@@ -55,7 +56,12 @@ app.whenReady().then(() => {
   ipcMain.handle('store:write', (_event, name: StoreName, data: unknown) =>
     writeStore(name, data)
   )
-  ipcMain.handle('ocr:recognize', (_event, imageBytes: Uint8Array) => recognizeText(imageBytes))
+  ipcMain.handle('ocr:recognize', (_event, imageBytes: Uint8Array, region?: OcrRegion) =>
+    recognizeText(imageBytes, region)
+  )
+  ipcMain.handle('ocr:recognizeBatch', (_event, imagesBytes: Uint8Array[], region?: OcrRegion) =>
+    recognizeBatch(imagesBytes, region)
+  )
 
   createWindow()
 

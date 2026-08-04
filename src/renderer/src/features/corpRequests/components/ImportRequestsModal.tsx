@@ -7,14 +7,35 @@ import {
   makeImportId,
   parseCardText,
   splitIntoCardBlocks,
-  type ParsedCardDraft
+  computeFieldConfidences,
+  type ParsedCardDraft,
+  type FieldConfidences
 } from '../importParsing'
 import type { CorpRequestDef, CorpRequestItem } from '../types'
+import { useEscapeKey } from '../../../lib/useEscapeKey'
+
+/** Below this (0-100), a field gets a visible low-confidence flag in the review UI. */
+const LOW_CONFIDENCE_THRESHOLD = 70
+
+function isLowConfidence(c: number | null | undefined): boolean {
+  return c !== null && c !== undefined && c < LOW_CONFIDENCE_THRESHOLD
+}
+
+/** Small "double-check this" flag next to a field OCR wasn't very sure about — renders nothing when confidence is fine/unknown, per "flag, don't gate." */
+function ConfidenceFlag({ confidence }: { confidence: number | null }): React.JSX.Element | null {
+  if (!isLowConfidence(confidence)) return null
+  return (
+    <span className="import-confidence-flag" title={`OCR was only ${Math.round(confidence!)}% confident about this — double-check it`}>
+      ⚠
+    </span>
+  )
+}
 
 interface DraftItem {
   key: string
   name: string
   needed: string
+  confidence: number | null
 }
 
 interface Draft {
@@ -35,6 +56,8 @@ interface Draft {
    *  automatic exact/near match below when set, so a comparison is always reachable even if
    *  OCR mangled a field badly enough that automatic matching can't find anything on its own. */
   compareId: string
+  /** OCR confidence per field, computed once at parse time — not recomputed on manual edits (once the user has reviewed/fixed a field, the original OCR uncertainty is no longer the concern). */
+  confidences: FieldConfidences
 }
 
 interface ImageEntry {
@@ -43,6 +66,8 @@ interface ImageEntry {
   status: 'processing' | 'done' | 'error'
   error?: string
   cardCount: number
+  /** Tesseract's whole-page confidence estimate for this screenshot (0-100). */
+  confidence?: number
 }
 
 interface MatchInfo {
@@ -65,7 +90,13 @@ function nextKey(prefix: string): string {
   return `${prefix}-${draftKeyCounter}`
 }
 
-function draftFromParsed(parsed: ParsedCardDraft, imageKey: string, imageLabel: string, imageUrl: string): Draft {
+function draftFromParsed(
+  parsed: ParsedCardDraft,
+  confidences: FieldConfidences,
+  imageKey: string,
+  imageLabel: string,
+  imageUrl: string
+): Draft {
   return {
     key: nextKey('draft'),
     imageKey,
@@ -77,10 +108,16 @@ function draftFromParsed(parsed: ParsedCardDraft, imageKey: string, imageLabel: 
     tokens: parsed.rewards.tokens !== null ? String(parsed.rewards.tokens) : '',
     xp: parsed.rewards.xp !== null ? String(parsed.rewards.xp) : '',
     repeatable: false,
-    items: parsed.items.map((i) => ({ key: nextKey('item'), name: i.name, needed: String(i.needed) })),
+    items: parsed.items.map((i, idx) => ({
+      key: nextKey('item'),
+      name: i.name,
+      needed: String(i.needed),
+      confidence: confidences.items[idx] ?? null
+    })),
     checked: true,
     sourceText: parsed.sourceText,
-    compareId: ''
+    compareId: '',
+    confidences
   }
 }
 
@@ -119,7 +156,7 @@ function draftIsValid(draft: Draft): boolean {
 
 function formatRewards(r: CorpRequestDef['rewards']): string {
   if (!r) return 'No reward info'
-  return `₵${r.currency.toLocaleString()} · ${r.tokens.toLocaleString()} ${r.tokenLabel || 'LP'} · +${r.xp} XP`
+  return `${r.currency.toLocaleString()} ₵ · ${r.tokens.toLocaleString()} ${r.tokenLabel || 'LP'} · +${r.xp} XP`
 }
 
 export default function ImportRequestsModal({ open, onClose }: { open: boolean; onClose: () => void }): React.JSX.Element {
@@ -146,24 +183,48 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
   async function handleFiles(fileList: FileList | null): Promise<void> {
     if (!fileList || fileList.length === 0) return
     setResultSummary(null)
-    for (const file of Array.from(fileList)) {
-      const imageKey = nextKey('image')
-      const imageUrl = URL.createObjectURL(file)
-      objectUrls.current.push(imageUrl)
-      setImages((cur) => [...cur, { key: imageKey, name: file.name, status: 'processing', cardCount: 0 }])
-      try {
-        const bytes = new Uint8Array(await file.arrayBuffer())
-        const text = await window.ocr.recognize(bytes)
-        const blocks = splitIntoCardBlocks(text)
-        const parsedDrafts = blocks.map((b) => draftFromParsed(parseCardText(b), imageKey, file.name, imageUrl))
-        setDrafts((cur) => [...cur, ...parsedDrafts])
-        setImages((cur) => cur.map((im) => (im.key === imageKey ? { ...im, status: 'done', cardCount: blocks.length } : im)))
-      } catch (err) {
-        setImages((cur) =>
-          cur.map((im) => (im.key === imageKey ? { ...im, status: 'error', error: (err as Error).message } : im))
-        )
-      }
+    const files = Array.from(fileList)
+    const imageKeys = files.map(() => nextKey('image'))
+    const imageUrls = files.map((file) => {
+      const url = URL.createObjectURL(file)
+      objectUrls.current.push(url)
+      return url
+    })
+    setImages((cur) => [...cur, ...files.map((file, i) => ({ key: imageKeys[i], name: file.name, status: 'processing' as const, cardCount: 0 }))])
+
+    // A bounded worker pool (see recognizeBatch() in src/main/ocr.ts) runs every image in this
+    // selection concurrently rather than one IPC round-trip at a time — a per-image { error }
+    // entry means one bad file never loses the other images' already-completed results.
+    let entries: Awaited<ReturnType<typeof window.ocr.recognizeBatch>>
+    try {
+      const byteArrays = await Promise.all(files.map((f) => f.arrayBuffer().then((b) => new Uint8Array(b))))
+      entries = await window.ocr.recognizeBatch(byteArrays, 'corpRequestsPanel')
+    } catch (err) {
+      setImages((cur) => cur.map((im) => (imageKeys.includes(im.key) ? { ...im, status: 'error', error: (err as Error).message } : im)))
+      return
     }
+
+    entries.forEach((entry, i) => {
+      if ('error' in entry) {
+        setImages((cur) => cur.map((im) => (im.key === imageKeys[i] ? { ...im, status: 'error', error: entry.error } : im)))
+        return
+      }
+      const blocks = splitIntoCardBlocks(entry.text)
+      // Prefer the actual crop OCR read (see OcrResult.croppedImage) over the raw uploaded
+      // screenshot, so the review UI previews what was really recognized rather than the whole
+      // original image. Falls back to the raw upload only if the main process didn't return one
+      // (e.g. an older build without this field) so a draft is never left with no preview at all.
+      const previewUrl = entry.croppedImage ?? imageUrls[i]
+      const parsedDrafts = blocks.map((b) => {
+        const parsed = parseCardText(b)
+        const confidences = computeFieldConfidences(parsed, entry.words)
+        return draftFromParsed(parsed, confidences, imageKeys[i], files[i].name, previewUrl)
+      })
+      setDrafts((cur) => [...cur, ...parsedDrafts])
+      setImages((cur) =>
+        cur.map((im) => (im.key === imageKeys[i] ? { ...im, status: 'done', cardCount: blocks.length, confidence: entry.confidence } : im))
+      )
+    })
   }
 
   function updateDraft(key: string, patch: Partial<Draft>): void {
@@ -178,7 +239,9 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
 
   function addItemRow(draftKey: string): void {
     setDrafts((cur) =>
-      cur.map((d) => (d.key === draftKey ? { ...d, items: [...d.items, { key: nextKey('item'), name: '', needed: '' }] } : d))
+      cur.map((d) =>
+        d.key === draftKey ? { ...d, items: [...d.items, { key: nextKey('item'), name: '', needed: '', confidence: null }] } : d
+      )
     )
   }
 
@@ -231,6 +294,7 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
   // they always stay visible until they resolve.
   const visibleImages = images.filter((im) => im.status !== 'done' || drafts.some((d) => d.imageKey === im.key))
 
+  useEscapeKey(onClose, open)
   if (!open) return <></>
 
   return (
@@ -288,7 +352,17 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
                 <span>{im.name}</span>
                 <span>
                   {im.status === 'processing' && 'Reading text…'}
-                  {im.status === 'done' && `${im.cardCount} card${im.cardCount === 1 ? '' : 's'} found`}
+                  {im.status === 'done' && (
+                    <>
+                      {im.cardCount} card{im.cardCount === 1 ? '' : 's'} found
+                      {im.confidence !== undefined && (
+                        <span className={isLowConfidence(im.confidence) ? 'import-confidence low' : 'import-confidence'}>
+                          {' '}
+                          — OCR confidence {Math.round(im.confidence)}%
+                        </span>
+                      )}
+                    </>
+                  )}
                   {im.status === 'error' && `Failed: ${im.error}`}
                 </span>
               </div>
@@ -333,6 +407,7 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
                         value={draft.title}
                         onChange={(e) => updateDraft(draft.key, { title: e.target.value })}
                       />
+                      <ConfidenceFlag confidence={draft.confidences.title} />
                       <label className="import-repeatable-toggle">
                         <input
                           type="checkbox"
@@ -385,6 +460,7 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
                       <label>
                         Level
                         <input type="number" min={0} value={draft.level} onChange={(e) => updateDraft(draft.key, { level: e.target.value })} />
+                        <ConfidenceFlag confidence={draft.confidences.level} />
                       </label>
                       <label>
                         Currency
@@ -394,6 +470,7 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
                           value={draft.currency}
                           onChange={(e) => updateDraft(draft.key, { currency: e.target.value })}
                         />
+                        <ConfidenceFlag confidence={draft.confidences.currency} />
                       </label>
                       <label>
                         {draft.repeatable ? 'RP' : 'LP'}
@@ -403,10 +480,12 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
                           value={draft.tokens}
                           onChange={(e) => updateDraft(draft.key, { tokens: e.target.value })}
                         />
+                        <ConfidenceFlag confidence={draft.confidences.tokens} />
                       </label>
                       <label>
                         XP
                         <input type="number" min={0} value={draft.xp} onChange={(e) => updateDraft(draft.key, { xp: e.target.value })} />
+                        <ConfidenceFlag confidence={draft.confidences.xp} />
                       </label>
                     </div>
                     <div className="import-items-table">
@@ -425,6 +504,7 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
                             value={item.needed}
                             onChange={(e) => updateItem(draft.key, item.key, { needed: e.target.value })}
                           />
+                          <ConfidenceFlag confidence={item.confidence} />
                           <button type="button" onClick={() => removeItemRow(draft.key, item.key)}>
                             ✕
                           </button>
@@ -450,7 +530,7 @@ export default function ImportRequestsModal({ open, onClose }: { open: boolean; 
                       </div>
                       <div className="import-compare-rewards">
                         {draft.currency || draft.tokens || draft.xp
-                          ? `₵${draft.currency || '?'} · ${draft.tokens || '?'} ${draft.repeatable ? 'RP' : 'LP'} · +${draft.xp || '?'} XP`
+                          ? `${draft.currency || '?'} ₵ · ${draft.tokens || '?'} ${draft.repeatable ? 'RP' : 'LP'} · +${draft.xp || '?'} XP`
                           : 'No reward info'}
                       </div>
                       <ul className="import-compare-items">

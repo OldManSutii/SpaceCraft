@@ -59,22 +59,10 @@
     "weight": 1,
     "pending": false
   },
-  "Kaolinite": {
-    "category": "Gathering · Nugget",
-    "value": 5,
-    "weight": 1,
-    "pending": false
-  },
   "Elmerium Nugget": {
     "category": "Gathering · Nugget",
     "value": 5.3,
     "weight": 1,
-    "pending": false
-  },
-  "Elmerium Dust": {
-    "category": "Gathering · Shaving",
-    "value": 0.3,
-    "weight": 0.1,
     "pending": false
   },
   "a-Carbon": {
@@ -297,12 +285,6 @@
     "category": "Ship Parts · Non-Craftable",
     "value": 0,
     "weight": 10,
-    "pending": false
-  },
-  "Large Solar Panel": {
-    "category": "Ship Parts · Non-Craftable",
-    "value": 15600,
-    "weight": 50,
     "pending": false
   },
   "Crude Resource Detector": {
@@ -548,12 +530,6 @@
   "Marvelous Gemstone": {
     "category": "Gathering · Luxuries",
     "value": 100,
-    "weight": 0.1,
-    "pending": false
-  },
-  "Turquoise Bead": {
-    "category": "Gathering · Luxuries",
-    "value": 5,
     "weight": 0.1,
     "pending": false
   },

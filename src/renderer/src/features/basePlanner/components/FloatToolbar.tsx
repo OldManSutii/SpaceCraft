@@ -1,5 +1,12 @@
+import { useState } from 'react'
 import { BMAP } from '../data'
 import { useBasePlannerStore } from '../store'
+import { resolvePower } from '../layoutLogic'
+import { recipeOptionsForMachine, outputPerHour, BUILDING_TO_MACHINE } from '../../../data/machineRecipes'
+import { fmt } from '../../craftingCalculator/format'
+import { useOwnedRecipes } from '../../../components/useOwnedRecipes'
+import OwnershipBadge from '../../../components/OwnershipBadge'
+import RecipePickerModal from './RecipePickerModal'
 import type { LayoutData } from '../types'
 
 export default function FloatToolbar({
@@ -17,11 +24,18 @@ export default function FloatToolbar({
 }): React.JSX.Element | null {
   const updateBuildingSettings = useBasePlannerStore((s) => s.updateBuildingSettings)
   const setCustomPower = useBasePlannerStore((s) => s.setCustomPower)
+  const setPoweredOn = useBasePlannerStore((s) => s.setPoweredOn)
+  const { isOwned } = useOwnedRecipes()
+  const [recipePickerOpen, setRecipePickerOpen] = useState(false)
 
   const p = layout.placed.find((x) => x.id === selectedId)
   if (!p) return null
   const def = BMAP[p.key]
   if (!def) return null
+  // Only buildings that can actually contribute power or item rates get a toggle -- a static
+  // decorative/storage building with no power and no config has nothing for it to switch off.
+  const canTogglePower = def.power !== 0 || !!def.config
+  const isOn = p.poweredOn !== false
 
   const left = p.col * layout.cell * zoom
   const top = p.row * layout.cell * zoom - 34
@@ -102,6 +116,58 @@ export default function FloatToolbar({
           )
         })()}
 
+      {def.config?.type === 'recipe' &&
+        (() => {
+          const recipeConfig = def.config
+          const machineName = BUILDING_TO_MACHINE[def.name] || def.name
+          const options = recipeOptionsForMachine(machineName)
+          const selectedKey = p.settings?.[recipeConfig.field] || recipeConfig.default
+          const selected = options.find((o) => o.key === selectedKey)
+          return (
+            <>
+              <button
+                type="button"
+                className="btn"
+                title="Recipe"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setRecipePickerOpen(true)
+                }}
+              >
+                {selected ? selected.itemName : '— choose a recipe —'}
+              </button>
+              {selected && (
+                <span className="recipe-output-info" title="Raw output at 100% uptime — doesn't account for stalls waiting on inputs">
+                  {fmt(outputPerHour(selected.recipe))} {selected.itemName}/hr · {resolvePower(def, p.settings)} power
+                  <OwnershipBadge owned={isOwned(selected.key)} />
+                </span>
+              )}
+              {recipePickerOpen && (
+                <RecipePickerModal
+                  machineName={machineName}
+                  selectedKey={selectedKey}
+                  onSelect={(key) => updateBuildingSettings(p.id, { [recipeConfig.field]: key })}
+                  onClose={() => setRecipePickerOpen(false)}
+                />
+              )}
+            </>
+          )
+        })()}
+
+      {canTogglePower && (
+        <button
+          type="button"
+          className={`power-toggle-btn${isOn ? ' active' : ''}`}
+          title={
+            isOn
+              ? 'Turn off — stop contributing this building’s power/production to totals'
+              : 'Turn on — resume contributing this building’s power/production to totals'
+          }
+          onClick={() => setPoweredOn(p.id, !isOn)}
+        >
+          {isOn ? 'Turn off' : 'Turn on'}
+        </button>
+      )}
       {def.w !== def.h && (
         <button type="button" onClick={onRotate}>
           ⟳ Rotate

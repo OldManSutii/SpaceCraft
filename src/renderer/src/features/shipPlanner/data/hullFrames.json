@@ -1,0 +1,913 @@
+[
+  {
+    "key": "alloy-x-12x6x2",
+    "itemName": "Alloy X 12x6x2",
+    "material": "Alloy X",
+    "variant": "12x6x2",
+    "stats": {
+      "sp": 300,
+      "frame": 240,
+      "weight": 60,
+      "hull": 30,
+      "steering": null,
+      "heatCap": 120,
+      "partsHeatInterface": 43.2,
+      "heatCond": 36,
+      "deco": 0
+    },
+    "hidden": true,
+    "cdbVerified": true
+  },
+  {
+    "key": "alloy-x-12x6x4",
+    "itemName": "Alloy X 12x6x4",
+    "material": "Alloy X",
+    "variant": "12x6x4",
+    "stats": {
+      "sp": 300,
+      "frame": 240,
+      "weight": 60,
+      "hull": 30,
+      "steering": null,
+      "heatCap": 120,
+      "partsHeatInterface": 43.2,
+      "heatCond": 36,
+      "deco": 0
+    },
+    "hidden": true,
+    "cdbVerified": true
+  },
+  {
+    "key": "alloy-x-16x6x2",
+    "itemName": "Alloy X 16x6x2",
+    "material": "Alloy X",
+    "variant": "16x6x2",
+    "stats": {
+      "sp": 400,
+      "frame": 320,
+      "weight": 80,
+      "hull": 40,
+      "steering": null,
+      "heatCap": 160,
+      "partsHeatInterface": 57.6,
+      "heatCond": 36,
+      "deco": 0
+    },
+    "hidden": true,
+    "cdbVerified": true
+  },
+  {
+    "key": "alloy-x-16x6x4",
+    "itemName": "Alloy X 16x6x4",
+    "material": "Alloy X",
+    "variant": "16x6x4",
+    "stats": {
+      "sp": 400,
+      "frame": 320,
+      "weight": 80,
+      "hull": 40,
+      "steering": null,
+      "heatCap": 160,
+      "partsHeatInterface": 57.6,
+      "heatCond": 36,
+      "deco": 0
+    },
+    "hidden": true,
+    "cdbVerified": true
+  },
+  {
+    "key": "alloy-x-4x3x1",
+    "itemName": "Alloy X 4x3x1",
+    "material": "Alloy X",
+    "variant": "4x3x1",
+    "stats": {
+      "sp": 60,
+      "frame": 10,
+      "weight": 10,
+      "hull": 10,
+      "steering": null,
+      "heatCap": 20,
+      "partsHeatInterface": 7.2,
+      "heatCond": 36,
+      "deco": 0
+    },
+    "hidden": true,
+    "cdbVerified": true
+  },
+  {
+    "key": "alloy-x-4x3x2",
+    "itemName": "Alloy X 4x3x2",
+    "material": "Alloy X",
+    "variant": "4x3x2",
+    "stats": {
+      "sp": 150,
+      "frame": 15,
+      "weight": 15,
+      "hull": 9,
+      "steering": null,
+      "heatCap": 30,
+      "partsHeatInterface": 10.8,
+      "heatCond": 36,
+      "deco": 0
+    },
+    "hidden": true,
+    "cdbVerified": true
+  },
+  {
+    "key": "alloy-x-6x3x1",
+    "itemName": "Alloy X 6x3x1",
+    "material": "Alloy X",
+    "variant": "6x3x1",
+    "stats": {
+      "sp": 90,
+      "frame": 15,
+      "weight": 15,
+      "hull": 15,
+      "steering": null,
+      "heatCap": 30,
+      "partsHeatInterface": 10.8,
+      "heatCond": 36,
+      "deco": 0
+    },
+    "hidden": true,
+    "cdbVerified": true
+  },
+  {
+    "key": "alloy-x-6x3x2",
+    "itemName": "Alloy X 6x3x2",
+    "material": "Alloy X",
+    "variant": "6x3x2",
+    "stats": {
+      "sp": 225,
+      "frame": 22.5,
+      "weight": 22.5,
+      "hull": 13.5,
+      "steering": null,
+      "heatCap": 45,
+      "partsHeatInterface": 16.2,
+      "heatCond": 36,
+      "deco": 0
+    },
+    "hidden": true,
+    "cdbVerified": true
+  },
+  {
+    "key": "alloy-x-8x3x1",
+    "itemName": "Alloy X 8x3x1",
+    "material": "Alloy X",
+    "variant": "8x3x1",
+    "stats": {
+      "sp": 120,
+      "frame": 20,
+      "weight": 20,
+      "hull": 20,
+      "steering": null,
+      "heatCap": 40,
+      "partsHeatInterface": 14.4,
+      "heatCond": 36,
+      "deco": 0
+    },
+    "hidden": true,
+    "cdbVerified": true
+  },
+  {
+    "key": "alloy-x-8x3x2",
+    "itemName": "Alloy X 8x3x2",
+    "material": "Alloy X",
+    "variant": "8x3x2",
+    "stats": {
+      "sp": 300,
+      "frame": 30,
+      "weight": 30,
+      "hull": 18,
+      "steering": null,
+      "heatCap": 60,
+      "partsHeatInterface": 21.6,
+      "heatCond": 36,
+      "deco": 0
+    },
+    "hidden": true,
+    "cdbVerified": true
+  },
+  {
+    "key": "alloy-x-8x6x2",
+    "itemName": "Alloy X 8x6x2",
+    "material": "Alloy X",
+    "variant": "8x6x2",
+    "stats": {
+      "sp": 200,
+      "frame": 160,
+      "weight": 40,
+      "hull": 20,
+      "steering": null,
+      "heatCap": 80,
+      "partsHeatInterface": 28.8,
+      "heatCond": 36,
+      "deco": 0
+    },
+    "hidden": true,
+    "cdbVerified": true
+  },
+  {
+    "key": "levinium-4x3x2",
+    "itemName": "Levinium 4x3x2",
+    "material": "Levinium",
+    "variant": "4x3x2",
+    "stats": {
+      "sp": 240,
+      "frame": 2,
+      "weight": 12,
+      "hull": 3,
+      "steering": null,
+      "heatCap": 15,
+      "partsHeatInterface": 36,
+      "heatCond": 120,
+      "deco": 6
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "levinium-6x3x2",
+    "itemName": "Levinium 6x3x2",
+    "material": "Levinium",
+    "variant": "6x3x2",
+    "stats": {
+      "sp": 360,
+      "frame": 3,
+      "weight": 18,
+      "hull": 4.5,
+      "steering": null,
+      "heatCap": 22.5,
+      "partsHeatInterface": 54,
+      "heatCond": 120,
+      "deco": 9
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "levinium-8x3x2",
+    "itemName": "Levinium 8x3x2",
+    "material": "Levinium",
+    "variant": "8x3x2",
+    "stats": {
+      "sp": 480,
+      "frame": 4,
+      "weight": 24,
+      "hull": 6,
+      "steering": null,
+      "heatCap": 30,
+      "partsHeatInterface": 72,
+      "heatCond": 120,
+      "deco": 12
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "solid-frame-12x6x2",
+    "itemName": "Solid Frame 12x6x2",
+    "material": "Solid",
+    "variant": "12x6x2",
+    "stats": {
+      "sp": 0,
+      "frame": 1536,
+      "weight": 120,
+      "hull": 60,
+      "steering": null,
+      "heatCap": 180,
+      "partsHeatInterface": 72,
+      "heatCond": 60,
+      "deco": 24
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "solid-frame-16x6x2",
+    "itemName": "Solid Frame 16x6x2",
+    "material": "Solid",
+    "variant": "16x6x2",
+    "stats": {
+      "sp": 0,
+      "frame": 2048,
+      "weight": 160,
+      "hull": 80,
+      "steering": null,
+      "heatCap": 240,
+      "partsHeatInterface": 96,
+      "heatCond": 60,
+      "deco": 32
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "solid-frame-4x3x1",
+    "itemName": "Solid Frame 4x3x1",
+    "material": "Solid",
+    "variant": "4x3x1",
+    "stats": {
+      "sp": 0,
+      "frame": 160,
+      "weight": 20,
+      "hull": 20,
+      "steering": null,
+      "heatCap": 30,
+      "partsHeatInterface": 12,
+      "heatCond": 60,
+      "deco": 4
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "solid-frame-6x3x1",
+    "itemName": "Solid Frame 6x3x1",
+    "material": "Solid",
+    "variant": "6x3x1",
+    "stats": {
+      "sp": 0,
+      "frame": 240,
+      "weight": 30,
+      "hull": 30,
+      "steering": null,
+      "heatCap": 45,
+      "partsHeatInterface": 18,
+      "heatCond": 60,
+      "deco": 6
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "solid-frame-8x3x1",
+    "itemName": "Solid Frame 8x3x1",
+    "material": "Solid",
+    "variant": "8x3x1",
+    "stats": {
+      "sp": 0,
+      "frame": 320,
+      "weight": 40,
+      "hull": 40,
+      "steering": null,
+      "heatCap": 60,
+      "partsHeatInterface": 24,
+      "heatCond": 60,
+      "deco": 8
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "solid-frame-8x6x2",
+    "itemName": "Solid Frame 8x6x2",
+    "material": "Solid",
+    "variant": "8x6x2",
+    "stats": {
+      "sp": 0,
+      "frame": 1024,
+      "weight": 80,
+      "hull": 40,
+      "steering": null,
+      "heatCap": 120,
+      "partsHeatInterface": 48,
+      "heatCond": 60,
+      "deco": 16
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "steel-4x3x1",
+    "itemName": "Steel 4x3x1",
+    "material": "Steel",
+    "variant": "4x3x1",
+    "stats": {
+      "sp": 96,
+      "frame": 40,
+      "weight": 20,
+      "hull": 10,
+      "steering": null,
+      "heatCap": 20,
+      "partsHeatInterface": 12,
+      "heatCond": 60,
+      "deco": 4
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "steel-4x3x2",
+    "itemName": "Steel 4x3x2",
+    "material": "Steel",
+    "variant": "4x3x2",
+    "stats": {
+      "sp": 240,
+      "frame": 36,
+      "weight": 30,
+      "hull": 15,
+      "steering": null,
+      "heatCap": 30,
+      "partsHeatInterface": 18,
+      "heatCond": 60,
+      "deco": 6
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "steel-6x3x1",
+    "itemName": "Steel 6x3x1",
+    "material": "Steel",
+    "variant": "6x3x1",
+    "stats": {
+      "sp": 144,
+      "frame": 60,
+      "weight": 30,
+      "hull": 15,
+      "steering": null,
+      "heatCap": 30,
+      "partsHeatInterface": 18,
+      "heatCond": 60,
+      "deco": 6
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "steel-6x3x2",
+    "itemName": "Steel 6x3x2",
+    "material": "Steel",
+    "variant": "6x3x2",
+    "stats": {
+      "sp": 360,
+      "frame": 54,
+      "weight": 45,
+      "hull": 22.5,
+      "steering": null,
+      "heatCap": 45,
+      "partsHeatInterface": 27,
+      "heatCond": 60,
+      "deco": 9
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "steel-8x3x1",
+    "itemName": "Steel 8x3x1",
+    "material": "Steel",
+    "variant": "8x3x1",
+    "stats": {
+      "sp": 192,
+      "frame": 80,
+      "weight": 40,
+      "hull": 20,
+      "steering": null,
+      "heatCap": 40,
+      "partsHeatInterface": 24,
+      "heatCond": 60,
+      "deco": 8
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "steel-8x3x2",
+    "itemName": "Steel 8x3x2",
+    "material": "Steel",
+    "variant": "8x3x2",
+    "stats": {
+      "sp": 480,
+      "frame": 72,
+      "weight": 60,
+      "hull": 30,
+      "steering": null,
+      "heatCap": 60,
+      "partsHeatInterface": 36,
+      "heatCond": 60,
+      "deco": 12
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "thermal-steel-4x3x1",
+    "itemName": "Thermal Steel 4x3x1",
+    "material": "Thermal Steel",
+    "variant": "4x3x1",
+    "stats": {
+      "sp": 96,
+      "frame": 40,
+      "weight": 20,
+      "hull": 10,
+      "steering": null,
+      "heatCap": 20,
+      "partsHeatInterface": 8,
+      "heatCond": 40,
+      "deco": 4
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "thermal-steel-4x3x2",
+    "itemName": "Thermal Steel 4x3x2",
+    "material": "Thermal Steel",
+    "variant": "4x3x2",
+    "stats": {
+      "sp": 240,
+      "frame": 36,
+      "weight": 30,
+      "hull": 15,
+      "steering": null,
+      "heatCap": 30,
+      "partsHeatInterface": 12,
+      "heatCond": 40,
+      "deco": 6
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "thermal-steel-6x3x1",
+    "itemName": "Thermal Steel 6x3x1",
+    "material": "Thermal Steel",
+    "variant": "6x3x1",
+    "stats": {
+      "sp": 144,
+      "frame": 60,
+      "weight": 30,
+      "hull": 15,
+      "steering": null,
+      "heatCap": 30,
+      "partsHeatInterface": 12,
+      "heatCond": 40,
+      "deco": 6
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "thermal-steel-6x3x2",
+    "itemName": "Thermal Steel 6x3x2",
+    "material": "Thermal Steel",
+    "variant": "6x3x2",
+    "stats": {
+      "sp": 360,
+      "frame": 54,
+      "weight": 45,
+      "hull": 22.5,
+      "steering": null,
+      "heatCap": 45,
+      "partsHeatInterface": 18,
+      "heatCond": 40,
+      "deco": 9
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "thermal-steel-8x3x1",
+    "itemName": "Thermal Steel 8x3x1",
+    "material": "Thermal Steel",
+    "variant": "8x3x1",
+    "stats": {
+      "sp": 192,
+      "frame": 80,
+      "weight": 40,
+      "hull": 20,
+      "steering": null,
+      "heatCap": 40,
+      "partsHeatInterface": 16,
+      "heatCond": 40,
+      "deco": 8
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "thermal-steel-8x3x2",
+    "itemName": "Thermal Steel 8x3x2",
+    "material": "Thermal Steel",
+    "variant": "8x3x2",
+    "stats": {
+      "sp": 480,
+      "frame": 72,
+      "weight": 60,
+      "hull": 30,
+      "steering": null,
+      "heatCap": 60,
+      "partsHeatInterface": 24,
+      "heatCond": 40,
+      "deco": 12
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "thermal-titanium-12x6x2",
+    "itemName": "Thermal Titanium 12x6x2",
+    "material": "Thermal Titanium",
+    "variant": "12x6x2",
+    "stats": {
+      "sp": 720,
+      "frame": 384,
+      "weight": 96,
+      "hull": 30,
+      "steering": null,
+      "heatCap": 132,
+      "partsHeatInterface": 48,
+      "heatCond": 40,
+      "deco": 24
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "thermal-titanium-16x6x2",
+    "itemName": "Thermal Titanium 16x6x2",
+    "material": "Thermal Titanium",
+    "variant": "16x6x2",
+    "stats": {
+      "sp": 960,
+      "frame": 512,
+      "weight": 128,
+      "hull": 40,
+      "steering": null,
+      "heatCap": 176,
+      "partsHeatInterface": 64,
+      "heatCond": 40,
+      "deco": 32
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "thermal-titanium-4x3x1",
+    "itemName": "Thermal Titanium 4x3x1",
+    "material": "Thermal Titanium",
+    "variant": "4x3x1",
+    "stats": {
+      "sp": 96,
+      "frame": 40,
+      "weight": 16,
+      "hull": 10,
+      "steering": null,
+      "heatCap": 22,
+      "partsHeatInterface": 8,
+      "heatCond": 40,
+      "deco": 4
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "thermal-titanium-4x3x2",
+    "itemName": "Thermal Titanium 4x3x2",
+    "material": "Thermal Titanium",
+    "variant": "4x3x2",
+    "stats": {
+      "sp": 240,
+      "frame": 36,
+      "weight": 24,
+      "hull": 15,
+      "steering": null,
+      "heatCap": 33,
+      "partsHeatInterface": 12,
+      "heatCond": 40,
+      "deco": 6
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "thermal-titanium-6x3x1",
+    "itemName": "Thermal Titanium 6x3x1",
+    "material": "Thermal Titanium",
+    "variant": "6x3x1",
+    "stats": {
+      "sp": 144,
+      "frame": 60,
+      "weight": 24,
+      "hull": 15,
+      "steering": null,
+      "heatCap": 33,
+      "partsHeatInterface": 12,
+      "heatCond": 40,
+      "deco": 6
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "thermal-titanium-6x3x2",
+    "itemName": "Thermal Titanium 6x3x2",
+    "material": "Thermal Titanium",
+    "variant": "6x3x2",
+    "stats": {
+      "sp": 360,
+      "frame": 54,
+      "weight": 36,
+      "hull": 22.5,
+      "steering": null,
+      "heatCap": 49.5,
+      "partsHeatInterface": 18,
+      "heatCond": 40,
+      "deco": 9
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "thermal-titanium-8x3x1",
+    "itemName": "Thermal Titanium 8x3x1",
+    "material": "Thermal Titanium",
+    "variant": "8x3x1",
+    "stats": {
+      "sp": 192,
+      "frame": 80,
+      "weight": 32,
+      "hull": 20,
+      "steering": null,
+      "heatCap": 44,
+      "partsHeatInterface": 16,
+      "heatCond": 40,
+      "deco": 8
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "thermal-titanium-8x3x2",
+    "itemName": "Thermal Titanium 8x3x2",
+    "material": "Thermal Titanium",
+    "variant": "8x3x2",
+    "stats": {
+      "sp": 480,
+      "frame": 72,
+      "weight": 48,
+      "hull": 30,
+      "steering": null,
+      "heatCap": 66,
+      "partsHeatInterface": 24,
+      "heatCond": 40,
+      "deco": 12
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "thermal-titanium-8x6x2",
+    "itemName": "Thermal Titanium 8x6x2",
+    "material": "Thermal Titanium",
+    "variant": "8x6x2",
+    "stats": {
+      "sp": 480,
+      "frame": 256,
+      "weight": 64,
+      "hull": 20,
+      "steering": null,
+      "heatCap": 88,
+      "partsHeatInterface": 32,
+      "heatCond": 40,
+      "deco": 16
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "titanium-12x6x2",
+    "itemName": "Titanium 12x6x2",
+    "material": "Titanium",
+    "variant": "12x6x2",
+    "stats": {
+      "sp": 720,
+      "frame": 384,
+      "weight": 96,
+      "hull": 30,
+      "steering": null,
+      "heatCap": 132,
+      "partsHeatInterface": 72,
+      "heatCond": 60,
+      "deco": 24
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "titanium-16x6x2",
+    "itemName": "Titanium 16x6x2",
+    "material": "Titanium",
+    "variant": "16x6x2",
+    "stats": {
+      "sp": 960,
+      "frame": 512,
+      "weight": 128,
+      "hull": 40,
+      "steering": null,
+      "heatCap": 176,
+      "partsHeatInterface": 96,
+      "heatCond": 60,
+      "deco": 32
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "titanium-4x3x1",
+    "itemName": "Titanium 4x3x1",
+    "material": "Titanium",
+    "variant": "4x3x1",
+    "stats": {
+      "sp": 96,
+      "frame": 40,
+      "weight": 16,
+      "hull": 10,
+      "steering": null,
+      "heatCap": 22,
+      "partsHeatInterface": 12,
+      "heatCond": 60,
+      "deco": 4
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "titanium-4x3x2",
+    "itemName": "Titanium 4x3x2",
+    "material": "Titanium",
+    "variant": "4x3x2",
+    "stats": {
+      "sp": 240,
+      "frame": 36,
+      "weight": 24,
+      "hull": 15,
+      "steering": null,
+      "heatCap": 33,
+      "partsHeatInterface": 18,
+      "heatCond": 60,
+      "deco": 6
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "titanium-6x3x1",
+    "itemName": "Titanium 6x3x1",
+    "material": "Titanium",
+    "variant": "6x3x1",
+    "stats": {
+      "sp": 144,
+      "frame": 60,
+      "weight": 24,
+      "hull": 15,
+      "steering": null,
+      "heatCap": 33,
+      "partsHeatInterface": 18,
+      "heatCond": 60,
+      "deco": 6
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "titanium-6x3x2",
+    "itemName": "Titanium 6x3x2",
+    "material": "Titanium",
+    "variant": "6x3x2",
+    "stats": {
+      "sp": 360,
+      "frame": 54,
+      "weight": 36,
+      "hull": 22.5,
+      "steering": null,
+      "heatCap": 49.5,
+      "partsHeatInterface": 27,
+      "heatCond": 60,
+      "deco": 9
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "titanium-8x3x1",
+    "itemName": "Titanium 8x3x1",
+    "material": "Titanium",
+    "variant": "8x3x1",
+    "stats": {
+      "sp": 192,
+      "frame": 80,
+      "weight": 32,
+      "hull": 20,
+      "steering": null,
+      "heatCap": 44,
+      "partsHeatInterface": 24,
+      "heatCond": 60,
+      "deco": 8
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "titanium-8x3x2",
+    "itemName": "Titanium 8x3x2",
+    "material": "Titanium",
+    "variant": "8x3x2",
+    "stats": {
+      "sp": 480,
+      "frame": 72,
+      "weight": 48,
+      "hull": 30,
+      "steering": null,
+      "heatCap": 66,
+      "partsHeatInterface": 36,
+      "heatCond": 60,
+      "deco": 12
+    },
+    "cdbVerified": true
+  },
+  {
+    "key": "titanium-8x6x2",
+    "itemName": "Titanium 8x6x2",
+    "material": "Titanium",
+    "variant": "8x6x2",
+    "stats": {
+      "sp": 480,
+      "frame": 256,
+      "weight": 64,
+      "hull": 20,
+      "steering": null,
+      "heatCap": 88,
+      "partsHeatInterface": 48,
+      "heatCond": 60,
+      "deco": 16
+    },
+    "cdbVerified": true
+  }
+]

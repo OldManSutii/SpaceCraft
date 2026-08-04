@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useDialogStore } from '../store/dialogStore'
+import { useEscapeKey } from '../lib/useEscapeKey'
 
 /**
  * Renders the pending confirmDialog()/alertDialog() request from dialogStore, if any — mounted
@@ -15,16 +16,18 @@ export default function DialogHost(): React.JSX.Element | null {
     if (pending) confirmBtnRef.current?.focus()
   }, [pending])
 
+  useEscapeKey(() => resolveDialog(false), !!pending)
   if (!pending) return null
 
   return (
     <div
-      className="prompt-dialog-overlay"
+      // Stacks above every other modal: this host is mounted once at the app
+      // root, so it renders *before* dialogs like SettingsDialog in the DOM
+      // and, at equal z-index, would be painted under whichever modal asked
+      // for the confirmation -- leaving its buttons visible but unclickable.
+      className="prompt-dialog-overlay dialog-host-overlay"
       onClick={(e) => {
         if (e.target === e.currentTarget) resolveDialog(false)
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') resolveDialog(false)
       }}
     >
       <div className="prompt-dialog-panel">

@@ -2,26 +2,57 @@ import { useMemo } from 'react'
 import { computePlanSummary } from '../planSummary'
 import { fmt, fmtSigned, formatDuration } from '../format'
 import { useCraftingPlansStore } from '../store'
+import { useSettingsStore } from '../../../store/settings'
+import { useBlueprintOwnershipStore } from '../blueprintStore'
 import BreakdownTree from './BreakdownTree'
 import JumpableName from './JumpableName'
 
-export default function PlanSummaryPanel({ onJump }: { onJump: (name: string) => void }): React.JSX.Element {
+export default function PlanSummaryPanel({
+  onJump,
+  /**
+   * Buttons that act on the plan's *contents* (Show all plan cards, Sync
+   * from active bases) rather than on which plan is selected. Rendered next
+   * to "Items to craft" here rather than in PlanSelectorBar, mirroring the
+   * Ship Planner's ShipTotalsPanel putting Patch Loadout/Auto-Fill next to
+   * "Current Status" rather than in BuildSelectorBar.
+   */
+  headerActions
+}: {
+  onJump: (name: string) => void
+  headerActions?: React.ReactNode
+}): React.JSX.Element {
   const planState = useCraftingPlansStore((s) => s.activeState())
   const setQty = useCraftingPlansStore((s) => s.setQty)
   const setStock = useCraftingPlansStore((s) => s.setStock)
   const setMachineCount = useCraftingPlansStore((s) => s.setMachineCount)
   const toggleBreakdown = useCraftingPlansStore((s) => s.toggleBreakdown)
   const removeFromPlan = useCraftingPlansStore((s) => s.removeFromPlan)
+  const showUnobtainable = useSettingsStore((s) => s.showUnobtainable)
+  const ownedRecipeKeys = useBlueprintOwnershipStore((s) => s.ownedRecipeKeys)
 
-  const summary = useMemo(() => computePlanSummary(planState), [planState])
+  // showUnobtainable/ownedRecipeKeys aren't read directly by computePlanSummary
+  // -- they're dependencies because computePlanSummary calls
+  // bestOwnedRecipeIndex()/isRecipeAvailable() internally, which read both
+  // settings stores outside of React's data flow.
+  const summary = useMemo(() => computePlanSummary(planState), [planState, showUnobtainable, ownedRecipeKeys])
 
   if (planState.flagged.length === 0) {
-    return <div className="plan-empty">No items flagged yet — check &quot;Add to crafting plan&quot; on any card below to build a summary here.</div>
+    return (
+      <div className="plan-panel-header">
+        <div className="plan-empty" style={{ flex: 1 }}>
+          No items flagged yet — check &quot;Add to crafting plan&quot; on any card below to build a summary here.
+        </div>
+        {headerActions}
+      </div>
+    )
   }
 
   return (
     <div>
-      <div className="plan-section-label">Items to craft ({summary.itemRows.length})</div>
+      <div className="plan-panel-header">
+        <div className="plan-section-label">Items to craft ({summary.itemRows.length})</div>
+        {headerActions}
+      </div>
       <div className="plan-items-table">
         <div className="plan-row plan-header-row">
           <span className="plan-cell name" />
@@ -87,7 +118,14 @@ export default function PlanSummaryPanel({ onJump }: { onJump: (name: string) =>
               <button
                 type="button"
                 className={`bd-toggle-btn${r.breakdownEnabled ? ' active' : ''}`}
-                title={r.breakdownEnabled ? 'Hide full breakdown' : 'Show full breakdown'}
+                disabled={r.breakdownForced}
+                title={
+                  r.breakdownForced
+                    ? "Covered by stock on its own, but still needed elsewhere in the plan — can't stop breaking this down until that's resolved"
+                    : r.breakdownEnabled
+                      ? 'Hide full breakdown'
+                      : 'Show full breakdown'
+                }
                 aria-label={`Toggle full breakdown for ${r.name}`}
                 onClick={() => toggleBreakdown(r.name)}
               >
@@ -120,7 +158,13 @@ export default function PlanSummaryPanel({ onJump }: { onJump: (name: string) =>
         </div>
       </div>
 
-      <BreakdownTree trees={summary.combinedTrees} breakdownItemNames={summary.breakdownItemNames} onJump={onJump} />
+      <BreakdownTree
+        trees={summary.combinedTrees}
+        breakdownItemNames={summary.breakdownItemNames}
+        flaggedNames={new Set(planState.flagged)}
+        forcedBreakdownNames={summary.forcedBreakdownNames}
+        onJump={onJump}
+      />
 
       {summary.craftsRequiredSorted.length > 0 && (
         <>
@@ -170,7 +214,7 @@ export default function PlanSummaryPanel({ onJump }: { onJump: (name: string) =>
         </>
       )}
 
-      <div className="plan-section-label">Materials needed</div>
+      <div className="plan-section-label">Items &amp; Materials Needed</div>
       <div className="plan-mats-table">
         {summary.materialRows.length > 0 && (
           <div className="plan-row plan-header-row">

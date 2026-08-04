@@ -1,0 +1,628 @@
+
+.ship-planner-view .plan-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px 20px;
+  margin-bottom: 20px;
+}
+.ship-planner-view .plan-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+/* Part catalog search -- matches the Crafting Calculator's search box exactly,
+   since it's the same affordance in a different tool. */
+.ship-planner-view .search-row {
+  margin: 18px 0;
+}
+.ship-planner-view .search-input {
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.ship-planner-view .search-input:focus {
+  outline: 1.5px solid var(--teal);
+  border-color: var(--teal);
+}
+.ship-planner-view .no-results {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 24px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+
+.ship-planner-view .plan-section-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 18px 0 8px;
+}
+.ship-planner-view .plan-panel-header .plan-section-label {
+  margin: 0;
+}
+
+.ship-planner-view .plan-empty {
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+  padding: 20px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
+.ship-planner-view .ship-selector-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ship-planner-view .ship-selector-bar select {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 5px;
+  padding: 6px 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  /* 50% larger than the original 220px cap, so a long plan/build name has more
+     room before it gets clipped -- still capped, since an unbounded select would
+     let one long name push every other control off the row. */
+  max-width: 330px;
+}
+
+/* Totals summary */
+/* One card size for every section. Two things were making the sections look
+   like different tables: the 90px floor let the denser rows (Heat, Power)
+   pack cards half the width of the Engine row's, and `auto-fit` collapsed
+   the unused tracks on a short row so its handful of cards stretched wider
+   than everything else (Mining's 5 came out ~20% oversized). `auto-fill`
+   keeps those tracks, so every row lands on the same column grid and every
+   card is the same width — at a 150px floor that is the Engine row's own
+   ~6-across sizing, which is what fits a "1,234.5 / 6,789" value on one
+   line. */
+.ship-planner-view .hull-totals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.ship-planner-view .ship-environment-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.ship-planner-view .ship-environment-picker {
+  flex-wrap: wrap;
+}
+/* Environment preset buttons — same pill-toggle idiom as the Base Planner's
+   "Active base" and the Crafting Calculator's "Assigned machines only": teal
+   when selected, muted otherwise. Each sets both the bucket and that band's
+   worst-case temperature. */
+.ship-planner-view .env-preset-btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 5px 9px;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ship-planner-view .env-preset-btn:hover {
+  color: var(--text);
+  border-color: var(--amber);
+}
+.ship-planner-view .env-preset-btn.active {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+/* The exact temperature sits immediately right of the presets — a preset is
+   a starting point, this is the real number the simulation runs against. */
+.ship-planner-view .env-temp-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 2px;
+}
+.ship-planner-view .env-temp-field input[type='number'] {
+  width: 74px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 5px;
+  padding: 5px 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.ship-planner-view .env-temp-field input[type='number']:focus {
+  outline: 1.5px solid var(--teal);
+  border-color: var(--teal);
+}
+.ship-planner-view .env-temp-field input[type='number']:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ship-planner-view .env-temp-unit {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+/* Stationary/in-motion sits last in the row: it isn't an environment, it's
+   what the ship is doing in it. Styled like the presets so the whole row
+   reads as one control group, with a separating gap. */
+.ship-planner-view .env-motion-btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 5px 9px;
+  margin-left: 6px;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ship-planner-view .env-motion-btn:hover {
+  color: var(--text);
+  border-color: var(--amber);
+}
+.ship-planner-view .env-motion-btn.active {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+/* The Power section's "Running:" row — same pill idiom as the environment
+   presets, wrapping rather than squeezing when a build carries every system. */
+.ship-planner-view .ship-systems-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.ship-planner-view .ship-systems-picker .env-motion-btn {
+  margin-left: 0;
+}
+.ship-planner-view .hull-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+/* A stat card that opens a breakdown. Rendered as a <button>, so it needs the
+   button defaults stripped back to the plain card look before adding the
+   affordance. */
+.ship-planner-view button.hull-stat--clickable {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ship-planner-view button.hull-stat--clickable:hover {
+  border-color: var(--teal);
+}
+.ship-planner-view .hull-stat-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.ship-planner-view .hull-stat-value {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  /* Reserve room for 2 lines up front — Requirement/Support (and similar
+     "X / Y" values) wrap to 2 lines once either number gets long, and
+     without a fixed min-height that reflow shifts every stat box below it,
+     which causes missclicks on quantity inputs further down the page. */
+  min-height: calc(16px * 1.25 * 2);
+  display: flex;
+  align-items: center;
+}
+/* Stat is outside the game's own requirement — see isSystemSupportWarning,
+   isIntegrityCritical/Warning in shipFormulas.ts for exactly what triggers each. */
+.ship-planner-view .hull-stat--warning {
+  border-color: var(--amber);
+}
+.ship-planner-view .hull-stat--warning .hull-stat-value {
+  color: var(--amber);
+}
+.ship-planner-view .hull-stat--critical {
+  border-color: var(--red-warn);
+}
+.ship-planner-view .hull-stat--critical .hull-stat-value {
+  color: var(--red-warn);
+}
+
+.ship-planner-view .hull-pending-note {
+  font-size: 12px;
+  color: var(--amber);
+  border: 1px solid var(--amber);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+}
+
+/* Real, hard-blocking rules confirmed against the game's own ship-editor
+   validation catalog (see shipValidity.ts) — a real "won't save in-game"
+   state, not just an informational note, so this gets the stronger red
+   treatment rather than .hull-pending-note's amber. */
+.ship-planner-view .hull-invalid-note {
+  font-size: 12px;
+  color: var(--red-warn);
+  border: 1px solid var(--red-warn);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+}
+.ship-planner-view .hull-invalid-note-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.ship-planner-view .hull-invalid-note ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.ship-planner-view .hull-cost-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+/* This line summarises the table directly beneath it, so it takes that table's
+   mono face and size. Unstyled it inherited the 16px body default in Inter —
+   proportional digits at an oversized weight, sitting on top of a 12px table
+   of the same two numbers. */
+.ship-planner-view .hull-cost-summary {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+}
+.ship-planner-view .hull-cost-summary .unit {
+  color: var(--text-muted);
+}
+
+/* Collapsible sections (Added Parts, Build cost) — the <summary> reuses
+   .plan-section-label's text styling, just adding the interactive bits a
+   plain section-label <div> doesn't need. */
+.ship-planner-view .plan-collapsible {
+  margin-bottom: 6px;
+}
+.ship-planner-view summary.plan-section-label {
+  cursor: pointer;
+  list-style: revert;
+}
+
+/* Materials/parts tables — same visual language as the Crafting Calculator's
+   own plan-mats-table (border/radius/row dividers/header+total row shading)
+   for a consistent look between the two tools. */
+.ship-planner-view .plan-mats-table {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.ship-planner-view .plan-row {
+  display: grid;
+  grid-template-columns: 2fr repeat(3, minmax(70px, 1fr));
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+.ship-planner-view .plan-row:first-child {
+  border-top: none;
+}
+.ship-planner-view .plan-mats-table.added-parts-table .plan-row {
+  grid-template-columns: 2fr 90px 120px 80px 70px 100px 90px;
+}
+/* Combat mode / Active / Lock / Patches / Remove: each cell is only as wide
+   as its own grid column, and a plain <button> inside a grid-item <span>
+   sits at the column's left edge by default -- fine for the name/qty
+   columns, but for these five it read as ragged since each button/label is
+   a different width. Centered instead so the gap on both sides of every
+   button matches the table's own outer padding. */
+.ship-planner-view .added-parts-table .plan-cell.mode,
+.ship-planner-view .added-parts-table .plan-cell.active,
+.ship-planner-view .added-parts-table .plan-cell.lock,
+.ship-planner-view .added-parts-table .plan-cell.patches,
+.ship-planner-view .added-parts-table .plan-cell.action {
+  display: flex;
+  justify-content: center;
+}
+.ship-planner-view .plan-cell .toggle-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+/* Hull/Other group divider inside Added Parts -- a plain block between
+   .plan-row siblings (not itself a .plan-row), same convention as .patch-panel
+   below, so it doesn't disturb the table's 5-column grid. */
+.ship-planner-view .added-parts-group-label {
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: var(--panel-alt);
+  border-top: 1px solid var(--border);
+}
+.ship-planner-view .plan-header-row {
+  background: var(--panel-alt);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-top: none;
+}
+.ship-planner-view .plan-total-row {
+  background: var(--panel-alt);
+  font-weight: 600;
+}
+.ship-planner-view .plan-cell input[type='number'] {
+  width: 100%;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 5px;
+  padding: 5px 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.ship-planner-view .plan-remove-btn:hover {
+  color: var(--red-warn);
+  border-color: var(--red-warn);
+}
+
+/* Per-part-key Patch assignment (see AddedPartsList.tsx's PatchPanel) — a
+   plain block sitting between two .plan-row siblings, not itself a
+   .plan-row, so it doesn't disturb the added-parts-table's 4-column grid. */
+.ship-planner-view .patch-panel {
+  padding: 8px 10px 10px;
+  border-top: 1px dashed var(--border);
+  background: var(--panel-alt);
+}
+.ship-planner-view .patch-panel-slots {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 6px 0;
+}
+/* One patch loadout covering some quantity of the part (see
+   PatchAllocation) — several of these can stack under one part row so
+   different units of the same part can carry different patches. */
+.ship-planner-view .patch-allocation {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  margin-bottom: 8px;
+  background: var(--panel);
+}
+.ship-planner-view .patch-allocation-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.ship-planner-view .patch-allocation-header input[type='number'] {
+  width: 56px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 5px;
+  padding: 4px 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.ship-planner-view .patch-allocation-label {
+  flex: 1;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.ship-planner-view .patch-allocation-slots {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+.ship-planner-view .patch-family-group {
+  margin-bottom: 4px;
+}
+.ship-planner-view .patch-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 12px;
+  cursor: pointer;
+}
+.ship-planner-view .patch-row--disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.ship-planner-view .patch-name {
+  flex: 0 0 220px;
+}
+.ship-planner-view .patch-effects {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+/* Part catalog: one <details> section per Hull material / ship part category */
+.ship-planner-view .part-category-group {
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px 12px;
+}
+.ship-planner-view .part-category-group summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.5px;
+  color: var(--text);
+  list-style: revert;
+}
+.ship-planner-view .part-category-count {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.ship-planner-view .part-table {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 8px;
+}
+.ship-planner-view .part-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) 3fr 70px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+}
+.ship-planner-view .part-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+}
+.ship-planner-view .part-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--amber);
+  border-radius: 3px;
+  color: var(--amber);
+  font-size: 10px;
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.ship-planner-view .part-stats {
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+.ship-planner-view .part-modes-note {
+  font-style: italic;
+}
+.ship-planner-view .part-row input[type='number'] {
+  width: 60px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 5px;
+  padding: 5px 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+/* A patch whose family is already fitted swaps the tier rather than stacking
+   (see patchLogic.withPatchAssigned) -- labelled so the swap isn't a surprise. */
+.ship-planner-view .patch-replaces {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-left: auto;
+  padding-left: 10px;
+  white-space: nowrap;
+}
+
+/* Preferred Patch Loadout — one collapsible row per patch-slotted part.
+   Rendered inside a dialog, so it can't lean on .ship-planner-view scoping
+   the way .patch-panel does; these are self-contained. */
+.patch-loadout-part {
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+}
+.patch-loadout-part > summary {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.patch-loadout-summary {
+  font-size: 11px;
+}
+.patch-loadout-options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0 4px 16px;
+}
+.patch-loadout-options .patch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.patch-loadout-options .patch-row--disabled {
+  opacity: 0.45;
+}
+.patch-loadout-options .patch-effects,
+.patch-loadout-options .patch-replaces {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.patch-loadout-options .patch-replaces {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* Buttons in a .plan-panel-header, grouped so space-between pushes the whole
+   set to the right rather than spacing them out individually. */
+.ship-planner-view .plan-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Unlimited effort has no budget to measure against, so the bar sweeps
+   instead of filling — motion says "still working" where a 0% bar says
+   "stuck". See AutoFillModal's EFFORT_PRESETS. */
+.ship-planner-view .autofill-progress-fill--indeterminate,
+.autofill-progress-fill--indeterminate {
+  width: 35%;
+  animation: autofill-sweep 1.4s ease-in-out infinite;
+}
+@keyframes autofill-sweep {
+  0% { margin-left: 0%; }
+  50% { margin-left: 65%; }
+  100% { margin-left: 0%; }
+}

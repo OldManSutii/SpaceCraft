@@ -2,12 +2,6 @@
    .item, etc.) don't leak into the other two views, which reuse similar
    generic names for their own card/button styles. */
 
-.corp-requests-view .subtitle {
-  color: var(--text-muted);
-  font-size: 14px;
-  margin-bottom: 22px;
-}
-
 .corp-requests-view .footer-row {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -518,21 +512,6 @@
   outline: 1.5px solid var(--amber);
 }
 
-.corp-requests-view .btn {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  border-radius: 5px;
-  padding: 5px 9px;
-  cursor: pointer;
-}
-.corp-requests-view .btn:hover {
-  color: var(--text);
-  border-color: var(--amber);
-}
-
 .corp-requests-view .modal-backdrop {
   display: none;
   position: fixed;
@@ -605,13 +584,7 @@
 .corp-requests-view .modal-row:last-child {
   border-bottom: none;
 }
-.corp-requests-view .modal-row-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.corp-requests-view .modal-row-info {
+.corp-requests-view .modal-row-title-row {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -629,27 +602,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.corp-requests-view .modal-row-status {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  padding: 2px 7px;
-  border-radius: 10px;
-  flex-shrink: 0;
-}
-.corp-requests-view .modal-row-status.active {
-  color: var(--green);
-  background: rgba(107, 203, 119, 0.12);
-}
-.corp-requests-view .modal-row-status.inactive {
-  color: var(--text-muted);
-  background: rgba(124, 147, 160, 0.12);
-}
-.corp-requests-view .modal-row-status.imported {
-  color: var(--teal);
-  background: rgba(79, 214, 196, 0.12);
 }
 .corp-requests-view .modal-row-actions {
   display: flex;
@@ -779,6 +731,15 @@
 }
 .corp-requests-view .import-image-row.error {
   color: var(--red-warn);
+}
+.corp-requests-view .import-confidence.low {
+  color: var(--amber);
+}
+.corp-requests-view .import-confidence-flag {
+  color: var(--amber);
+  font-size: 13px;
+  cursor: help;
+  margin-left: 2px;
 }
 .corp-requests-view .import-result {
   margin: 10px 18px 0;
@@ -957,6 +918,12 @@
   font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  position: relative;
+}
+.corp-requests-view .import-fields-row .import-confidence-flag {
+  position: absolute;
+  top: 14px;
+  right: -14px;
 }
 .corp-requests-view .import-fields-row input {
   width: 90px;
@@ -1056,4 +1023,37 @@
   display: flex;
   justify-content: flex-end;
   flex-shrink: 0;
+}
+
+/* The edit form reuses the import review modal's field/item-row chrome — it is the
+   same set of fields being edited, and a second visual idiom for it would only be a
+   second thing to keep in sync. The one difference is the left inset: in the import
+   modal those blocks are indented to line up under a per-draft checkbox that this
+   form has no equivalent of. */
+.corp-requests-view .edit-request-panel {
+  max-width: 560px;
+}
+.corp-requests-view .edit-request-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 18px 18px;
+}
+.corp-requests-view .edit-request-form .import-fields-row,
+.corp-requests-view .edit-request-form .import-items-table {
+  padding-left: 0;
+}
+.corp-requests-view .edit-request-panel .import-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.corp-requests-view .edit-request-warning {
+  margin-right: auto;
+  font-size: 11px;
+  color: var(--amber);
+}
+.corp-requests-view .edit-request-panel .toggle-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }

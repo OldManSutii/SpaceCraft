@@ -7,7 +7,7 @@ export default function RewardsRow({ rewards }: { rewards?: CorpRequestRewards }
     <div className="rewards-row">
       <div className="reward-chip currency">
         <span className="dot" />
-        {rewards.currency.toLocaleString()} CC
+        {rewards.currency.toLocaleString()} ₵
       </div>
       <div className="reward-chip tokens">
         <span className="dot" />

@@ -14,15 +14,6 @@
   gap: 12px;
   margin-bottom: 14px;
 }
-.base-planner-view h1 {
-  font-family: var(--font-heading);
-  font-weight: 800;
-  font-size: 34px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin: 4px 0 0;
-  line-height: 1;
-}
 
 .base-planner-view select,
 .base-planner-view input[type='number'],
@@ -35,29 +26,6 @@
   font-family: var(--font-mono);
   font-size: 12px;
 }
-.base-planner-view button {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  border-radius: 5px;
-  padding: 6px 10px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.base-planner-view button:hover {
-  color: var(--text);
-  border-color: var(--amber);
-}
-.base-planner-view button.primary {
-  color: var(--teal);
-  border-color: var(--teal);
-}
-.base-planner-view button.danger:hover {
-  color: var(--red-warn);
-  border-color: var(--red-warn);
-}
 
 .base-planner-view .layout-bar {
   display: flex;
@@ -67,6 +35,28 @@
 }
 .base-planner-view .layout-bar select {
   max-width: 180px;
+}
+.base-planner-view .layout-active-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px 10px;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.base-planner-view .layout-active-toggle:hover {
+  color: var(--text);
+  border-color: var(--amber);
+}
+.base-planner-view .layout-active-toggle.active {
+  color: var(--teal);
+  border-color: var(--teal);
 }
 
 .base-planner-view .grid-controls {
@@ -79,6 +69,14 @@
   border-radius: 10px;
   padding: 10px 14px;
   margin-bottom: 14px;
+}
+/* Layout-level actions sit right; grid/zoom controls stay left. margin-left
+   auto does the pushing, so it also survives the toolbar wrapping. */
+.base-planner-view .grid-controls-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 .base-planner-view .grid-controls label {
   display: flex;
@@ -105,12 +103,17 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 260px 1fr 260px;
+  /* 320px is wide enough for the longest palette entry ("Corporation Command
+     Center") to render in full at its natural width, plus the vertical
+     scrollbar the palette's item list always carries — see the .item rule
+     below for where that width actually gets spent. The right side panel is
+     kept the same width so the two columns read as a matched pair. */
+  grid-template-columns: 320px 1fr 320px;
   gap: 14px;
 }
 @media (max-width: 1100px) {
   .base-planner-view .bp-body {
-    grid-template-columns: 220px 1fr;
+    grid-template-columns: 260px 1fr;
   }
   .base-planner-view .bp-side {
     display: none;
@@ -141,7 +144,13 @@
 .base-planner-view .item,
 .base-planner-view .counter-item {
   display: grid;
-  grid-template-columns: 36px 1fr auto;
+  /* The power/footprint column is a fixed width, not auto, so every row's
+     numbers land in the same place regardless of how wide that row's own
+     text happens to be -- each .item is its own independent grid (there's
+     no shared container across rows), so "auto" here sized itself per-row
+     and produced a ragged column. 40px comfortably fits the widest value in
+     the data (footprint -100, "▦-100"). */
+  grid-template-columns: 36px 1fr 40px;
   align-items: center;
   gap: 8px;
   padding: 6px 6px;
@@ -166,6 +175,17 @@
   grid-column: 1 / -1;
   width: 100%;
   margin-top: 4px;
+}
+.base-planner-view .item .meta,
+.base-planner-view .counter-item .meta {
+  /* A grid item's default min-width is auto (its content's own min-content
+     size), which for a nowrap .nm child is the full unclipped text width --
+     that's what was forcing the whole row wider than the panel regardless of
+     .nm's own overflow/ellipsis rules below. Overriding it to 0 lets the 1fr
+     track actually shrink and hand .nm's ellipsis something to do, as a
+     fallback for a narrower window rather than the primary fix (the panel is
+     now sized to fit the longest name in full -- see .bp-body). */
+  min-width: 0;
 }
 .base-planner-view .nm {
   font-size: 12px;
@@ -299,6 +319,9 @@
   opacity: 0.5;
   z-index: 3;
 }
+.base-planner-view .bld.powered-off {
+  opacity: 0.45;
+}
 .base-planner-view .ghost {
   position: absolute;
   border-radius: 4px;
@@ -345,6 +368,37 @@
   font-size: 11px;
   color: var(--text-muted);
 }
+.base-planner-view #floatToolbar select {
+  max-width: 220px;
+}
+.base-planner-view .power-toggle-btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px 10px;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.base-planner-view .power-toggle-btn:hover {
+  color: var(--text);
+  border-color: var(--amber);
+}
+.base-planner-view .power-toggle-btn.active {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+.base-planner-view .recipe-output-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
 
 /* ---- side panels ---- */
 .base-planner-view .bp-side {
@@ -356,6 +410,7 @@
 .base-planner-view .summary-panel,
 .base-planner-view .counts-panel,
 .base-planner-view .power-panel,
+.base-planner-view .production-rates-panel,
 .base-planner-view .materials-panel {
   background: var(--panel);
   border: 1px solid var(--border);
@@ -384,6 +439,13 @@
 .base-planner-view .panel-toggle .chevron {
   color: var(--text-muted);
   width: 10px;
+}
+.base-planner-view .panel-toggle-badge {
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 10px;
+  text-transform: none;
+  letter-spacing: normal;
 }
 .base-planner-view .panel-toggle-stats {
   display: flex;
@@ -428,60 +490,145 @@
   color: var(--amber);
 }
 
-/* ---- reorder modal ---- */
-.base-planner-view #reorderModal {
-  position: fixed;
-  inset: 0;
-  background: rgba(8, 12, 15, 0.75);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 50;
+/* ---- combined output & links ---- */
+.base-planner-view .combined-output-panel {
+  width: 640px;
+  max-height: 80vh;
+  overflow-y: auto;
 }
-.base-planner-view .reorder-panel {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  width: 360px;
-  max-height: 70vh;
-  display: flex;
-  flex-direction: column;
+.base-planner-view .no-results {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 14px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
 }
-.base-planner-view .reorder-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border);
-  font-family: var(--font-heading);
+.base-planner-view .combined-output-section {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  margin-top: 4px;
+}
+.base-planner-view .combined-output-section:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+.base-planner-view .combined-output-heading {
+  font-family: var(--font-mono);
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
 }
-.base-planner-view #reorderList {
-  overflow-y: auto;
-  padding: 8px;
+/* The output/input tables are wrapped in <details>/<summary> so they can
+   collapse; .combined-output-heading is reused as the <summary> for both,
+   just needing the interactive bits a plain heading <div> doesn't. */
+.base-planner-view summary.combined-output-heading {
+  cursor: pointer;
+  list-style: revert;
 }
-.base-planner-view .reorder-row {
+.base-planner-view .combined-output-heading .sub {
+  text-transform: none;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-muted);
+}
+.base-planner-view .combined-output-grid {
+  font-size: 12px;
+}
+.base-planner-view .layout-link-row {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+.base-planner-view .layout-link-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.base-planner-view .layout-link-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  font-size: 11px;
+}
+/* The "X produces"/"Y consumes" labels above each column -- previously a bare
+   `.sub` div with no rule actually targeting it (only more-specific scoped
+   variants like `.combined-output-heading .sub` existed), so it fell back to
+   the browser's default body text instead of the panel's own look. */
+.base-planner-view .layout-link-compare .sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+/* "feeds into", between the from/to layout selects -- same fix, it was
+   inheriting the default body font instead of matching the mono/muted look
+   every other label in this panel uses. */
+.base-planner-view .layout-link-arrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.base-planner-view .layout-link-add-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.base-planner-view .layout-link-add-row input[type='text'] {
+  flex: 1;
+  min-width: 120px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
   border-radius: 6px;
-  cursor: grab;
+  color: var(--text);
+  padding: 6px 8px;
+  font-size: 12px;
 }
-.base-planner-view .reorder-row.active {
-  background: rgba(79, 214, 196, 0.08);
+
+/* Production rates is the one side panel with four columns rather than two,
+   so its rows override .row's space-between with an explicit grid — the name
+   takes the slack, the three figures stay right-aligned and aligned with
+   each other. */
+.base-planner-view .row.rates-row,
+.base-planner-view .row.rates-head {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 8px;
 }
-.base-planner-view .reorder-row.dragging {
-  opacity: 0.5;
+.base-planner-view .row.rates-row > span:not(:first-child),
+.base-planner-view .row.rates-head > span:not(:first-child) {
+  text-align: right;
+  min-width: 52px;
+  font-family: var(--font-mono);
 }
-.base-planner-view .reorder-btns {
-  display: flex;
-  gap: 4px;
+.base-planner-view .row.rates-head {
+  color: var(--text-muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }
-.base-planner-view .reorder-btns button {
-  width: 24px;
-  height: 24px;
-  padding: 0;
+.base-planner-view .row.rates-row .pos {
+  color: var(--green);
+}
+.base-planner-view .row.rates-row .neg {
+  color: var(--red-warn);
+}
+/* A corp-only building shown off a corp base: visible so the player can see
+   what marking one would unlock, but plainly not armable. */
+.base-planner-view .palette .item--corp-locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.base-planner-view .palette .item--corp-locked:hover {
+  border-color: var(--border);
 }

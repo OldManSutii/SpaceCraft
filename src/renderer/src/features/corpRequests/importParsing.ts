@@ -20,7 +20,72 @@ export interface ParsedCardDraft {
   items: ParsedItemDraft[]
 }
 
-const ACCEPT_MARKER = /accept\s*request/gi
+export interface OcrWord {
+  text: string
+  confidence: number
+}
+
+/** Confidence (0-100) for each extractable field of one parsed card, or null where nothing was extracted/matched. */
+export interface FieldConfidences {
+  title: number | null
+  level: number | null
+  currency: number | null
+  tokens: number | null
+  xp: number | null
+  /** Aligned by index with ParsedCardDraft.items. */
+  items: (number | null)[]
+}
+
+function tokensOf(s: string): string[] {
+  return s.split(/\s+/).map((t) => t.trim()).filter(Boolean)
+}
+
+/**
+ * Lowest confidence among every OCR word that's also a whitespace-separated
+ * token of `fieldValue` — a conservative (worst-case) proxy for "how sure
+ * was OCR about this specific field." Built by text matching against the
+ * flat word list Tesseract returns, rather than tracking character/line
+ * offsets through splitIntoCardBlocks/parseCardText's string slicing (which
+ * would be fragile — trimming and block-splitting shift indices in ways
+ * that are easy to get subtly wrong, and a wrong attribution is worse than
+ * no attribution, since it would point the user at the wrong field).
+ * Multiple identical tokens elsewhere on the card (e.g. two fields that
+ * happen to both read "20") are an accepted imprecision: taking the min
+ * across all matches only ever makes this MORE cautious, never hides a
+ * real low-confidence read.
+ */
+export function confidenceForField(words: OcrWord[], fieldValue: string | number | null): number | null {
+  if (fieldValue === null || fieldValue === '') return null
+  const wanted = new Set(tokensOf(String(fieldValue)).map((t) => t.toLowerCase()))
+  if (wanted.size === 0) return null
+  let min: number | null = null
+  for (const w of words) {
+    const norm = w.text.trim().toLowerCase()
+    if (!norm || !wanted.has(norm)) continue
+    if (min === null || w.confidence < min) min = w.confidence
+  }
+  return min
+}
+
+/** Per-field confidence for every extractable field of one already-parsed card, given the OCR words for the screenshot it came from. */
+export function computeFieldConfidences(parsed: ParsedCardDraft, words: OcrWord[]): FieldConfidences {
+  return {
+    title: confidenceForField(words, parsed.title),
+    level: confidenceForField(words, parsed.level),
+    currency: confidenceForField(words, parsed.rewards.currency),
+    tokens: confidenceForField(words, parsed.rewards.tokens),
+    xp: confidenceForField(words, parsed.rewards.xp),
+    items: parsed.items.map((i) => confidenceForField(words, `${i.name} ${i.needed}`))
+  }
+}
+
+// A card's title line is always immediately followed by its "Level N" line (see every
+// ground-truth fixture below) regardless of the card's own state -- ready-to-accept, in-progress,
+// or already claimed. That makes it a far more reliable per-card boundary than the "Accept
+// Request" button text used previously, which only appears on a ready-to-accept card: a screenshot
+// with even one in-progress/claimed card among several stacked ones has fewer button-markers than
+// cards, silently merging that card's text into its neighbor's block (see splitIntoCardBlocks).
+const LEVEL_LINE = /^level\s*[:\-]?\s*\d+/i
 // Must start with a digit — a bare `[\d,]+` also matches a lone stray comma (OCR noise from a
 // reward icon glyph sitting between two numbers), which then eats a match slot in the rewards-line
 // scan below and bumps the real following number out of position.
@@ -41,30 +106,36 @@ export function toTitleCase(s: string): string {
 }
 
 /**
- * Splits one screenshot's raw OCR text into per-card blocks. Every request
- * card in the game UI ends with an "Accept Request" button, which OCR reads
- * as ordinary text — used here purely as a card delimiter, discarded from
- * the resulting blocks. A screenshot with no recognizable marker at all
- * (e.g. OCR completely failed) is returned as a single block so the review
- * UI still gets a row to show a parse failure on, rather than silently
- * vanishing.
+ * Splits one screenshot's raw OCR text into per-card blocks, anchored on each card's "Level N"
+ * line (see LEVEL_LINE's own comment for why that beats the "Accept Request" button text this
+ * used previously — a stacked screenshot with even one in-progress/claimed card among several
+ * ready ones has fewer button-markers than cards, silently merging that card's title/rewards/items
+ * into whichever neighbor's block still had a marker). A screenshot with no recognizable anchor at
+ * all (e.g. OCR completely failed to read any Level line) is returned as a single block so the
+ * review UI still gets a row to show a parse failure on, rather than silently vanishing.
  */
 export function splitIntoCardBlocks(rawText: string): string[] {
-  const matches = [...rawText.matchAll(ACCEPT_MARKER)]
-  if (matches.length === 0) {
-    const trimmed = rawText.trim()
-    return trimmed ? [trimmed] : []
+  const lines = rawText
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+  if (lines.length === 0) return []
+
+  // Each card's title line is the one immediately before its "Level N" line.
+  const starts: number[] = []
+  for (let i = 1; i < lines.length; i++) {
+    if (LEVEL_LINE.test(lines[i])) starts.push(i - 1)
   }
+  if (starts.length === 0) return [lines.join('\n')]
+
   const blocks: string[] = []
-  let cursor = 0
-  for (const m of matches) {
-    const idx = m.index ?? 0
-    blocks.push(rawText.slice(cursor, idx).trim())
-    cursor = idx + m[0].length
+  for (let s = 0; s < starts.length; s++) {
+    const from = starts[s]
+    const to = s + 1 < starts.length ? starts[s + 1] : lines.length
+    const block = lines.slice(from, to).join('\n')
+    if (block.trim()) blocks.push(block)
   }
-  const tail = rawText.slice(cursor).trim()
-  if (tail) blocks.push(tail)
-  return blocks.filter((b) => b.length > 0)
+  return blocks
 }
 
 /**

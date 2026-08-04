@@ -115,7 +115,7 @@ RAW_INFO["Material Name"] = {         // raw/gathered materials that never get t
   pending: false                       // true only for un-fetched Ingots (treated as one implicit tier above raw)
 };
 ```
-~500 `ITEMS` entries + ~150 `RAW_INFO` entries as of this handover. Source data was manually curated from `spacecraft.tools` across many prior sessions — see `spacecraft-recipe-db-handoff.md` (uploaded alongside this doc) for the full data-entry history, conventions, and known gaps if the desktop port needs to keep extending the dataset.
+~500 `ITEMS` entries + ~150 `RAW_INFO` entries as of this handover. Source data was manually curated from an external fan-maintained reference site across many prior sessions — see `spacecraft-recipe-db-handoff.md` (uploaded alongside this doc) for the full data-entry history, conventions, and known gaps if the desktop port needs to keep extending the dataset.
 
 ### Crafting-plan persistence
 ```js
@@ -235,7 +235,7 @@ The **only** integration between the three tools today. Base Planner and Corp Re
 
 - No shared backend — everything is `localStorage` (or the Claude.ai artifact `window.storage` API as a fallback path in some historical versions) plus manual file export/import.
 - Icons for the base planner are fetched from an external CDN at runtime (`cdn.pixel6.tools`) — a desktop/offline app will need a strategy here (bundle icons locally, or accept an online requirement).
-- Recipe database's underlying game data was hand-curated from `https://spacecraft.tools` over many sessions — see `spacecraft-recipe-db-handoff.md` (uploaded alongside this doc) for full sourcing methodology, per-category completion status, and known gaps if the desktop app's dataset needs to keep growing.
+- Recipe database's underlying game data was hand-curated from an external fan-maintained reference site over many sessions — see `spacecraft-recipe-db-handoff.md` (uploaded alongside this doc) for full sourcing methodology, per-category completion status, and known gaps if the desktop app's dataset needs to keep growing.
 - None of the three tools have automated tests; verification has been manual/static (div-balance counts, syntax checks). **Recommend real unit/integration tests from the start of the desktop port**, especially around: the recursive crafting-breakdown math (§3, `buildCraftsRequired`), the weekly-reset countdown logic (§4), and whatever replaces the cross-tool hand-off (§5).
 
 ---

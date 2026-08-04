@@ -15,6 +15,13 @@ export default defineConfig({
         '@renderer': resolve('src/renderer/src')
       }
     },
+    // The icon set is deliberately shipped as image files rather than base64
+    // (see src/renderer/src/features/basePlanner/icons.ts). Vite's default 4 kB
+    // inline threshold would swallow the small building icons back into the JS
+    // bundle, so turn inlining off entirely.
+    build: {
+      assetsInlineLimit: 0
+    },
     plugins: [react()]
   }
 })

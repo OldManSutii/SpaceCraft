@@ -14,7 +14,9 @@ function freshState(): CorpRequestsState {
     active: {},
     location: {},
     uiCollapsed: {},
-    customRequests: []
+    customRequests: [],
+    removedRequests: [],
+    requestOverrides: {}
   }
 }
 
@@ -43,6 +45,26 @@ export function resolveLocations(
   const req = requests.find((r) => r.id === reqId)
   if (req && req.locations.length) return req.locations
   return [LOCATIONS[0].id]
+}
+
+/**
+ * The visible request list: bundled definitions minus the ones the user removed, each swapped for
+ * its override where one exists, followed by the user's own imported requests.
+ *
+ * Bundled requests live in `data.ts` as source code, so "remove" and "edit" can't work the way they
+ * do for custom ones. Both are therefore recorded beside the list rather than in it, and applied
+ * here — the single place every consumer goes through, so neither the imperative `allRequests()`
+ * nor the reactive `useAllRequests()` can drift from the other.
+ */
+export function resolveRequests(
+  customRequests: CorpRequestDef[],
+  removedRequests: string[] | undefined,
+  requestOverrides: Record<string, CorpRequestDef> | undefined
+): CorpRequestDef[] {
+  const removed = new Set(removedRequests ?? [])
+  const overrides = requestOverrides ?? {}
+  const bundled = REQUESTS.filter((r) => !removed.has(r.id)).map((r) => overrides[r.id] ?? r)
+  return [...bundled, ...customRequests]
 }
 
 function computeStatus(req: CorpRequestDef, deliveredMap: Record<string, number>): RequestStatus {
@@ -95,7 +117,19 @@ interface CorpRequestsStore {
    * hand-curated REQUESTS entries that reappear in a new location were always handled).
    */
   importRequests: (drafts: CorpRequestDef[], locationId: string) => ImportRequestsResult
-  removeCustomRequest: (reqId: string) => void
+  /**
+   * Removes any request, bundled or imported. An imported one is dropped from `customRequests`;
+   * a bundled one is recorded in `removedRequests` and filtered out by `resolveRequests`, since
+   * it can't be deleted from a source-code array.
+   */
+  removeRequest: (reqId: string) => void
+  /**
+   * Replaces a request's definition wholesale. An imported request is edited in place; a bundled
+   * one gets an entry in `requestOverrides` and is never mutated. `id` is taken from the existing
+   * request either way — an edit that changed it would orphan the active/location/delivered state
+   * keyed to it.
+   */
+  updateRequest: (reqId: string, next: CorpRequestDef) => void
 }
 
 // Ensures every known request has active/location entries in state,
@@ -107,7 +141,11 @@ function normalize(state: CorpRequestsState): CorpRequestsState {
   const active = { ...state.active }
   const location = { ...state.location }
   const customRequests = state.customRequests || []
-  ;[...REQUESTS, ...customRequests].forEach((r) => {
+  const removedRequests = state.removedRequests ?? []
+  const requestOverrides = state.requestOverrides ?? {}
+  // Seeding runs over the *resolved* list, so a removed bundled request doesn't get its
+  // active/location defaults handed back to it on every load.
+  resolveRequests(customRequests, removedRequests, requestOverrides).forEach((r) => {
     if (typeof active[r.id] !== 'boolean') active[r.id] = !!r.active
     const val = location[r.id] as unknown
     if (typeof val === 'string') {
@@ -116,7 +154,7 @@ function normalize(state: CorpRequestsState): CorpRequestsState {
       location[r.id] = r.locations && r.locations.length ? [...r.locations] : [LOCATIONS[0].id]
     }
   })
-  return { ...state, active, location, customRequests }
+  return { ...state, active, location, customRequests, removedRequests, requestOverrides }
 }
 
 export const useCorpRequestsStore = create<CorpRequestsStore>()(
@@ -127,7 +165,10 @@ export const useCorpRequestsStore = create<CorpRequestsStore>()(
       flashMessage: '',
       flash: (msg) => set({ flashMessage: msg }),
 
-      allRequests: () => [...REQUESTS, ...get().state.customRequests],
+      allRequests: () => {
+        const s = get().state
+        return resolveRequests(s.customRequests, s.removedRequests, s.requestOverrides)
+      },
 
       getDelivered: (itemId, needed) => clampDelivered(get().state.delivered, itemId, needed),
 
@@ -223,10 +264,51 @@ export const useCorpRequestsStore = create<CorpRequestsStore>()(
         return result
       },
 
-      removeCustomRequest: (reqId) =>
-        set((s) => ({
-          state: { ...s.state, customRequests: s.state.customRequests.filter((r) => r.id !== reqId) }
-        }))
+      removeRequest: (reqId) =>
+        set((s) => {
+          const isCustom = s.state.customRequests.some((r) => r.id === reqId)
+          const active = { ...s.state.active }
+          const location = { ...s.state.location }
+          delete active[reqId]
+          delete location[reqId]
+          const overrides = { ...(s.state.requestOverrides ?? {}) }
+          delete overrides[reqId]
+          const removed = s.state.removedRequests ?? []
+          return {
+            state: {
+              ...s.state,
+              active,
+              location,
+              requestOverrides: overrides,
+              customRequests: isCustom
+                ? s.state.customRequests.filter((r) => r.id !== reqId)
+                : s.state.customRequests,
+              // A bundled request comes back from data.ts on every load, so its removal has to be
+              // remembered; an imported one is simply gone and needs no tombstone.
+              removedRequests: isCustom || removed.includes(reqId) ? removed : [...removed, reqId]
+            }
+          }
+        }),
+
+      updateRequest: (reqId, next) =>
+        set((s) => {
+          const settled = { ...next, id: reqId }
+          const isCustom = s.state.customRequests.some((r) => r.id === reqId)
+          if (isCustom) {
+            return {
+              state: {
+                ...s.state,
+                customRequests: s.state.customRequests.map((r) => (r.id === reqId ? settled : r))
+              }
+            }
+          }
+          return {
+            state: {
+              ...s.state,
+              requestOverrides: { ...(s.state.requestOverrides ?? {}), [reqId]: settled }
+            }
+          }
+        })
     }),
     {
       name: 'corpRequests',
@@ -250,7 +332,12 @@ export const useCorpRequestsStore = create<CorpRequestsStore>()(
  */
 export function useAllRequests(): CorpRequestDef[] {
   const customRequests = useCorpRequestsStore((s) => s.state.customRequests)
-  return useMemo(() => [...REQUESTS, ...customRequests], [customRequests])
+  const removedRequests = useCorpRequestsStore((s) => s.state.removedRequests)
+  const requestOverrides = useCorpRequestsStore((s) => s.state.requestOverrides)
+  return useMemo(
+    () => resolveRequests(customRequests, removedRequests, requestOverrides),
+    [customRequests, removedRequests, requestOverrides]
+  )
 }
 
 /**

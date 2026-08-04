@@ -1,27 +1,6 @@
 /* Scoped under .crafting-calculator-view so generic class names don't leak
    into the other two views. */
 
-.crafting-calculator-view .subtitle {
-  color: var(--text-muted);
-  font-size: 14px;
-  margin-bottom: 22px;
-}
-
-.crafting-calculator-view .btn {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  border-radius: 5px;
-  padding: 6px 10px;
-  cursor: pointer;
-}
-.crafting-calculator-view .btn:hover {
-  color: var(--text);
-  border-color: var(--amber);
-}
-
 .crafting-calculator-view .search-row {
   margin: 18px 0;
 }
@@ -49,6 +28,10 @@
   padding: 18px 20px 20px;
   margin-bottom: 10px;
 }
+/* PlanSummaryPanel's own header row -- label (or the empty-state message) at
+   the left, .plan-header-actions pushed right by flex. Same shape as the
+   Ship Planner's .plan-panel-header wrapping "Current Status" plus the Patch
+   Loadout/Auto-Fill buttons. */
 .crafting-calculator-view .plan-panel-header {
   display: flex;
   align-items: center;
@@ -57,11 +40,59 @@
   gap: 10px;
   margin-bottom: 12px;
 }
+.crafting-calculator-view .plan-panel-header .plan-section-label,
+.crafting-calculator-view .plan-selector-row .plan-section-label {
+  margin: 0;
+}
+/* Groups Show all plan cards / Sync from active bases so space-between moves
+   the pair together, rather than spacing them out individually -- same
+   convention as the Ship Planner's .plan-header-actions. */
+.crafting-calculator-view .plan-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Same pill-toggle look as Base Planner's .layout-active-toggle -- teal
+   border/text when on, muted otherwise. */
+.crafting-calculator-view .assigned-machines-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px 10px;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.crafting-calculator-view .assigned-machines-toggle:hover {
+  color: var(--text);
+  border-color: var(--amber);
+}
+.crafting-calculator-view .assigned-machines-toggle.active {
+  color: var(--teal);
+  border-color: var(--teal);
+}
 .crafting-calculator-view .plan-selector-bar {
+  margin-bottom: 12px;
+}
+.crafting-calculator-view .plan-selector-row {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+/* Pushed right by its own auto margin rather than by `justify-content`, so the
+   label keeps its place at the left edge whether or not it is present. */
+.crafting-calculator-view .plan-selector-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
 }
 .crafting-calculator-view .plan-selector-bar select {
   background: var(--panel-alt);
@@ -71,7 +102,10 @@
   padding: 6px 8px;
   font-family: var(--font-mono);
   font-size: 12px;
-  max-width: 220px;
+  /* 50% larger than the original 220px cap, so a long plan/build name has more
+     room before it gets clipped -- still capped, since an unbounded select would
+     let one long name push every other control off the row. */
+  max-width: 330px;
 }
 
 .crafting-calculator-view .plan-empty {
@@ -90,9 +124,6 @@
   text-transform: uppercase;
   color: var(--text-muted);
   margin: 18px 0 8px;
-}
-.crafting-calculator-view .plan-panel-header .plan-section-label {
-  margin: 0;
 }
 
 .crafting-calculator-view .plan-items-table,
@@ -198,6 +229,11 @@
   color: var(--red-warn);
 }
 
+/* Icon-only, fixed 26x26 -- explicit padding:0 + flex centering, same
+   reset select-stepper/reorder-btns use, because the global `button` rule
+   (see theme.css) now carries its own padding (6px 10px). Left to inherit
+   that, a single glyph centers inside a squeezed 6x14px content box instead
+   of the full 26x26 button, which is what made these look off-centre. */
 .crafting-calculator-view .bd-toggle-btn,
 .crafting-calculator-view .plan-remove-btn {
   background: var(--panel-alt);
@@ -206,6 +242,12 @@
   border-radius: 4px;
   width: 26px;
   height: 26px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-size: 12px;
   cursor: pointer;
 }
 .crafting-calculator-view .bd-toggle-btn.active {
@@ -274,28 +316,6 @@
   font-weight: 500;
   min-width: 140px;
 }
-.crafting-calculator-view .bd-need {
-  font-family: var(--font-mono);
-  color: var(--text-muted);
-  font-size: 11px;
-}
-.crafting-calculator-view .bd-stock {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--text-muted);
-}
-.crafting-calculator-view .bd-stock input {
-  width: 70px;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 4px;
-  padding: 3px 6px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-}
 .crafting-calculator-view .bd-status {
   font-family: var(--font-mono);
   font-size: 10px;
@@ -316,13 +336,29 @@
   color: var(--green);
   background: rgba(107, 203, 119, 0.12);
 }
+/* A real <button>, styled like the app's other small toggle buttons (bd-toggle-btn above) rather
+   than the plain checkbox+label it used to be -- just sized down to fit inline in this compact,
+   already-dense row (12px name, 10px status pill) instead of the default button's 6px/10px padding
+   at 11px font, which read as oversized crammed in next to those. */
 .crafting-calculator-view .bd-craft-toggle {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 10px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
   color: var(--text-muted);
+  border-radius: 5px;
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
   cursor: pointer;
+}
+.crafting-calculator-view .bd-craft-toggle.active {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+.crafting-calculator-view .bd-craft-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 .crafting-calculator-view .bd-children {
   border-left: 1px dashed var(--border);
@@ -455,13 +491,30 @@
   font-size: 12px;
   color: var(--text-muted);
 }
-.crafting-calculator-view .flag-row {
-  display: flex;
+/* Same pill-toggle look as .assigned-machines-toggle / Base Planner's .layout-active-toggle --
+   teal border/text when on, muted otherwise. */
+.crafting-calculator-view .flag-toggle {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  margin-bottom: 8px;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px 10px;
+  color: var(--text-muted);
   cursor: pointer;
+  white-space: nowrap;
+  margin-bottom: 8px;
+}
+.crafting-calculator-view .flag-toggle:hover {
+  color: var(--text);
+  border-color: var(--amber);
+}
+.crafting-calculator-view .flag-toggle.active {
+  color: var(--teal);
+  border-color: var(--teal);
 }
 .crafting-calculator-view .qty-row {
   display: flex;

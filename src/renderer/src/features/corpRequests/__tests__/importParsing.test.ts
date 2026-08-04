@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { REQUESTS } from '../data'
 import {
+  computeFieldConfidences,
+  confidenceForField,
   findDuplicate,
   findNearMatch,
   makeImportId,
   parseCardText,
   requestSignature,
   splitIntoCardBlocks,
-  toTitleCase
+  toTitleCase,
+  type OcrWord
 } from '../importParsing'
 
 describe('toTitleCase', () => {
@@ -18,7 +21,7 @@ describe('toTitleCase', () => {
 })
 
 describe('splitIntoCardBlocks', () => {
-  it('splits multiple stacked cards on the "Accept Request" delimiter', () => {
+  it('splits multiple stacked cards, each anchored on its own "Level N" line', () => {
     const raw = ['CART PUSHERS —— 16/20 5d13h', 'Level 4', 'Accept Request', 'CARGO HOLDS —— 200/200 5d13h', 'Level 2', 'Accept Request'].join(
       '\n'
     )
@@ -34,6 +37,34 @@ describe('splitIntoCardBlocks', () => {
 
   it('returns nothing for empty/whitespace-only OCR output', () => {
     expect(splitIntoCardBlocks('   \n  ')).toEqual([])
+  })
+
+  it('regression: still splits correctly when a stacked card has no "Accept Request" button at all (in-progress, not yet claimable) — the bug report scenario', () => {
+    const raw = [
+      // In-progress card: no button text at all in the game UI for this state.
+      'CART PUSHERS —— 16/20 5d13h',
+      'Level 4',
+      'Rewards: x37800 x200 +142 XP',
+      '"Cart Pusher" Thruster x80',
+      // Ready-to-accept card right after it, with its own button.
+      'CARGO HOLDS —— 200/200 5d13h',
+      'Level 2',
+      'Rewards: x14657 x60 +26 XP',
+      '"Cargo Hold" Container x50',
+      'Accept Request'
+    ].join('\n')
+    const blocks = splitIntoCardBlocks(raw)
+    expect(blocks).toHaveLength(2)
+
+    const first = parseCardText(blocks[0])
+    expect(first.title).toBe('Cart Pushers')
+    expect(first.rewards).toEqual({ currency: 37800, tokens: 200, xp: 142 })
+    expect(first.items).toEqual([{ name: '"Cart Pusher" Thruster', needed: 80 }])
+
+    const second = parseCardText(blocks[1])
+    expect(second.title).toBe('Cargo Holds')
+    expect(second.rewards).toEqual({ currency: 14657, tokens: 60, xp: 26 })
+    expect(second.items).toEqual([{ name: '"Cargo Hold" Container', needed: 50 }])
   })
 })
 
@@ -229,5 +260,60 @@ describe('makeImportId', () => {
   it('produces a clean slug when there is no collision', () => {
     const id = makeImportId('imp', 'Brand New Request', new Set())
     expect(id).toBe('imp-brand-new-request')
+  })
+})
+
+describe('confidenceForField', () => {
+  const words: OcrWord[] = [
+    { text: 'Cart', confidence: 95 },
+    { text: 'Pushers', confidence: 40 },
+    { text: 'Level', confidence: 90 },
+    { text: '4', confidence: 55 }
+  ]
+
+  it('returns the lowest confidence among every word that matches a token of the field value', () => {
+    expect(confidenceForField(words, 'Cart Pushers')).toBe(40) // min(95, 40)
+  })
+
+  it('matches case-insensitively', () => {
+    expect(confidenceForField(words, 'CART pushers')).toBe(40)
+  })
+
+  it('returns null for null or empty field values', () => {
+    expect(confidenceForField(words, null)).toBeNull()
+    expect(confidenceForField(words, '')).toBeNull()
+  })
+
+  it('returns null when no word matches any token of the field value', () => {
+    expect(confidenceForField(words, 'Totally Different Text')).toBeNull()
+  })
+
+  it('works for a numeric field value', () => {
+    expect(confidenceForField(words, 4)).toBe(55)
+  })
+})
+
+describe('computeFieldConfidences', () => {
+  it('computes confidence for every extractable field, aligned by index for items', () => {
+    const parsed = parseCardText(['Cart Pushers', 'Level 4', 'Rewards: 500 300 +100 XP', 'Iron Ore x20', 'Accept Request'].join('\n'))
+    const words: OcrWord[] = [
+      { text: 'Cart', confidence: 95 },
+      { text: 'Pushers', confidence: 88 },
+      { text: '4', confidence: 30 }, // the level digit — deliberately low
+      { text: '100', confidence: 92 },
+      { text: '500', confidence: 91 },
+      { text: '300', confidence: 90 },
+      { text: 'Iron', confidence: 85 },
+      { text: 'Ore', confidence: 20 }, // item name token — deliberately low
+      { text: '20', confidence: 93 }
+    ]
+    const confidences = computeFieldConfidences(parsed, words)
+    expect(confidences.title).toBe(88) // min(Cart:95, Pushers:88)
+    expect(confidences.level).toBe(30)
+    expect(confidences.xp).toBe(92)
+    expect(confidences.currency).toBe(91)
+    expect(confidences.tokens).toBe(90)
+    expect(confidences.items).toHaveLength(1)
+    expect(confidences.items[0]).toBe(20) // min across "Iron Ore 20"'s tokens
   })
 })
