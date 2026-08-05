@@ -5737,3 +5737,18 @@ Three fixes:
 `patchLogic.test.ts` for the Cooling Laser exception). Build succeeds; all
 three behaviors live-verified end to end under `xvfb-run` as described
 above.
+
+## Post-v2.1.0 refinements #1: Preferred Patch Loadout menu sorted alphabetically
+
+The Preferred Patch Loadout modal (`PatchLoadoutManager.tsx`) listed its
+40 patch-slotted parts grouped by category first, then name within each
+category -- requested as a flat alphabetical list instead, matching how
+each part's own patch-options list already sorts (`PartRow`'s `options`
+memo). Changed the `parts` memo's sort to `itemName.localeCompare` alone,
+dropping the `category.localeCompare` tiebreak-turned-primary-key.
+
+**Verified**: `npm run typecheck` clean; 581/581 tests. Live-verified under
+`xvfb-run`: the modal now reads Advanced FTL Engine - Solo, Advanced FTL
+Engine - Support, Barrier Shield, Battery Module, BESS Module, Boiler
+Heater, Cargo Hold... -- crossing categories freely in alphabetical order
+rather than grouping Battery/FTL Module/Shield/etc. separately.

@@ -46,7 +46,7 @@ export default function PatchLoadoutManager({ onClose }: { onClose: () => void }
         patchSlotsForKey(p.key) > 0 &&
         isRecipeVisible(isItemOwned(p.itemName), hideUnowned) &&
         (!q || p.itemName.toLowerCase().includes(q) || p.category.toLowerCase().includes(q))
-    ).sort((a, b) => a.category.localeCompare(b.category) || a.itemName.localeCompare(b.itemName))
+    ).sort((a, b) => a.itemName.localeCompare(b.itemName, undefined, { sensitivity: 'base' }))
   }, [query, showUnobtainable, hideUnowned, ownedRecipeKeys])
 
   const configured = Object.keys(loadout).length
