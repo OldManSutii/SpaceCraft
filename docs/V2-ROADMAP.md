@@ -5680,3 +5680,60 @@ under `xvfb-run`: placed an Assembler, gave it a recipe, marked the layout
 active, opened "Combined Production Rates & Links" and confirmed the title
 change, both tables rendering with correct alphabetically-sorted content,
 and each `<details>` collapsing/expanding independently of the other.
+
+## v2.1.0: three reported v2 issues, and reviving the dev-branch pattern
+
+Per CLAUDE.md's own note that a future major/minor bump might warrant
+reviving the `v2.0-dev`-style staging branch, started `v2.1.0` off `main`
+and bumped `package.json`/`package-lock.json` to `2.1.0` so the version
+visible in the app matches the branch before the next installer build.
+
+Three fixes:
+
+1. **Overclocked Hi-Pi Laser's patch slots.** Reported as showing 3 in the
+   Ship Planner; `shipParts.json` already stored `patchSlots.value: 4`
+   (`cdbVerified: true`, untouched since the part was first added) and
+   nothing in `patchLogic.ts`/`AddedPartsList.tsx` caps it further — live
+   verification under `xvfb-run` confirmed the Preferred Patch Loadout modal
+   and the Ship Build patch panel both already read "0/4 slots" on this
+   build. No code change; the report predates this session's data, or was
+   checked against a stale installer.
+
+2. **Cooling Laser wrongly offered Heat Absorber patches.** Every other
+   Mining Laser generates heat and can take Heat Absorber to reduce it
+   (#72's fix); the Cooling Laser already *reduces* heat
+   (`activeHeatGeneration: -2500`) and, per direct in-game confirmation,
+   the game itself rejects Heat Absorber there — an exception the CDB's
+   general "carries ActiveHeatGeneration" rule (documented in
+   `patchLogic.test.ts`) doesn't capture. Removed `"HeatAbsorber"` from its
+   `patchFamilies` in `shipParts.json`, updated the `compatiblePatchesForKey`
+   test to exclude Cooling Laser from the "every Mining Laser gets Heat
+   Absorber" case and added a dedicated test asserting it's excluded.
+   Live-verified: the Cooling Laser's row in Preferred Patch Loadout now
+   lists only Laser/System/PowerEfficiency patches, while the Overclocked
+   Mining Laser's row still lists Module Patch: Heat Absorber I.
+
+3. **"Assigned machines only" only applied at the moment of syncing.**
+   `syncMachineCountsFromActiveBases({ assignedMachinesOnly })` was only
+   ever invoked from the "Sync from active bases" click handler, so flipping
+   the toggle afterward did nothing until the player clicked Sync again.
+   Requested behavior: sync once, then have the toggle itself switch the
+   already-synced counts between "every machine of that type" and "only
+   ones assigned a relevant recipe." Added a `hasSyncedFromBases` flag
+   (`CraftingCalculatorView.tsx`) set the first time Sync is clicked, plus a
+   `useEffect` keyed on `[assignedMachinesOnly, hasSyncedFromBases]` that
+   silently re-runs the sync (no alert -- that stays exclusive to the
+   explicit Sync click) whenever the toggle changes after that first sync.
+   Before the first sync it's a no-op, matching the existing "nothing
+   written into the plan yet" state.
+
+   Live-verified under `xvfb-run` with two placed, active-base Assemblers,
+   one assigned a recipe the flagged plan needs and one assigned an
+   unrelated recipe: Sync with the toggle off read 2; turning the toggle on
+   (without re-clicking Sync) switched the same row to 1; turning it back
+   off switched it back to 2 -- all live, matching the requested behavior.
+
+**Verified**: `npm run typecheck` clean; 581/581 tests (2 new in
+`patchLogic.test.ts` for the Cooling Laser exception). Build succeeds; all
+three behaviors live-verified end to end under `xvfb-run` as described
+above.

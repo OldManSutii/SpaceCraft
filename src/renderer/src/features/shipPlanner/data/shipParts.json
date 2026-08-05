@@ -3336,8 +3336,7 @@
     "patchFamilies": [
       "System",
       "PowerEfficiency",
-      "Laser",
-      "HeatAbsorber"
+      "Laser"
     ],
     "cdbVerified": true,
     "hasActiveSkill": true

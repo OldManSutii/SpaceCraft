@@ -76,7 +76,10 @@ describe('compatiblePatchesForKey', () => {
   // every part that qualifies and has real PatchSlots (Anvil Cockpit and
   // several Engines also carry ActiveHeatGeneration/BoosterHeatGeneration but
   // have 0 PatchSlots in the CDB, so they're correctly left untagged --
-  // there's nowhere to fit the patch regardless of family).
+  // there's nowhere to fit the patch regardless of family). The Cooling
+  // Laser is the one Mining Laser exception: it already reduces heat rather
+  // than generating it, and the game itself rejects Heat Absorber there --
+  // player-confirmed, not derivable from the CDB rule above.
   it('includes HeatAbsorber for every Power Generator that has real heat output', () => {
     for (const key of ['power-generator__small-fuel-generator', 'power-generator__large-fuel-generator', 'power-generator__lr-nitrogenerator']) {
       const patches = compatiblePatchesForKey(key)
@@ -84,11 +87,10 @@ describe('compatiblePatchesForKey', () => {
     }
   })
 
-  it('includes HeatAbsorber for every Mining Laser', () => {
+  it('includes HeatAbsorber for every Mining Laser except the Cooling Laser', () => {
     for (const key of [
       'mining-laser__simple-mining-laser',
       'mining-laser__overclocked-mining-laser',
-      'mining-laser__cooling-laser',
       'mining-laser__hi-pi-laser',
       'mining-laser__overclocked-hi-pi-laser',
       'mining-laser__giant-laser',
@@ -97,6 +99,11 @@ describe('compatiblePatchesForKey', () => {
       const patches = compatiblePatchesForKey(key)
       expect(patches.some((p) => p.family === 'HeatAbsorber')).toBe(true)
     }
+  })
+
+  it('excludes HeatAbsorber for the Cooling Laser, which already cools instead of heating', () => {
+    const patches = compatiblePatchesForKey('mining-laser__cooling-laser')
+    expect(patches.some((p) => p.family === 'HeatAbsorber')).toBe(false)
   })
 
   it('is empty for a Mining Laser with no PatchSlots at all (Crude Mining Laser)', () => {

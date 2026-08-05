@@ -27,6 +27,7 @@ export default function CraftingCalculatorView(): React.JSX.Element {
   const [searchQuery, setSearchQuery] = useState('')
   const [revealedCards, setRevealedCards] = useState<Set<string>>(new Set())
   const [assignedMachinesOnly, setAssignedMachinesOnly] = useState(false)
+  const [hasSyncedFromBases, setHasSyncedFromBases] = useState(false)
 
   useEffect(() => {
     if (!pendingHandoff || !hydrated) return
@@ -39,6 +40,17 @@ export default function CraftingCalculatorView(): React.JSX.Element {
       )
     }
   }, [pendingHandoff, hydrated, consumeHandoff, importPlanFromMaterials])
+
+  // Re-derive the synced machine counts whenever the toggle flips, rather
+  // than only applying it at the moment "Sync from active bases" is
+  // clicked -- flipping it should switch already-synced counts between
+  // "every machine of that type" and "only ones assigned a relevant
+  // recipe" without making the player re-click sync. A no-op until the
+  // first real sync (nothing has been written into the plan yet).
+  useEffect(() => {
+    if (!hasSyncedFromBases) return
+    syncMachineCountsFromActiveBases({ assignedMachinesOnly })
+  }, [assignedMachinesOnly, hasSyncedFromBases])
 
   function handleJump(name: string): void {
     setRevealedCards((prev) => new Set(prev).add(name))
@@ -78,6 +90,7 @@ export default function CraftingCalculatorView(): React.JSX.Element {
 
   function handleSyncFromActiveBases(): void {
     const { synced } = syncMachineCountsFromActiveBases({ assignedMachinesOnly })
+    setHasSyncedFromBases(true)
     const machines = Object.entries(synced)
     if (machines.length === 0) {
       alertDialog(
