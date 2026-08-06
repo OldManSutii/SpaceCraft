@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import { mkdir, readFile, writeFile, rename } from 'node:fs/promises'
 import { join } from 'node:path'
+import { randomUUID } from 'node:crypto'
 
 // One JSON file per tool, all living under the app's userData directory.
 // Each file is written atomically (write to a temp file, then rename) so a
@@ -39,7 +40,13 @@ export async function readStore(name: StoreName): Promise<unknown | null> {
 export async function writeStore(name: StoreName, data: unknown): Promise<void> {
   await mkdir(dataDir(), { recursive: true })
   const target = filePathFor(name)
-  const tmp = `${target}.${process.pid}.tmp`
+  // Unique per call, not just per process -- zustand's persist middleware can
+  // fire store:write again before a prior write for the same store finishes
+  // (e.g. rapid quantity-field edits), and a pid-only tmp name let both calls
+  // share one file: the first rename() consumes it out from under the
+  // second, which then fails with ENOENT trying to rename a file that's
+  // already gone.
+  const tmp = `${target}.${process.pid}.${randomUUID()}.tmp`
   await writeFile(tmp, JSON.stringify(data, null, 2), 'utf-8')
   await rename(tmp, target)
 }

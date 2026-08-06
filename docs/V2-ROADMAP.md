@@ -5752,3 +5752,37 @@ dropping the `category.localeCompare` tiebreak-turned-primary-key.
 Engine - Support, Barrier Shield, Battery Module, BESS Module, Boiler
 Heater, Cargo Hold... -- crossing categories freely in alphabetical order
 rather than grouping Battery/FTL Module/Shield/etc. separately.
+
+## Post-v2.1.0 refinements #2: fixed a Windows-only ENOENT crash in the main-process JSON store
+
+User report from a real Windows run of `npm run dev`: PowerShell kept
+printing an unhandled `store:write` rejection --
+`ENOENT: no such file or directory, rename '...crafting-plans.json.<pid>.tmp'
+-> '...crafting-plans.json'`.
+
+`writeStore()` (`src/main/store.ts`) writes atomically -- write to a temp
+file, then `rename()` it over the target -- but the temp filename was built
+from `process.pid` alone. Two `writeStore` calls for the *same* store within
+the same run (zustand's `persist` middleware fires `store:write` on every
+state change, and the renderer doesn't wait for one write to finish before
+the next state change can trigger another) therefore raced on one shared
+`.tmp` path: the first call's `rename()` consumed it, so the second call's
+`rename()` failed with ENOENT trying to move a file that had already been
+moved out from under it. Not data-corrupting (renames are atomic, so disk
+always held one fully-written JSON) but a real crash-y unhandled rejection
+on every collision, which quantity-field editing in the Crafting Calculator
+makes easy to trigger.
+
+Fixed by suffixing the temp filename with `randomUUID()` in addition to the
+pid, so concurrent writes to the same store never share a temp path.
+
+Added `src/main/__tests__/store.test.ts` (the first test file to mock
+`electron` itself, via `vi.mock('electron', () => ({ app: { getPath: ...
+} }))` pointed at a real `mkdtemp` directory) -- confirmed it reproduces the
+exact ENOENT against the pre-fix code (`git stash` the fix, rerun, watch it
+fail with the identical error message from the bug report) before
+confirming it passes clean with the fix restored.
+
+**Verified**: `npm run typecheck` clean; 583/583 tests (2 new, including a
+concurrent-write race regression test that reproduced the reported crash
+against the pre-fix code). Build succeeds.
