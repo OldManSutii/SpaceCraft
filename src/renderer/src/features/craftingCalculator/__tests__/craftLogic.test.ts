@@ -74,19 +74,12 @@ function blankCtx() {
   return { selectedRecipe: {}, craftOverride: {}, stock: {}, machineCounts: {} }
 }
 
-// shouldCraftNode() now defaults to false (acquire directly) -- these fixtures opt the
-// specific top-level demanded name(s) into recursing, matching the old default, so each
-// test still exercises the multi-level cascade/consolidation behavior it's actually about.
-function craftingCtx(...names: string[]) {
-  return { ...blankCtx(), craftOverride: Object.fromEntries(names.map((n) => [n, true])) }
-}
-
 describe('buildCraftsRequired', () => {
   it('consolidates a shared material once across a direct demand and a cascading recipe demand', () => {
     // Bolt is demanded directly (1) AND indirectly via Gear's recipe (2 per
     // Gear, 4 Gear needed -> 8) — both must sum into ONE total of 9 before
     // batching/stock, not be resolved as two separate 1 + (2*4 rounded) pieces.
-    const result = buildCraftsRequired(craftingCtx('Gear'), { Gear: 4, Bolt: 1 })
+    const result = buildCraftsRequired(blankCtx(), { Gear: 4, Bolt: 1 })
 
     expect(result.craftsRequired).toEqual([
       expect.objectContaining({ name: 'Gear', needed: 4, have: 0, toCraft: 4, batches: 4, excess: 0 })
@@ -103,7 +96,7 @@ describe('buildCraftsRequired', () => {
   it('rounds batches up and reports the resulting excess', () => {
     // Widget's recipe outputs 3 per batch; needing 7 requires 3 batches (9
     // produced), an excess of 2 the player didn't ask for but gets anyway.
-    const result = buildCraftsRequired(craftingCtx('Widget'), { Widget: 7 } as unknown as Record<string, number>)
+    const result = buildCraftsRequired(blankCtx(), { Widget: 7 } as unknown as Record<string, number>)
     // Widget isn't itself demanded via combinedDemand in the real flow (it'd be a flagged item, not a
     // material demand) but the batching math is identical for any craftable node, so this still
     // validates ceil()/excess correctly using Widget's 3-per-batch recipe.
@@ -112,7 +105,7 @@ describe('buildCraftsRequired', () => {
   })
 
   it('subtracts stock before computing how much still needs crafting', () => {
-    const ctx = { ...craftingCtx('Gear'), stock: { Gear: 3 } }
+    const ctx = { ...blankCtx(), stock: { Gear: 3 } }
     const result = buildCraftsRequired(ctx, { Gear: 4 })
     const gearRow = result.craftsRequired.find((r) => r.name === 'Gear')
     expect(gearRow).toMatchObject({ needed: 4, have: 3, toCraft: 1, batches: 1, excess: 0 })
@@ -127,15 +120,9 @@ describe('buildCraftsRequired', () => {
     expect(result.materials).toEqual({ Gear: 4 })
   })
 
-  it('treats a craftable prerequisite with no craftOverride entry at all as a raw acquisition too -- the "break down" button in the Full Breakdown table starts disabled by default', () => {
-    const result = buildCraftsRequired(blankCtx(), { Gear: 4 })
-    expect(result.craftsRequired).toEqual([])
-    expect(result.materials).toEqual({ Gear: 4 })
-  })
-
   it('falls back to the economically-best recipe (not index 0) when nothing is manually selected', () => {
     expect(bestRecipeIndex('Part')).toBe(1) // the Cheap-input recipe, not the Costly one at index 0
-    const result = buildCraftsRequired(craftingCtx('Part'), { Part: 2 })
+    const result = buildCraftsRequired(blankCtx(), { Part: 2 })
     const partRow = result.craftsRequired.find((r) => r.name === 'Part')
     expect(partRow?.recipe.inputs).toEqual({ Cheap: 1 })
     expect(result.materials).toEqual({ Cheap: 2 })
@@ -147,7 +134,7 @@ describe('buildCraftsRequired', () => {
     // batch, 2 Widget batches for 4 Widgets needed -> 4 more Gear). Both must land on the SAME node —
     // needed = 2 + 4 = 6, have (1) subtracted once -> toCraft 5, not two separate nodes each
     // independently subtracting the same 1 unit of stock.
-    const ctx = { ...craftingCtx('Widget'), stock: { Gear: 1 }, flagged: ['Gear'], breakdownEnabled: ['Gear'] }
+    const ctx = { ...blankCtx(), stock: { Gear: 1 }, flagged: ['Gear'], breakdownEnabled: ['Gear'] }
     const result = buildCraftsRequired(ctx, { Widget: 4, Gear: 2 })
     const gearRow = result.craftsRequired.find((r) => r.name === 'Gear')
     expect(gearRow).toMatchObject({ needed: 6, have: 1, toCraft: 5, batches: 5 })
@@ -231,24 +218,6 @@ describe('resolveCraftTree', () => {
     expect(node.acquireOnly).toBe(true)
     expect(node.qtyToCraft).toBe(5)
     expect(node.children).toEqual([])
-  })
-
-  it('defaults to acquireOnly (not recursing) for a craftable item with no craftOverride entry at all', () => {
-    // shouldCraftNode's default -- the Full Breakdown table's "break down" button starts
-    // disabled per ingredient until the player explicitly opts it in.
-    expect(shouldCraftNode(blankCtx(), 'Gear')).toBe(false)
-    const node = resolveCraftTree(blankCtx(), 'Gear', 5, new Set(), true, () => 0)
-    expect(node.acquireOnly).toBe(true)
-    expect(node.qtyToCraft).toBe(5)
-    expect(node.children).toEqual([])
-  })
-
-  it('recurses when craftOverride is explicitly true', () => {
-    const ctx = { ...blankCtx(), craftOverride: { Gear: true } }
-    expect(shouldCraftNode(ctx, 'Gear')).toBe(true)
-    const node = resolveCraftTree(ctx, 'Gear', 5, new Set(), true, () => 0)
-    expect(node.acquireOnly).toBeUndefined()
-    expect(node.recipe).toBeDefined()
   })
 
   it('does not recurse into an item already on the current path (cycle guard)', () => {

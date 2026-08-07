@@ -5786,39 +5786,3 @@ confirming it passes clean with the fix restored.
 **Verified**: `npm run typecheck` clean; 583/583 tests (2 new, including a
 concurrent-write race regression test that reproduced the reported crash
 against the pre-fix code). Build succeeds.
-
-## Post-v2.1.0 refinements #3: Full Breakdown table's "break down" button now starts disabled per ingredient
-
-Requested change to the Crafting Calculator's Full Breakdown table: every
-craftable ingredient used to auto-expand into its own recipe by default
-(`shouldCraftNode()` in `craftLogic.ts` returned `true` when a name had no
-`craftOverride` entry), showing the "break down" toggle already active/teal
-and requiring a click to collapse it back to "acquire directly." Flipped
-the default to `false` — an ingredient now starts as a flat "acquire"
-entry with the plain/inactive "break down" button, and the player opts a
-given ingredient into recursing by clicking it (unchanged mechanism,
-`setCraftOverride` in `BreakdownTree.tsx`). Confirmed with the user this
-was meant as a real behavior change (affecting `buildCraftsRequired`'s
-authoritative Materials/quantities, not just the illustrative tree) before
-touching it, since it changes what every existing plan's breakdown looks
-like on open — flagged/target items themselves are unaffected (their
-recursion is `breakdownEnabled`, a separate setting that still defaults to
-on when an item is flagged).
-
-Every craftLogic/planSummary test whose fixture relied on a non-flagged
-intermediate (Gear, Small, Copper Ingot, Widget-as-ingredient) auto-
-recursing without an explicit override broke by design — updated each
-fixture to opt that specific name in via `craftOverride`, preserving what
-each test actually exercises (consolidation, hybrid timing, bottleneck
-detection) rather than re-testing the default itself. Added two new
-`craftLogic.test.ts` cases pinning the new default directly: a bare
-`craftOverride: {}` prerequisite resolves to `acquireOnly`, and an explicit
-`craftOverride: { X: true }` still recurses as before.
-
-**Verified**: `npm run typecheck` clean; 586/586 tests. Live-verified under
-`xvfb-run`: flagging "Anvil" Cockpit now shows every one of its direct
-ingredients (Concrete, Stainless Plate, Structural Beam, Support Hardware,
-Titanium Part Casing) as a flat "ACQUIRE" row with the plain grey "break
-down" button, instead of auto-cascading multiple levels deep; clicking
-"break down" on Concrete still correctly expands it into Quartz
-Powder/Silicate and updates Crafts Required / Items & Materials Needed.

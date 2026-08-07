@@ -22,10 +22,10 @@ export function getStock(ctx: Pick<CraftContext, 'stock'>, name: string): number
   return v === undefined || v === null || Number.isNaN(v) || v < 0 ? 0 : v
 }
 
-/** Whether a craftable item encountered in a breakdown tree should keep recursing (default: no — acquire it directly until the player opts in). */
+/** Whether a craftable item encountered in a breakdown tree should keep recursing (default: yes). */
 export function shouldCraftNode(ctx: Pick<CraftContext, 'craftOverride'>, name: string): boolean {
   const v = ctx.craftOverride[name]
-  return v === undefined ? false : v
+  return v === undefined ? true : v
 }
 
 /** How many of a given machine the player owns — defaults to 1 until set. */

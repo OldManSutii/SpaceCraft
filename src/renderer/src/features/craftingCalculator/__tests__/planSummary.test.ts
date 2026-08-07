@@ -110,10 +110,6 @@ describe('computePlanSummary', () => {
     const state = blankState({
       flagged: ['Widget'],
       breakdownEnabled: ['Widget'],
-      // Gear is a non-flagged prerequisite -- shouldCraftNode() now defaults to false (the Full
-      // Breakdown table's "break down" button starts disabled per ingredient), so opt it in
-      // explicitly to keep exercising the multi-level cascade this test is actually about.
-      craftOverride: { Gear: true },
       qty: { Widget: 5 }
     })
     const summary = computePlanSummary(state)
@@ -217,9 +213,7 @@ describe('handcraft + machine hybrid time', () => {
       selectedRecipe: {},
       machineCounts: {},
       breakdownEnabled: ['Big'],
-      // Small is a non-flagged prerequisite -- opt it into recursing (shouldCraftNode()'s new
-      // default is false) so its own hand/machine hybrid timing still gets exercised.
-      craftOverride: { Small: true },
+      craftOverride: {},
       stock: {},
       qty: { Big: 100 },
       ...overrides
@@ -378,9 +372,7 @@ describe('a flagged item whose own target is covered by stock but is also short 
       selectedRecipe: {},
       machineCounts: {},
       breakdownEnabled: ['Pump'],
-      // Copper Ingot is a non-flagged prerequisite of Pipe -- opt it into recursing (shouldCraftNode()'s
-      // new default is false) so the forced-Pipe cascade still reaches all the way to Copper Ore.
-      craftOverride: { 'Copper Ingot': true },
+      craftOverride: {},
       stock: { Pipe: 100 },
       qty: { Pipe: 100, Pump: 20 },
       ...overrides
@@ -445,9 +437,6 @@ describe('machine bottleneck detection', () => {
     return blankState({
       flagged: ['Widget', 'Frame'],
       breakdownEnabled: ['Widget'],
-      // Gear is a non-flagged prerequisite of Widget -- opt it into recursing (shouldCraftNode()'s
-      // new default is false) so its own Workshop time still counts toward the bottleneck total.
-      craftOverride: { Gear: true },
       qty: { Widget: 10, Frame: 1 },
       ...overrides
     })
