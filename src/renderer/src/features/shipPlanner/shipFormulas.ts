@@ -111,6 +111,33 @@ function clamp(v: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, v))
 }
 
+/**
+ * The game's own integer-display rounding rule for stats flagged with a
+ * `smartRound -> integer` `format_branch` in its `ui_display/attribute_display.csv`
+ * (`ui.comp.$Attribute.smartRound`, confirmed from bytecode disassembly of a
+ * real game build) — **not** round-to-nearest. Below 1 it's a ceiling
+ * (`Math.ceil`); at or above 1 it's a floor (`Math.floor`), each nudged by a
+ * small epsilon to swallow float noise at exact integers.
+ *
+ * For Agility (routinely negative, always < 1) this collapses to a plain
+ * ceiling: -12.7873 displays as **-12**, not the -13 `Math.round` would give.
+ * A single, uncorroborated in-game "-13" reading recorded during the original
+ * investigation was the sole evidence for a missing formula term and drove
+ * the whole `ignoredWeight`/`AgilityIgnoreWeightThroughEngineForce` chase —
+ * that reading was a mis-record. The formula and all four Agility constants
+ * were correct the whole time; only the final display step was wrong. Three
+ * independent readings confirm the rule (see agility()'s doc comment and
+ * shipFormulas.test.ts's golden tests).
+ *
+ * Also governs System Efficiency's display (65.8527% shows as **65%**, floor
+ * not round) among 68 of the game's 236 attributes total — this planner only
+ * applies it where it has confirmed a real discrepancy (Agility) rather than
+ * auditing all 68, see docs/V2-ROADMAP.md for the scope decision.
+ */
+export function smartRound(v: number): number {
+  return v < 1 ? Math.ceil(v - 1e-9) : Math.floor(v + 1e-9)
+}
+
 /** The pre-clamp `2 - Requirement/Support` ratio behind systemEfficiency() — see its own doc comment for the clamped, display-facing version. Exposed separately for shipOptimizer.ts's Auto-Fill search: a greedy hill-climber steering by the *clamped* value goes blind deep inside the clamp's floor/ceiling (every candidate move looks identical once support is far enough below requirement that the clamped result is pinned at its 1% floor either way), so the search needs this unclamped, always-monotonic version to see a gradient there while still reporting success/failure against the real clamped value. Not itself a value to display anywhere. */
 export function systemEfficiencyUnclamped(support: number, requirement: number): number {
   if (support <= 0) return requirement <= 0 ? 2 : -1e6
@@ -188,7 +215,7 @@ function speedFactor(attenuatedThrustTotal: number, engineForce: number, shipWei
  * the familiar `/2`; combat's is 0.3, giving `/1.3`. Assuming they only
  * differed by their default speeds is what made an earlier attempt at
  * `maxCombatSpeed` come out 2% low (0.4824 against a true 0.4919) — enough
- * to render Agility as -14 instead of -13.
+ * to render Agility as -13 instead of -12 (see smartRound()).
  *
  * A useful consequence: at `speedFactor` 0 this collapses to
  * `defaultSpeed / (1 + factorConst)`, which is exactly the medium's floor
@@ -267,14 +294,16 @@ function combatMinSpeed(): number {
  *   (0.4) of the ship's weight, but it is sourced from an item attribute
  *   (`AgilityIgnoreWeightThroughEngineForce`) that **no item in the shipped
  *   data carries** — one occurrence across all 218 CDB sheets, its own
- *   definition row. It resolves to 0, so the cap is currently dead code and
- *   the weight penalty applies to raw weight.
+ *   definition row, re-confirmed absent against a later game build. It
+ *   resolves to 0, so the cap is currently dead code and the weight penalty
+ *   applies to raw weight.
  * - `GainAgilityFromSlippery` (+40) applies only under a stance flag that
  *   the game's **stats panel passes explicitly false**, while its HUD and
  *   combat leave it defaulted true. This planner matches the panel, so the
- *   bonus never applies here — the same ship reads -13 in the ship editor
- *   and +27.22 in combat under that stance. Worth knowing before comparing
- *   this figure against anything read off the HUD.
+ *   bonus never applies here — the same ship reads -12 in the ship editor
+ *   (via smartRound(), not a plain round — see its own doc comment) and
+ *   +27.22 in combat under that stance. Worth knowing before comparing this
+ *   figure against anything read off the HUD.
  */
 export function agility(attenuatedThrustTotal: number, engineForce: number, shipWeight: number, efficiency: number): number {
   const combatSpeed = maxCombatSpeed(attenuatedThrustTotal, engineForce, shipWeight, efficiency)

@@ -25,6 +25,7 @@ import {
   shipEnvironmentDisplayRange,
   shipEnvironmentPresetTempC,
   resolveExternalTempC,
+  smartRound,
   type ShipEnvironmentId
 } from '../shipFormulas'
 
@@ -89,7 +90,14 @@ describe('Golden build 2: Steel 4x3x1 + "Cart Pusher" Thruster + Fusion Generato
 
 describe('Agility, and the combat medium it is derived from', () => {
   // The player's real ship, every figure below confirmed against the game's
-  // own display. Agility reads -13 in the ship editor.
+  // own display. Agility displays -12 in the ship editor via smartRound() --
+  // NOT the -13 a plain Math.round would give, and not the -13 an earlier
+  // investigation round recorded as the "real" reading. That -13 reading was
+  // a mis-record: it was the sole evidence for a missing formula term and
+  // drove a whole follow-up investigation (ignoredWeight /
+  // AgilityIgnoreWeightThroughEngineForce) before a second real ship's
+  // reading exposed the actual bug -- the display rounding, not the formula.
+  // See smartRound()'s own doc comment.
   const floater = {
     attenuatedThrust: 397.24018560000004,
     engineForce: 5000,
@@ -99,13 +107,11 @@ describe('Agility, and the combat medium it is derived from', () => {
   const call = <T,>(f: (a: number, b: number, c: number, d: number) => T): T =>
     f(floater.attenuatedThrust, floater.engineForce, floater.weight, floater.efficiency)
 
-  it("reproduces the game's own reading: Agility -13", () => {
+  it("reproduces the game's own reading: Agility -12 (via smartRound, not Math.round)", () => {
     const value = call(agility)
     expect(value).toBeCloseTo(-12.7873, 3)
-    expect(Math.round(value)).toBe(-13)
-    // Not a knife edge -- the value would have to move 0.22 to round to -14,
-    // so this is a real match rather than a lucky rounding.
-    expect(Math.abs(value - -12.5)).toBeGreaterThan(0.2)
+    expect(smartRound(value)).toBe(-12)
+    expect(Math.round(value)).toBe(-13) // the wrong rule -- pinned so nobody "fixes" the display back
   })
 
   it('is a difference, not a score: a heavy ship goes negative, a light one positive', () => {
@@ -124,10 +130,10 @@ describe('Agility, and the combat medium it is derived from', () => {
 
     // Scaling space speed by the ratio of the two default speeds (0.5/10) is
     // the natural-looking wrong answer: it lands 2% low, which is enough to
-    // render Agility as -14 instead of -13.
+    // render Agility as -13 instead of -12 under smartRound().
     const naive = space * 0.05
     expect(naive).toBeCloseTo(0.48240, 5)
-    expect(Math.round(100 * (naive - 0.5 / 1.3) - 0.008 * floater.weight)).toBe(-14)
+    expect(smartRound(100 * (naive - 0.5 / 1.3) - 0.008 * floater.weight)).toBe(-13)
   })
 
   it('accelFactor matches the figure the disassembly independently reports for this ship', () => {
@@ -160,6 +166,41 @@ describe('Agility, and the combat medium it is derived from', () => {
     // which is precisely combatMinSpeed -- so Agility is pure weight penalty.
     const idle = agility(0, 0, 1000, 1)
     expect(idle).toBeCloseTo(-0.008 * 1000, 9)
+  })
+})
+
+describe('smartRound: the game\'s real integer-display rule, confirmed from bytecode (ui.comp.$Attribute.smartRound)', () => {
+  // Ceiling below 1, floor at/above 1 -- NOT round-to-nearest. Three
+  // independent real Agility readings confirm it (all below 1, so all land
+  // on the ceiling branch), including the two-ship comparison that overturned
+  // the original -13 mis-record: same ship structure/engines, only System
+  // Efficiency differs, and both real in-game readings match ceil(raw), not
+  // round(raw).
+  it('reproduces three real Agility readings, none of which match plain Math.round', () => {
+    expect(smartRound(-12.787309)).toBe(-12) // reference ship, 66.6% efficiency
+    expect(smartRound(-16.782606)).toBe(-16) // "The Floater", 30.6% efficiency
+    expect(smartRound(-12.861437)).toBe(-12) // third ship, 65.9% efficiency
+    expect(Math.round(-12.787309)).toBe(-13)
+    expect(Math.round(-16.782606)).toBe(-17)
+    expect(Math.round(-12.861437)).toBe(-13)
+  })
+
+  it('is a ceiling below 1, including for small positive values', () => {
+    expect(smartRound(0.3)).toBe(1) // NOT 0 -- asymmetric with the >=1 floor branch, but this is what the game does
+    expect(smartRound(-0.3)).toBe(-0) // ceil(-0.3) is JS's -0, not +0 -- still displays as "0"
+    expect(smartRound(0.999)).toBe(1)
+  })
+
+  it('is a floor at and above 1', () => {
+    // System Efficiency's own real reading: 65.8527% displays as 65%, not 66%.
+    expect(smartRound(65.8527)).toBe(65)
+    expect(smartRound(1)).toBe(1)
+    expect(smartRound(1.999)).toBe(1)
+  })
+
+  it('is not thrown off by float noise sitting just past an exact integer', () => {
+    expect(smartRound(5 - 1e-13)).toBe(5)
+    expect(smartRound(-5 + 1e-13)).toBe(-5)
   })
 })
 

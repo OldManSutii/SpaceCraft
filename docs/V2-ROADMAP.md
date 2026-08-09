@@ -5786,3 +5786,67 @@ confirming it passes clean with the fix restored.
 **Verified**: `npm run typecheck` clean; 583/583 tests (2 new, including a
 concurrent-write race regression test that reproduced the reported crash
 against the pre-fix code). Build succeeds.
+
+## Post-v2.1.0 refinements #3: Agility's -13 was a mis-record — the real bug was the rounding rule, not a missing formula term
+
+A second real-ship reading disagreed with the planner: same ship structure
+and engines as the original Agility calibration ship, only System Efficiency
+differing (30.6% vs 66.6%), and the planner's -17 didn't match the real
+-16. Every other Engine-section stat on that build matched exactly (Max
+Speed, Maneuverability, Acceleration Time, power draws), ruling out a wired-
+wrong input — and a grid search over `combatSpeedFactor`/`combatSpeedPower`
+against the original calibration ship's precise disassembly target
+(-12.787309) found no viable alternative to the shipped (0.3, 0.6): every
+other pair in a 0.1-1.0 sweep missed by orders of magnitude more. The
+formula and constants were provably correct. Handed the discrepancy to a
+fresh datamining session with the exact numbers for both ships.
+
+**The answer: the game doesn't round Agility to nearest.** It uses
+`ui.comp.$Attribute.smartRound` — ceiling below 1, floor at/above 1, not
+`Math.round` — confirmed from bytecode disassembly of a live build
+(2026-07-29). Agility is routinely negative, always under 1, so its display
+rule collapses to a plain ceiling: -12.787309 shows as **-12**, not the -13
+`Math.round` gives and not the -13 the *original* investigation recorded as
+the "real" in-game reading. That original -13 was itself a mis-record —
+the sole evidence for a missing formula term, and what drove the entire
+`ignoredWeight`/`AgilityIgnoreWeightThroughEngineForce` investigation two
+rounds ago. Re-verified on the new build: that attribute is still carried by
+zero items in the CDB (one occurrence total — its own definition row), so
+`ignoredWeight = 0` stands; nothing was ever missing from the formula, only
+the final display step was wrong. Three independent real readings now
+confirm `smartRound` (all correctly ceiling'd, none matching `Math.round`):
+the original ship (-12.787309 → -12), "The Floater" (-16.782606 → -16), and
+a third ship at 65.9% efficiency (-12.861437 → -12).
+
+Added `smartRound()` to `shipFormulas.ts`, applied it in place of
+`Math.round()` for Agility's display in `ShipTotalsPanel.tsx`. Fixed every
+doc comment and test that baked in the old -13 reading (`shipFormulas.ts`'s
+`mediumTopSpeed()`/`agility()` comments, `shipFormulas.test.ts`'s golden
+tests) rather than leaving the corrected code sitting next to stale
+commentary that would mislead the next person to touch this file.
+
+**Scope decision — the datamining session's CSV-driven suggestion.** The
+handover recommends reading `ui_display/attribute_display.csv`'s
+`format_branch` column to decide which of the game's 236 attributes need
+`smartRound` (68 of them do, including System Efficiency and Temperature),
+rather than hardcoding a list, so a future game patch changing an
+attribute's flags can't silently desync the planner. Not adopted: this repo
+has no copy of that CSV (game data lives on the datamining machine, not
+here), and this planner surfaces only a double-digit handful of the game's
+236 attributes in the first place — standing up a new data-ingestion pipeline
+to drive formatting for ~230 attributes nothing here displays is exactly the
+kind of premature generalization this codebase avoids elsewhere. `smartRound`
+is applied only where a real discrepancy was confirmed (Agility). **Left
+open, not fixed here**: the same handover gives a verified data point showing
+System Efficiency also needs this treatment (65.8527% displays "65%" in
+game, floored — this planner currently shows `65.9%` at 1 decimal place, a
+different but related display convention gap) — a real, separate finding,
+just not the one reported, and not touched without it being asked for.
+
+**Verified**: `npm run typecheck` clean; 587/587 tests (4 new: two updated
+Agility goldens reflecting the corrected -12 reading, a dedicated
+`smartRound` suite covering all three real ship readings plus the ceiling/
+floor boundary and float-noise-at-exact-integers cases). Live-verified under
+`xvfb-run`: imported the exact reported "The Floater" build via the Ship
+Planner's Import button and confirmed the Engine section now reads
+**Agility -16** (previously -17), with every other stat unchanged.
