@@ -207,25 +207,31 @@ export function buildCraftsRequired(ctx: CraftContext, initialDemand: Record<str
 
     craftsRequired.push({ name, needed, have, toCraft, batches, excess, recipe })
 
-    const machineTimeSeconds = parseDuration(recipe.machineTime)
-    const handTimeSeconds = recipe.handTime ? parseDuration(recipe.handTime) : null
-    machineSeconds[recipe.machine] = (machineSeconds[recipe.machine] || 0) + batches * machineTimeSeconds
-    if (handTimeSeconds) totalHandSeconds += batches * handTimeSeconds
-    totalHybridSeconds += optimalStageSeconds(batches, machineTimeSeconds, handTimeSeconds, getMachineCount(ctx, recipe.machine))
-    Object.entries(recipe.byproducts).forEach(([b, amt]) => {
-      const producedQty = amt * batches
-      byproducts[b] = (byproducts[b] || 0) + producedQty
-      totalByproductValue += producedQty * materialInfo(b).value
-    })
-    // If this node isn't recursing further (breakdown off), its inputs are being acquired directly
-    // rather than crafted — they go straight to flat `materials`, not cascaded into rawDemand.
-    Object.entries(recipe.inputs).forEach(([mat, amt]) => {
-      if (meta.recurse) {
-        rawDemand[mat] = (rawDemand[mat] || 0) + amt * batches // consolidated, batch-adjusted demand for the next level down
-      } else {
-        materials[mat] = (materials[mat] || 0) + amt * batches
-      }
-    })
+    // Stock already covers this node's demand in full (toCraft/batches both 0) — nothing is actually
+    // produced, so skip every batch-scaled side effect below. Left unguarded, `amt * 0` still ran
+    // through the `(x[key] || 0) + …` accumulators and planted spurious zero-value entries in
+    // materials/byproducts/machineSeconds for ingredients that were never actually needed.
+    if (batches > 0) {
+      const machineTimeSeconds = parseDuration(recipe.machineTime)
+      const handTimeSeconds = recipe.handTime ? parseDuration(recipe.handTime) : null
+      machineSeconds[recipe.machine] = (machineSeconds[recipe.machine] || 0) + batches * machineTimeSeconds
+      if (handTimeSeconds) totalHandSeconds += batches * handTimeSeconds
+      totalHybridSeconds += optimalStageSeconds(batches, machineTimeSeconds, handTimeSeconds, getMachineCount(ctx, recipe.machine))
+      Object.entries(recipe.byproducts).forEach(([b, amt]) => {
+        const producedQty = amt * batches
+        byproducts[b] = (byproducts[b] || 0) + producedQty
+        totalByproductValue += producedQty * materialInfo(b).value
+      })
+      // If this node isn't recursing further (breakdown off), its inputs are being acquired directly
+      // rather than crafted — they go straight to flat `materials`, not cascaded into rawDemand.
+      Object.entries(recipe.inputs).forEach(([mat, amt]) => {
+        if (meta.recurse) {
+          rawDemand[mat] = (rawDemand[mat] || 0) + amt * batches // consolidated, batch-adjusted demand for the next level down
+        } else {
+          materials[mat] = (materials[mat] || 0) + amt * batches
+        }
+      })
+    }
   })
 
   return {

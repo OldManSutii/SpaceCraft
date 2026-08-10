@@ -141,6 +141,20 @@ describe('buildCraftsRequired', () => {
     expect(result.materials).toEqual({ Bolt: 10 }) // 2 Bolt per Gear batch * 5 batches
   })
 
+  it('a flagged, breakdown-off item whose stock already covers its target produces no spurious zero-qty entries', () => {
+    // Gear is flagged with target 4 and stock 4 -> toCraft/batches both 0. Nothing is actually being
+    // crafted, so its recipe's ingredient (Bolt) and machine (Workshop) must not show up at all --
+    // previously `amt * 0`/`0 * machineTime` still ran through the `(x[key] || 0) + …` accumulators
+    // and planted phantom zero-value rows in materials/machineSeconds.
+    const ctx = { ...blankCtx(), stock: { Gear: 4 }, flagged: ['Gear'], breakdownEnabled: [] }
+    const result = buildCraftsRequired(ctx, { Gear: 4 })
+    const gearRow = result.craftsRequired.find((r) => r.name === 'Gear')
+    expect(gearRow).toMatchObject({ needed: 4, have: 4, toCraft: 0, batches: 0 })
+    expect(result.materials).toEqual({})
+    expect(result.byproducts).toEqual({})
+    expect(result.machineSeconds).toEqual({})
+  })
+
   it('breaks a self-referential cycle instead of infinite-looping', async () => {
     const cyclicItems: ItemsMap = {
       A: {

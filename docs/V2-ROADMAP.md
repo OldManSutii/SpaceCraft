@@ -6036,3 +6036,43 @@ Temperature 165.6795°C, Agility -16.7826, Heat Interface 58,505.0745, ...),
 toggling back returns exactly to the prior rounded figures, and every
 untouched stat (Heat Generated, Generators, Ship Points, etc.) stays
 identical in both modes as expected.
+
+## Post-v2.1.0 refinements #7: Crafting Calculator — spurious 0-qty rows in Items & Materials Needed
+
+Reported with a real exported plan ("OMS - Metallverk (19 selected) —
+materials") reproducing it: a flagged item whose own target is already
+fully covered by stock (`toCraft`/`batches` both `0`) but has breakdown
+disabled could still leave phantom zero-quantity entries behind for its
+own recipe's ingredients, machine, and byproducts, if those names weren't
+already present from elsewhere in the plan. In the reported plan this was
+Stainless Plate (target 40, stock 140) and Magnetic Coil (target 4, stock
+4) — both flagged, both excluded from `breakdownEnabled`.
+
+Root cause was in `buildCraftsRequired()` in `craftLogic.ts`: once a node
+is determined to be crafted (`meta.isCrafted`), the loop unconditionally
+walked its recipe's machine time, byproducts, and inputs and accumulated
+them via the `(x[key] || 0) + amt * batches` pattern — regardless of
+whether `batches` was actually `> 0`. With `batches = 0` this still
+executes `x[key] = (x[key] || 0) + 0`, which *creates* a new zero-value key
+in `materials`/`byproducts`/`machineSeconds` for any name not already
+present, exactly matching the reported symptom. (The user's own suggested
+fix was to hide qty-0 rows at the UI layer; fixed the computation itself
+instead, since a UI filter would leave the same phantom keys sitting in
+`byproducts`/`machineSeconds` for the Byproducts and Crafting Machines
+tables too — same root cause, same blast radius, not just Materials.)
+
+Fix: wrapped the batch-scaled side-effect block (machine/hand/hybrid time,
+byproducts, and the materials/rawDemand ingredient cascade) in
+`if (batches > 0) { ... }`, leaving the `craftsRequired.push(...)` row
+itself (which correctly and usefully reports `toCraft: 0, batches: 0` for
+the flagged item's own line) unconditional.
+
+**Verified**: `npm run typecheck` clean; 592/592 tests (1 new — a flagged,
+breakdown-off item whose stock already covers its target produces no
+spurious zero-qty entries in `materials`/`byproducts`/`machineSeconds`).
+Live-verified under `xvfb-run` by importing the user's exact plan export:
+"Items & Materials Needed" now lists only genuinely-needed rows (Aluminum
+Ingot, Graphite Crystal, Magnetic Coil, Motor, Silicate, Silicon Ingot,
+Stainless Plate, Structural Beam, Sulphuric Acid, Vanadium Ingot — all
+nonzero), and the Crafting Machines table shows only Assembler/Chemical
+Factory/Smelter with real non-zero times, no phantom zero-time rows.
