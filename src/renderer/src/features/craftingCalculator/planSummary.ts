@@ -244,6 +244,7 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
   const totalHybridSeconds = craftsResult.totalHybridSeconds
 
   const planRelevantNames = new Set<string>([...planState.flagged, ...craftsResult.allNames])
+  const craftsRequiredByName = new Map(craftsResult.craftsRequired.map((r) => [r.name, r]))
 
   // "Items & Materials Needed" is meant to be everything the plan expects on hand, not just the flat
   // acquire-list — a flagged item whose own target is fully covered by stock (like Watertight Pipe
@@ -258,7 +259,12 @@ export function computePlanSummary(planState: PlanState): PlanSummary {
     if (name in materials || !planRelevantNames.has(name)) return
     const have = getStock(ctx, name)
     if (have > 0) {
-      materials[name] = have
+      // A crafted node's own craftsRequired row already knows exactly how much of "have" the plan
+      // actually relies on (`needed`, always <= `have` once toCraft has hit 0) — capping at that
+      // instead of the raw stock figure keeps entered-but-unused excess stock (e.g. 500 on hand for a
+      // target of 230) from being reported as if the whole 500 were spoken for.
+      const row = craftsRequiredByName.get(name)
+      materials[name] = row ? Math.min(row.needed, have) : have
       haveOnlyNames.add(name)
     }
   })

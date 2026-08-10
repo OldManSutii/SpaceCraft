@@ -154,6 +154,19 @@ describe('computePlanSummary', () => {
     expect(summary.overallGainLoss).toBe(0)
   })
 
+  it('caps a fully-stocked flagged item\'s have-only material row at what the plan needs, not the full stock entered', () => {
+    // Real bug report: stock (50) entered well in excess of the target (1) made the "Items &
+    // Materials Needed" row read "50", implying the plan relies on all 50 units, when only 1 is
+    // actually spoken for -- the other 49 are untouched excess the player happens to also own.
+    const state = blankState({ flagged: ['Widget'], breakdownEnabled: ['Widget'], qty: { Widget: 1 }, stock: { Widget: 50 } })
+    const summary = computePlanSummary(state)
+    expect(summary.itemRows[0]).toMatchObject({ qty: 1, have: 50, toCraft: 0 })
+    expect(summary.materialRows).toEqual([expect.objectContaining({ name: 'Widget', qty: 1 })])
+    // The have-only row still doesn't count toward the acquisition totals, capped or not.
+    expect(summary.totalMatValue).toBe(0)
+    expect(summary.totalMatWeight).toBe(0)
+  })
+
   it('sorts itemRows ("Items to Craft") alphabetically, not by ITEMS insertion order', () => {
     // ITEMS declares Widget, Gear, Frame in that order -- alphabetical is Frame, Gear, Widget.
     const state = blankState({ flagged: ['Widget', 'Gear', 'Frame'], qty: { Widget: 1, Gear: 1, Frame: 1 } })

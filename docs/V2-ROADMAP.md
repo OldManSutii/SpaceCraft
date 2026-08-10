@@ -6076,3 +6076,36 @@ Ingot, Graphite Crystal, Magnetic Coil, Motor, Silicate, Silicon Ingot,
 Stainless Plate, Structural Beam, Sulphuric Acid, Vanadium Ingot — all
 nonzero), and the Crafting Machines table shows only Assembler/Chemical
 Factory/Smelter with real non-zero times, no phantom zero-time rows.
+
+## Post-v2.1.0 refinements #8: Crafting Calculator — "have" overstated for a fully-stocked flagged item
+
+Follow-up bug report, same area as #7, different mechanism, from a second
+export of the same base plan: this time Concrete (target 230, stock raised
+to 500) and Stainless Plate (target 40, stock 100) — both fully covered,
+excess stock left in the "have" field on purpose. "Items & Materials
+Needed" reported Concrete as 500 and Stainless Plate as 100 — the entire
+stock figure — rather than the 230 / 40 actually spoken for by the plan.
+
+Root cause was the "have-only backstop" in `computePlanSummary()`
+(`planSummary.ts`) — added earlier (refinement history predates this doc's
+per-round entries) specifically so a flagged item whose target is fully
+covered by stock still shows up in this table at all (it's crafted, so it's
+never in the flat `materials` map otherwise). That backstop wrote the raw
+`have` figure verbatim: `materials[name] = have`. Correct when stock is
+tight (`have` at or just above what's needed), but for any excess beyond
+the actual demand, the extra was reported as if the plan relied on it too.
+
+Fix: look up the same name's row in `craftsResult.craftsRequired` (already
+computed just above, with the plan's true combined `needed` for that name)
+and cap the backstop at `Math.min(row.needed, have)` instead of the raw
+stock figure. When `have` is at or below `needed` (the tight-stock case
+refinement history's existing tests already cover) this is a no-op —
+`Math.min` just returns `have` again; only the newly-possible excess case
+changes.
+
+**Verified**: `npm run typecheck` clean; 593/593 tests (1 new — a flagged
+item stocked well beyond its target reports the have-only material row
+capped at what's needed, not the full stock entered). Live-verified under
+`xvfb-run` by importing the user's second export: Concrete now reads
+**230×** (was 500×) and Stainless Plate **40×** (was 100×) in "Items &
+Materials Needed", with every other row unchanged.
