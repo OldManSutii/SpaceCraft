@@ -27,6 +27,26 @@ import ModulePowerBreakdown from './ModulePowerBreakdown'
 
 type StatStatus = 'critical' | 'warning' | undefined
 
+/** Raw mode's display: the unrounded computed value, comma-grouped, no game display rule applied -- up to 4 decimals, enough to show the precision a game reading was checked against without an unreadable float tail. */
+function rawFmt(v: number): string {
+  return v.toLocaleString(undefined, { maximumFractionDigits: 4 })
+}
+
+/**
+ * A stat's display string, honoring the Raw/In-Game toggle. `kind` selects
+ * which confirmed game display rule applies in "In-Game" mode -- `'smart'`
+ * for smartRound() (Agility, System Efficiency, Ship Temperature), `'const'`
+ * (the default) for constFmt() (everything else this toggle covers), or
+ * `'floor'` for Heat Interface's confirmed plain floor (see its own
+ * `<Stat>` below) -- see shipFormulas.ts for what each rule actually does
+ * and how all three were confirmed against real readings.
+ */
+function dv(raw: number, showRaw: boolean, kind: 'smart' | 'const' | 'floor' = 'const'): string {
+  if (showRaw) return rawFmt(raw)
+  if (kind === 'floor') return fmt(Math.floor(raw))
+  return kind === 'smart' ? fmt(smartRound(raw)) : constFmt(raw)
+}
+
 /**
  * `onClick` turns the whole card into a button — used by Other Modules,
  * which is a residual total worth being able to open up.
@@ -68,6 +88,8 @@ export default function ShipTotalsPanel(): React.JSX.Element {
   const setPartsActive = useShipPlannerStore((s) => s.setPartsActive)
   const sendToCraftingPlan = useSendToCraftingPlan()
   const showUnobtainable = useSettingsStore((s) => s.showUnobtainable)
+  const showRawStats = useSettingsStore((s) => s.showRawStats)
+  const setShowRawStats = useSettingsStore((s) => s.setShowRawStats)
   const ownedRecipeKeys = useBlueprintOwnershipStore((s) => s.ownedRecipeKeys)
   const [showAutoFill, setShowAutoFill] = useState(false)
   const [showPatchLoadout, setShowPatchLoadout] = useState(false)
@@ -159,6 +181,18 @@ export default function ShipTotalsPanel(): React.JSX.Element {
   // the right with Auto-Fill outermost.
   const autoFillButton = (
     <div className="plan-header-actions">
+      <button
+        type="button"
+        className="btn"
+        onClick={() => setShowRawStats(!showRawStats)}
+        title={
+          showRawStats
+            ? 'Showing the unrounded computed value for every stat with a confirmed game display transform. Click to show what the game itself displays.'
+            : "Showing what the game itself displays (e.g. Maneuverability's 37.9549 rounds to 38.0). Click to show the raw, unrounded value instead — useful for spotting a display-rule mismatch against a real reading."
+        }
+      >
+        {showRawStats ? '🔍 Raw' : '🎮 In-Game'}
+      </button>
       <button type="button" className="btn" onClick={sendToCraftingPlan}>
         📦 Crafting Plan
       </button>
@@ -203,16 +237,16 @@ export default function ShipTotalsPanel(): React.JSX.Element {
             confirmed from the same attribute_display.csv format_branch as Agility.
             65.8527% and 65.05% both read "65%" in game; this planner previously
             showed the first as "65.9%", a decimal precision the game never displays. */}
-        <Stat label="System Efficiency" value={`${smartRound(t.systemEfficiency * 100)}%`} status={systemSupportStatus} />
+        <Stat label="System Efficiency" value={`${dv(t.systemEfficiency * 100, showRawStats, 'smart')}%`} status={systemSupportStatus} />
         {/* constFmt(), not a fixed 1dp -- Integrity's decimal count is magnitude-dependent
             (a healthy 197% needs 2dp, not 1) same as every other Const.fmt(precision 3)
             stat below. A fixed .toFixed(1) only looked right at this ship's own 25.5%. */}
-        <Stat label="Integrity" value={`${constFmt(t.integrityPercent)}%`} status={integrityStatus} />
+        <Stat label="Integrity" value={`${dv(t.integrityPercent, showRawStats)}%`} status={integrityStatus} />
         <Stat label="Ship Points" value={fmt(t.shipPoints)} />
         <Stat label="Hull" value={`${fmt(t.effectiveHull)} / ${fmt(t.hullRaw)}`} />
         <Stat label="Frame" value={fmt(t.raw.frame ?? 0)} />
-        <Stat label="Solid Storage" value={`${constFmt(t.solidStorage)} su`} />
-        <Stat label="Fluid Storage" value={`${constFmt(t.fluidStorage)} L`} />
+        <Stat label="Solid Storage" value={`${dv(t.solidStorage, showRawStats)} su`} />
+        <Stat label="Fluid Storage" value={`${dv(t.fluidStorage, showRawStats)} L`} />
         <Stat label="Decoration" value={`${fmt(t.decorationPointsUsed)} / ${fmt(t.decorationCapacity)} DP`} status={decorationStatus} />
         <Stat label="Module Slots" value={`${fmt(t.moduleSlotsUsed)} / ${fmt(t.moduleSlotCapacity)}`} status={moduleSlotStatus} />
       </div>
@@ -278,7 +312,7 @@ export default function ShipTotalsPanel(): React.JSX.Element {
             confirmed from attribute_display.csv. */}
         <Stat
           label="Ship Temperature"
-          value={t.settleTemperatureC === null ? '—' : `${smartRound(t.settleTemperatureC)}°C`}
+          value={t.settleTemperatureC === null ? '—' : `${dv(t.settleTemperatureC, showRawStats, 'smart')}°C`}
           status={shipTemperatureStatus}
         />
         <Stat label="Heat Capacity" value={`${fmt(t.raw.heatCapacity ?? 0)} MJ/K`} />
@@ -286,11 +320,11 @@ export default function ShipTotalsPanel(): React.JSX.Element {
             whole number, and a planner reading 58,506 against an in-game
             58,505 sends you looking for a data bug that isn't there. Only
             the display is floored — every calculation uses the full value. */}
-        <Stat label="Heat Interface" value={fmt(Math.floor(t.heatInterfaceShip))} />
+        <Stat label="Heat Interface" value={dv(t.heatInterfaceShip, showRawStats, 'floor')} />
         <Stat label="Heat Generated" value={`${fmt(t.heatGeneration)} MW`} />
-        <Stat label="Heat Dissipated" value={`${constFmt(t.heatDissipation)} MW`} />
-        <Stat label="Engine Dissipation" value={constFmt(t.engineHeatDissipation)} />
-        <Stat label="Boost Heat / sec" value={`${constFmt(t.boostHeatGeneration)} MW`} />
+        <Stat label="Heat Dissipated" value={`${dv(t.heatDissipation, showRawStats)} MW`} />
+        <Stat label="Engine Dissipation" value={dv(t.engineHeatDissipation, showRawStats)} />
+        <Stat label="Boost Heat / sec" value={`${dv(t.boostHeatGeneration, showRawStats)} MW`} />
         <Stat label="Net Heat" value={`${fmt(t.netHeat)} MW`} />
         <Stat label="Heat Change / sec" value={fmt(t.heatChangePerSecond)} />
         <Stat label="Temperature Change / sec" value={`${t.temperatureChangePerSecond >= 0 ? '+' : ''}${t.temperatureChangePerSecond.toFixed(2)}°C`} />
@@ -359,11 +393,11 @@ export default function ShipTotalsPanel(): React.JSX.Element {
       <div className="hull-totals-grid">
         <Stat label="Generators" value={`${fmt(t.powerGenerationGenerators)} MA`} />
         <Stat label="Solar" value={`${fmt(t.powerGenerationSolar)} MA`} />
-        <Stat label="Engine / Boosted" value={`${constFmt(t.powerUsageEngines)} / ${constFmt(t.powerUsageBoost)} MA`} />
+        <Stat label="Engine / Boosted" value={`${dv(t.powerUsageEngines, showRawStats)} / ${dv(t.powerUsageBoost, showRawStats)} MA`} />
         <Stat label="Mining Lasers" value={`${fmt(t.powerUsageMiningLasers)} MA`} />
         {/* Regen matches a confirmed, unambiguous attribute (RegenPowerConsumption) -- Shield's
-            own match (ShieldMaxCharge) is flagged uncertain, so only Regen gets constFmt here. */}
-        <Stat label="Shield / Regen" value={`${fmt(t.powerUsageShields)} / ${constFmt(t.powerUsageShieldRegen)} MA`} />
+            own match (ShieldMaxCharge) is flagged uncertain, so only Regen honors the toggle here. */}
+        <Stat label="Shield / Regen" value={`${fmt(t.powerUsageShields)} / ${dv(t.powerUsageShieldRegen, showRawStats)} MA`} />
         <Stat
           label="Other Modules"
           value={`${fmt(t.powerUsageOtherModules)} MA`}
@@ -375,14 +409,14 @@ export default function ShipTotalsPanel(): React.JSX.Element {
           label="Time until Empty"
           value={t.batteryRuntimeSeconds === null ? 'Never' : formatDuration(t.batteryRuntimeSeconds)}
         />
-        <Stat label="Max Charge Speed" value={`${constFmt(t.batteryChargeSpeed)} MA`} />
+        <Stat label="Max Charge Speed" value={`${dv(t.batteryChargeSpeed, showRawStats)} MA`} />
         <Stat
           label="Theoretical Efficiency"
-          value={t.batteryEfficiency === null ? '—' : `${constFmt(t.batteryEfficiency * 100)}%`}
+          value={t.batteryEfficiency === null ? '—' : `${dv(t.batteryEfficiency * 100, showRawStats)}%`}
         />
         <Stat
           label="Self-Discharge"
-          value={t.batterySelfDischarge === null ? '—' : `${constFmt(t.batterySelfDischarge * 100)}% / s`}
+          value={t.batterySelfDischarge === null ? '—' : `${dv(t.batterySelfDischarge * 100, showRawStats)}% / s`}
         />
       </div>
       {showModulePower && (
@@ -395,15 +429,15 @@ export default function ShipTotalsPanel(): React.JSX.Element {
 
       <div className="plan-section-label">Engine</div>
       <div className="hull-totals-grid">
-        <Stat label="Weight / Force" value={`${constFmt(t.raw.weight ?? 0)} / ${constFmt(t.engineForce)}`} status={t.isUnderpowered ? 'critical' : undefined} />
+        <Stat label="Weight / Force" value={`${dv(t.raw.weight ?? 0, showRawStats)} / ${dv(t.engineForce, showRawStats)}`} status={t.isUnderpowered ? 'critical' : undefined} />
         {/* Attenuated first, raw in brackets — the attenuated pair is what
             the ship actually delivers, the raw sum is only there to show how
             much the multi-engine 0.8^i rule is costing. */}
         <Stat
           label="Thrust / Boost (raw)"
-          value={`${constFmt(t.attenuatedThrust)} / ${constFmt(t.attenuatedBoostThrust)} (${constFmt(t.raw.thrust ?? 0)} / ${constFmt(t.raw.boostThrust ?? 0)})`}
+          value={`${dv(t.attenuatedThrust, showRawStats)} / ${dv(t.attenuatedBoostThrust, showRawStats)} (${dv(t.raw.thrust ?? 0, showRawStats)} / ${dv(t.raw.boostThrust ?? 0, showRawStats)})`}
         />
-        <Stat label="Speed / Boosted" value={`${constFmt(t.maxSpeed)} / ${constFmt(t.maxBoostSpeed)}`} />
+        <Stat label="Speed / Boosted" value={`${dv(t.maxSpeed, showRawStats)} / ${dv(t.maxBoostSpeed, showRawStats)}`} />
         {/* constFmt(), the game's magnitude-dependent Const.fmt(precision 3) branch --
             NOT smartRound (smartRound(37.9549) is 37, but a real ship's Maneuverability
             of 37.9549 reads 38 in-game; constFmt gives the correct 38.0). The trailing
@@ -411,8 +445,9 @@ export default function ShipTotalsPanel(): React.JSX.Element {
             number (see constFmt()'s own doc comment) -- the one real "38" reading this
             was checked against didn't confirm whether the trailing zero is actually
             shown in-game or was just dropped when reported. If a future reading shows
-            a bare "38" with certainty, that's the one loose end left to chase here. */}
-        <Stat label="Maneuverability" value={constFmt(t.maneuverability)} status={maneuverabilityStatus} />
+            a bare "38" with certainty, that's the one loose end left to chase here --
+            the Raw toggle above shows the true 37.9549 either way. */}
+        <Stat label="Maneuverability" value={dv(t.maneuverability, showRawStats)} status={maneuverabilityStatus} />
         {/* The game's own attribute sheet flags CurrentAgility_Display as
             DisplayInt, but the actual display rule is smartRound(), not
             Math.round() -- a below-1 value (Agility is routinely negative)
@@ -420,7 +455,7 @@ export default function ShipTotalsPanel(): React.JSX.Element {
             -13. See smartRound()'s own doc comment for the mis-record this
             corrected. It's a difference, not a score, hence routinely
             negative on a heavy ship. */}
-        <Stat label="Agility" value={fmt(smartRound(t.agility))} />
+        <Stat label="Agility" value={dv(t.agility, showRawStats, 'smart')} />
         {/* Absent, not blank, until the engine response curve is calibrated —
             an always-empty card is worse than no card. constFmt(), the same
             magnitude-dependent branch as Maneuverability -- the audit that
@@ -428,7 +463,7 @@ export default function ShipTotalsPanel(): React.JSX.Element {
             (1.102893), not this field's own accelerationTime value; the two
             are different numbers (see accelFactor()'s doc comment), so that
             example wasn't used verbatim here, only the underlying rule. */}
-        {t.accelerationTime !== null && <Stat label="Acceleration Time" value={`${constFmt(t.accelerationTime)}s`} />}
+        {t.accelerationTime !== null && <Stat label="Acceleration Time" value={`${dv(t.accelerationTime, showRawStats)}s`} />}
       </div>
 
       {hasMiningLasers && (

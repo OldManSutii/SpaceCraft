@@ -26,10 +26,24 @@ export interface SettingsState {
    */
   hideUnownedRecipes: boolean
   setHideUnownedRecipes: (value: boolean) => void
+  /**
+   * Ship Planner: show the unrounded computed value for every stat that has
+   * a confirmed game display transform (smartRound()/constFmt()/the floored
+   * Heat Interface) instead of the game's own rounded/truncated text --
+   * e.g. Maneuverability 37.9549 instead of the in-game "38.0". Exists
+   * because those two rules were reverse-engineered from readings that
+   * initially looked contradictory (see docs/V2-ROADMAP.md); seeing the raw
+   * figure next to a real in-game reading is how a future mismatch gets
+   * caught early instead of looking like a silent regression. Off by
+   * default -- "what the game shows" is what a player actually wants day to
+   * day, matching this app's normal display everywhere else.
+   */
+  showRawStats: boolean
+  setShowRawStats: (value: boolean) => void
 }
 
-function freshState(): { showUnobtainable: boolean; hideUnownedRecipes: boolean } {
-  return { showUnobtainable: false, hideUnownedRecipes: false }
+function freshState(): { showUnobtainable: boolean; hideUnownedRecipes: boolean; showRawStats: boolean } {
+  return { showUnobtainable: false, hideUnownedRecipes: false, showRawStats: false }
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -38,12 +52,13 @@ export const useSettingsStore = create<SettingsState>()(
       hydrated: false,
       ...freshState(),
       setShowUnobtainable: (value) => set({ showUnobtainable: value }),
-      setHideUnownedRecipes: (value) => set({ hideUnownedRecipes: value })
+      setHideUnownedRecipes: (value) => set({ hideUnownedRecipes: value }),
+      setShowRawStats: (value) => set({ showRawStats: value })
     }),
     {
       name: 'settings',
       storage: createJSONStorage(createElectronStorage),
-      partialize: (s) => ({ showUnobtainable: s.showUnobtainable, hideUnownedRecipes: s.hideUnownedRecipes }),
+      partialize: (s) => ({ showUnobtainable: s.showUnobtainable, hideUnownedRecipes: s.hideUnownedRecipes, showRawStats: s.showRawStats }),
       merge: (persisted, current) => {
         const incoming = persisted as Partial<SettingsState> | undefined
         return { ...current, ...freshState(), ...incoming, hydrated: true }

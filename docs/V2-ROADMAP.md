@@ -5988,3 +5988,51 @@ now reads **165°C** (was 165.7°C), Maneuverability **38.0** (was 37.95),
 Weight/Force **2,939.2 / 5,000.0** (was 2,939 / 5,000), Theoretical
 Efficiency **70.0%** (was 70%), and every other touched stat gained its
 correct trailing precision with no other figures changed.
+
+## Post-v2.1.0 refinements #6: Raw/In-Game toggle for every stat with a confirmed game display transform
+
+Requested directly from the previous two rounds' own experience: reading
+Maneuverability as 37.9549 against a real "38" screenshot is exactly the
+kind of comparison this planner should make easy, not something to
+reconstruct by hand each time a reading needs checking. Added a header
+button (`🎮 In-Game` / `🔍 Raw`, next to Crafting Plan/Patch Loadout/
+Auto-Fill) that flips every stat with a confirmed game rounding rule
+between the game's own rounded text and the unrounded computed value.
+
+Persisted via `useSettingsStore` (`showRawStats`), following the same
+pattern as `showUnobtainable`/`hideUnownedRecipes` — off by default, since
+"what the game shows" is what a player wants day to day.
+
+Scoped deliberately to exactly the stats this and the previous round
+confirmed have a real game display rule distinct from the raw value:
+Agility, System Efficiency, Ship Temperature (`smartRound`); Integrity,
+Solid/Fluid Storage, Heat Dissipated, Engine Dissipation, Boost Heat/sec,
+Engine/Boosted power draw, Regen, Max Charge Speed, Theoretical Efficiency,
+Self-Discharge, Weight, Force, Thrust/Boost (raw), Speed/Boosted,
+Maneuverability, Acceleration Time (`constFmt`); Heat Interface (the
+existing confirmed `Math.floor`, folded into the same toggle rather than
+left as a fixed floor with no raw view). Every stat this planner already
+knows it *can't* confidently map to a real game attribute (Ship Points,
+Module Slots, Shield's own half of "Shield / Regen", Heat Generated,
+Generators, Solar, Mining Lasers, Other Modules, Total Usage, and the
+planner-only Time/Net Heat figures) is untouched by the toggle — there's no
+confirmed "in-game" alternative to show for those, so toggling would either
+do nothing or show a fabricated distinction.
+
+`ShipTotalsPanel.tsx` gained two small local helpers rather than touching
+`shipFormulas.ts`: `rawFmt()` (comma-grouped, up to 4 decimals -- enough to
+show the precision a real reading was checked against without an
+unreadable float tail) and `dv(raw, showRaw, kind)`, which every touched
+`<Stat>` now routes through instead of calling `smartRound()`/`constFmt()`
+directly.
+
+**Verified**: `npm run typecheck` clean; 591/591 tests (no new tests --
+`dv()`/`rawFmt()` are presentation-only glue around the already-tested
+`smartRound()`/`constFmt()`, consistent with this codebase's "no
+component-test harness" convention; verified live instead). Live-verified
+under `xvfb-run` against the imported "The Floater" build: toggling to Raw
+shows Maneuverability **37.9549** (System Efficiency 30.6415%, Ship
+Temperature 165.6795°C, Agility -16.7826, Heat Interface 58,505.0745, ...),
+toggling back returns exactly to the prior rounded figures, and every
+untouched stat (Heat Generated, Generators, Ship Points, etc.) stays
+identical in both modes as expected.
