@@ -198,7 +198,11 @@ export default function ShipTotalsPanel(): React.JSX.Element {
       <div className="hull-totals-grid">
         <Stat label="Pieces" value={fmt(t.totalPieceCount)} />
         <Stat label="Requirement / Support" value={`${fmt(t.systemRequirements)} / ${fmt(t.systemSupport)}`} status={systemSupportStatus} />
-        <Stat label="System Efficiency" value={`${(t.systemEfficiency * 100).toFixed(1)}%`} status={systemSupportStatus} />
+        {/* Floored to a whole percent via smartRound(), not shown to a decimal --
+            confirmed from the same attribute_display.csv format_branch as Agility.
+            65.8527% and 65.05% both read "65%" in game; this planner previously
+            showed the first as "65.9%", a decimal precision the game never displays. */}
+        <Stat label="System Efficiency" value={`${smartRound(t.systemEfficiency * 100)}%`} status={systemSupportStatus} />
         <Stat label="Integrity" value={`${t.integrityPercent.toFixed(1)}%`} status={integrityStatus} />
         <Stat label="Ship Points" value={fmt(t.shipPoints)} />
         <Stat label="Hull" value={`${fmt(t.effectiveHull)} / ${fmt(t.hullRaw)}`} />

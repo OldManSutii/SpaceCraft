@@ -5850,3 +5850,54 @@ floor boundary and float-noise-at-exact-integers cases). Live-verified under
 `xvfb-run`: imported the exact reported "The Floater" build via the Ship
 Planner's Import button and confirmed the Engine section now reads
 **Agility -16** (previously -17), with every other stat unchanged.
+
+## Post-v2.1.0 refinements #4: System Efficiency floored like Agility; Maneuverability's display rule still genuinely unresolved
+
+**System Efficiency**, fixed: same `smartRound` gap as Agility, and this one
+came with the datamining handover's own worked example rather than needing
+independent verification — 65.8527% displays "65%" in game (floored, no
+decimal), while this planner showed "65.9%". `ShipTotalsPanel.tsx` now
+reads `smartRound(t.systemEfficiency * 100)` instead of `.toFixed(1)`.
+Live-verified against "The Floater": 30.64% now shows **"30%"**, matching.
+
+**Maneuverability, investigated and deliberately left untouched.** The user
+noticed the same build shows Maneuverability as a bare **"38"** in game,
+against this planner's "37.95". That doesn't fit either rounding rule
+already confirmed: `smartRound(37.9549)` is **37** (the floor branch, since
+37.95 >= 1) — one different from the observed 38 — and only a plain
+`Math.round` produces 38. That's a real contradiction worth naming
+precisely, not smoothing over: the existing golden test
+(`shipFormulas.test.ts`, steeringStrength 184/weight 2908.8) is built on a
+*different* real reading — a player manually reporting "32.8 in-game",
+genuinely non-integer — for a different ship. Two live readings that
+disagree on whether this stat even displays a decimal at all means at least
+one of "32.8" or "38" is imprecise, exactly the same failure mode that
+produced Agility's original mis-recorded "-13". Guessing which one is
+right and coding to it would risk repeating that mistake instead of
+learning from it. Not changed pending a real check of Maneuverability's own
+`attribute_display.csv` `format_branch` row.
+
+**Broader question raised**: are there other display-convention gaps
+between this planner and the game beyond the three found so far (Agility,
+System Efficiency, Maneuverability)? All three were found ad hoc — one from
+a user-noticed discrepancy, one from the datamining handover's own aside,
+one from a second user-noticed discrepancy raised in the same conversation
+as this entry. Three-for-three real hits out of a handful of stats actually
+spot-checked is a meaningfully high rate, and the systematic answer already
+exists in the datamined files (`ui_display/attribute_display.csv`'s
+`format_branch`/`displayScale`/etc. columns, per the original handover's own
+"Data files the app should consume" table) — this repo just doesn't have a
+copy of it. Rather than keep finding these one ad hoc report at a time, or
+standing up a full CSV-ingestion pipeline for a file with 236 rows when this
+planner surfaces a few dozen, the pragmatic middle ground is a targeted
+follow-up: hand the datamining session the full list of stats this planner
+actually displays (extracted directly from `ShipTotalsPanel.tsx`'s `<Stat>`
+labels) and ask for each one's `format_branch`/`displayScale`/rounding rule
+as literal data, once, rather than importing the file. Not yet sent —
+offered to the user as the next step.
+
+**Verified**: `npm run typecheck` clean; 587/587 tests (no test changes this
+round — System Efficiency's fix reuses the already-tested `smartRound()`;
+Maneuverability's display was investigated, not changed, so nothing to
+pin). Build succeeds. Live-verified under `xvfb-run` against the same
+imported "The Floater" build used in the previous entry.
