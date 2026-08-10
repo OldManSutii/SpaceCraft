@@ -26,6 +26,7 @@ import {
   shipEnvironmentPresetTempC,
   resolveExternalTempC,
   smartRound,
+  constFmt,
   type ShipEnvironmentId
 } from '../shipFormulas'
 
@@ -204,7 +205,42 @@ describe('smartRound: the game\'s real integer-display rule, confirmed from byte
   })
 })
 
-describe('Maneuverability ×100 display scale: confirmed against a real in-game reading', () => {
+describe('constFmt: the game\'s other display rule ($Const.fmt / roundFloat, findex 513), for the magnitude-dependent stats smartRound does not cover', () => {
+  // Ten real, independently-computed values spanning 0.0125 to 321,000 --
+  // every one matches this rule exactly. Chosen specifically to also prove
+  // smartRound is the WRONG rule for these: smartRound(37.9549) is 37, but
+  // Maneuverability's real in-game reading for that exact value is 38 (see
+  // the dedicated Maneuverability describe block below).
+  it('picks 2dp under 1, 1dp from 10 to 99.9, and 2dp again at/above 100 -- reproducing every real reading checked', () => {
+    expect(constFmt(2939.2)).toBe('2,939.2') // Weight
+    expect(constFmt(5000)).toBe('5,000.0') // Force -- whole result still gets the trailing .0
+    expect(constFmt(14.5)).toBe('14.5') // Boosted Speed
+    expect(constFmt(37.9549)).toBe('38.0') // Maneuverability -- NOT 37 (smartRound's answer) or 37.95 (fixed 2dp)
+    expect(constFmt(4500.5401)).toBe('4,500.54') // Max Charge Speed
+    expect(constFmt(70.0468)).toBe('70.0') // Theoretical Efficiency (already ×100 when passed in)
+    expect(constFmt(1.102893)).toBe('1.1') // same rule as Acceleration Time's own magnitude range
+    expect(constFmt(9.648)).toBe('9.65') // Speed
+    expect(constFmt(25.537)).toBe('25.5') // Integrity
+    expect(constFmt(0.012461)).toBe('0.01') // Self-Discharge (already ×100 when passed in)
+  })
+
+  it('appends ".0" to any whole-number result, not just literal integers passed in', () => {
+    expect(constFmt(0)).toBe('0.0')
+    expect(constFmt(100)).toBe('100.0')
+  })
+
+  it('a healthy ship\'s Integrity (well above 100%) needs 2dp, not the 1dp a fixed .toFixed(1) always gave', () => {
+    // Golden build 1's "after both pieces" figure, 190.78947... -- .toFixed(1) rounds
+    // to "190.8" (matching that test's own toBeCloseTo(190.8, 0) tolerance), but the
+    // real display rule gives "190.79": 2dp once magnitude clamps past the 10-99.9
+    // middle band, same as the small-value branch below 1. Only the 10-99.9 band
+    // (this planner's other spot-checked ship, 25.5%) coincidentally matches 1dp.
+    expect(integrityPercent(50, 76)).toBeCloseTo(190.8, 0)
+    expect(constFmt(integrityPercent(50, 76))).toBe('190.79')
+  })
+})
+
+describe('Maneuverability: Const.fmt(precision 3), not smartRound -- confirmed against two real in-game readings', () => {
   it('matches a real player-reported build (steeringStrength 184, weight 2908.8) showing 32.8 in-game', () => {
     // Unlike golden build 2 above (only ever cross-checked against the external
     // reference tool's own output, not a real screenshot), this data point comes
@@ -213,7 +249,16 @@ describe('Maneuverability ×100 display scale: confirmed against a real in-game 
     // the underlying formula/constants are untouched (exact match against a real
     // data.cdb.json export's ShipManeuvrabilityScale/ShipManeuvrabilityWeightPower)
     // -- only the missing ×100 display conversion was the actual bug.
-    expect(maneuverability(184, 2908.8)).toBeCloseTo(32.84, 1)
+    const raw = maneuverability(184, 2908.8)
+    expect(raw).toBeCloseTo(32.84, 1)
+    expect(constFmt(raw)).toBe('32.8')
+  })
+
+  it('matches a second real reading ("The Floater", steeringStrength ~216, weight 2939.2) showing 38 in-game -- constFmt, not smartRound, is the confirmed rule', () => {
+    const raw = maneuverability(216, 2939.2)
+    expect(raw).toBeCloseTo(37.95, 1)
+    expect(constFmt(raw)).toBe('38.0')
+    expect(smartRound(raw)).toBe(37) // the wrong rule -- one off from the real 38 reading
   })
 })
 

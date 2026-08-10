@@ -5901,3 +5901,90 @@ round — System Efficiency's fix reuses the already-tested `smartRound()`;
 Maneuverability's display was investigated, not changed, so nothing to
 pin). Build succeeds. Live-verified under `xvfb-run` against the same
 imported "The Floater" build used in the previous entry.
+
+## Post-v2.1.0 refinements #5: the full display-format audit lands — a second real display rule (`Const.fmt`/`roundFloat`), Maneuverability resolved, ~15 stats corrected
+
+Sent the previous entry's proposed follow-up: handed the datamining session
+every stat this planner displays and asked for each one's real
+`attribute_display.csv` `format_branch`, rather than continuing to find
+these one report at a time.
+
+**Maneuverability resolved — both prior readings were right, there was
+never a contradiction.** Its `format_branch` is `Const.fmt(precision 3)`,
+not `smartRound`. That branch was previously flagged "not decompiled" in
+this codebase's own history; the datamining session decompiled it this
+round (`$Const.roundFloat`, findex 513): it picks a decimal count from the
+*value's own magnitude* (2dp under 1 or at/above 100, 1dp roughly in the
+10-99.9 range) rather than a fixed count. The two live readings that looked
+contradictory — "32.8" for one ship, "38" for another — are both exactly
+what this one rule predicts at each ship's own magnitude (32.84 -> 1dp ->
+32.8; 37.9549 -> 2dp -> 38.0, which reads as a bare "38" only if the
+game drops the trailing zero some other display step wasn't decompiled far
+enough to see). `smartRound(37.9549)` is 37 — genuinely the wrong rule for
+this stat, not just imprecise.
+
+Added `roundFloat()`/`constFmt()` to `shipFormulas.ts`, decompiled verbatim.
+Verified against **ten** independently-computed real values spanning 0.0125
+to 321,000 before touching any display code — all ten matched exactly (see
+`shipFormulas.test.ts`).
+
+**Applied `constFmt` to every stat with an unambiguous attribute match and
+either a concrete predicted-vs-shown example or an unambiguous name match**:
+Integrity, Solid/Fluid Storage, Heat Dissipated, Boost Heat/sec, Engine
+Dissipation, Engine/Boosted power draw, Regen (not Shield, see below), Max
+Charge Speed, Theoretical Efficiency, Self-Discharge, Weight, Force,
+Thrust/Boost (raw, all four figures), Speed/Boosted, Maneuverability,
+Acceleration Time. Applied `smartRound` (the same rule already confirmed for
+Agility/System Efficiency) to Ship Temperature, whose CSV row match was
+unambiguous and unflagged.
+
+**Deliberately left unchanged — genuinely uncertain, not just unaudited**:
+- Ship Points, Module Slots: the audit's own attribute matches for these
+  (`SystemMalusForShipPoints`, `PatchSlots`) are conceptually wrong on their
+  face — one is a single input to a composite score, not the score; the
+  other is a ship-part patch-slot stat with nothing to do with module slot
+  capacity. Both already display as plain integers via their own formula
+  (`Math.floor` baked into `shipPoints()`; effectiveHull-style whole sums),
+  so there's nothing to fix even if a real mapping existed.
+- Heat Generated: two real, distinct attributes (`HeatGeneration`,
+  `ActiveHeatGeneration`) plausibly match, with different activation
+  semantics — the audit flagged this ambiguity explicitly rather than
+  picking one.
+- Generators, Solar, Mining Lasers, Other Modules, Shield (its own half of
+  "Shield / Regen"), Total Usage, Time until Empty, Net Heat, Heat
+  Change/sec, Temperature Change/sec, all four Time-to-* stats: either
+  confirmed planner-only breakdowns with no distinct game attribute at all
+  (Solar is an arbitrary split of one total; Mining Lasers/Other Modules
+  both resolve to the same generic `PowerUsage` the audit says the game
+  likely doesn't display split out this way either), or flagged outright
+  "⚠️ uncertain match" (Shield -> `ShieldMaxCharge`).
+- The audit's own worked example for Acceleration Time (1.102893 -> "1.1")
+  uses `accelFactor`'s value, not `accelerationTime`'s — a mismatch this
+  entry didn't inherit; `constFmt` was still applied (the underlying rule,
+  not that specific number, is what's confirmed), using this planner's own
+  `accelerationTime` value instead.
+- The trailing ".0" `constFmt` appends to a whole-number result (matching
+  Force's own confirmed "5000 -> 5,000.0" example) is applied uniformly, but
+  the audit is explicit that whether the game's own text rendering actually
+  keeps that trailing zero for Maneuverability's "38" case specifically is
+  unconfirmed — flagged in that `<Stat>`'s own doc comment as the one loose
+  end left, worth a glance next time a screenshot is in hand.
+- This app's existing thousands-separator convention (comma, via the
+  shared `fmt()` helper `constFmt()` also uses) doesn't match the game's own
+  (space-separated, visible in every screenshot this investigation used) —
+  a real, separate cosmetic difference, out of scope for a display-precision
+  audit and affecting far more of the app than the Ship Planner.
+- The audit's own `higher_is_better` CSV column was flagged unreliable by
+  the datamining session itself (nonsensical results on `ShipWeight`/
+  `SystemRequirement`) — never was a candidate for use here regardless.
+
+**Verified**: `npm run typecheck` clean; 591/591 tests (4 new: a `constFmt`
+suite reproducing all ten audited real values plus the whole-number-suffix
+and healthy-ship-Integrity-needs-2dp cases, and a two-reading Maneuverability
+suite proving both "32.8" and "38.0" fall out of the one confirmed rule
+while `smartRound` gets the second one wrong). Live-verified under
+`xvfb-run` against the same imported "The Floater" build: Ship Temperature
+now reads **165°C** (was 165.7°C), Maneuverability **38.0** (was 37.95),
+Weight/Force **2,939.2 / 5,000.0** (was 2,939 / 5,000), Theoretical
+Efficiency **70.0%** (was 70%), and every other touched stat gained its
+correct trailing precision with no other figures changed.

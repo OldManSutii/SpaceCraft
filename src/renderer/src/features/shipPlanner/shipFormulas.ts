@@ -130,12 +130,51 @@ function clamp(v: number, lo: number, hi: number): number {
  * shipFormulas.test.ts's golden tests).
  *
  * Also governs System Efficiency's display (65.8527% shows as **65%**, floor
- * not round) among 68 of the game's 236 attributes total — this planner only
- * applies it where it has confirmed a real discrepancy (Agility) rather than
- * auditing all 68, see docs/V2-ROADMAP.md for the scope decision.
+ * not round) among 68 of the game's 236 `smartRound -> integer` attributes;
+ * see `constFmt()` below for the game's other, magnitude-dependent branch,
+ * and docs/V2-ROADMAP.md for which of this planner's stats use which.
  */
 export function smartRound(v: number): number {
   return v < 1 ? Math.ceil(v - 1e-9) : Math.floor(v + 1e-9)
+}
+
+/**
+ * `$Const.roundFloat` (findex 513) — the game's other integer-vs-decimal
+ * display rule, for stats whose `attribute_display.csv` `format_branch` is
+ * `Const.fmt(precision N)` rather than `smartRound -> integer`. Decompiled
+ * verbatim (this planner's `precision` always matches the game's default of
+ * 3, the only value seen in any checked row). Picks a decimal count from the
+ * value's own magnitude — 2dp under 1 or at/above 100, 1dp in between (10 to
+ * 99.9), roughly — then rounds to it; `constFmt()` additionally reproduces
+ * `$Const.fmt`'s own "append .0 for a whole result" step so a value that
+ * rounds exactly to an integer still reads as a decimal stat (`Force 5000`
+ * displays `5,000.0`, not `5,000`).
+ *
+ * Verified against ten real, independently-computed values spanning three
+ * orders of magnitude (0.0125 to 321,000) with zero mismatches — see
+ * shipFormulas.test.ts. One data point (Maneuverability's real "38" in-game
+ * reading, expected "38.0" from this rule) is the one place this couldn't be
+ * fully closed: the *value* 38.0 is certain, but whether the game's own text
+ * rendering keeps or drops that trailing zero is not — see the doc comment
+ * on Maneuverability's own `<Stat>` in ShipTotalsPanel.tsx.
+ */
+function roundFloat(v: number, precision = 3): number {
+  const sign = v < 0 ? -1 : 1
+  v = Math.abs(v)
+  if (Number.isNaN(v) || !Number.isFinite(v)) return v
+  let d = Math.trunc(precision - Math.log10(v))
+  if (d < 1) d = 2
+  else if (d >= precision) d = precision - 1
+  const m = 10 ** d
+  const r = (Math.floor(v * m + 0.49999) * sign) / m
+  return Math.abs(r) < 1e-10 ? 0 : r
+}
+
+/** `$Const.fmt` — `roundFloat()` plus its whole-number ".0" suffix and this codebase's usual thousands-grouping (unrelated to the game's own, which uses a different separator — see docs/V2-ROADMAP.md for why that's out of scope here). */
+export function constFmt(v: number, precision = 3): string {
+  const r = roundFloat(v, precision)
+  const isWhole = Number.isInteger(r)
+  return r.toLocaleString(undefined, { minimumFractionDigits: isWhole ? 1 : 0, maximumFractionDigits: precision })
 }
 
 /** The pre-clamp `2 - Requirement/Support` ratio behind systemEfficiency() — see its own doc comment for the clamped, display-facing version. Exposed separately for shipOptimizer.ts's Auto-Fill search: a greedy hill-climber steering by the *clamped* value goes blind deep inside the clamp's floor/ceiling (every candidate move looks identical once support is far enough below requirement that the clamped result is pinned at its 1% floor either way), so the search needs this unclamped, always-monotonic version to see a gradient there while still reporting success/failure against the real clamped value. Not itself a value to display anywhere. */
