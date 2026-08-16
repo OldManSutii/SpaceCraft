@@ -267,10 +267,10 @@
   height: 100%;
 }
 
-/* Item/liquid row icon inside ItemPickerModal's list -- icon-wrap above fills
-   100% of *this*, so it needs its own fixed footprint rather than stretching
-   to the row's full width/height. */
-.base-planner-view .item-picker-icon {
+/* Row icon inside ItemPickerModal's and RecipePickerModal's lists --
+   icon-wrap above fills 100% of *this*, so it needs its own fixed footprint
+   rather than stretching to the row's full width/height. */
+.base-planner-view .picker-row-icon {
   width: 22px;
   height: 22px;
   flex-shrink: 0;

@@ -139,6 +139,19 @@ export default function FloatToolbar({
                 {selected ? selected.itemName : '— choose a recipe —'}
               </button>
               {selected && (
+                <button
+                  type="button"
+                  className="btn"
+                  title="Clear the selected recipe"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    updateBuildingSettings(p.id, { [recipeConfig.field]: '' })
+                  }}
+                >
+                  Clear
+                </button>
+              )}
+              {selected && (
                 <span className="recipe-output-info" title="Raw output at 100% uptime — doesn't account for stalls waiting on inputs">
                   {fmt(outputPerHour(selected.recipe))} {selected.itemName}/hr · {resolvePower(def, p.settings)} power
                   <OwnershipBadge owned={isOwned(selected.key)} />
@@ -173,6 +186,19 @@ export default function FloatToolbar({
               >
                 {selectedName || `— choose a ${itemConfig.liquidOnly ? 'liquid' : 'item'} —`}
               </button>
+              {selectedName && (
+                <button
+                  type="button"
+                  className="btn"
+                  title={`Clear the selected ${itemConfig.liquidOnly ? 'liquid' : 'item'}`}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    updateBuildingSettings(p.id, { [itemConfig.field]: undefined })
+                  }}
+                >
+                  Clear
+                </button>
+              )}
               {itemPickerOpen && (
                 <ItemPickerModal
                   liquidOnly={itemConfig.liquidOnly}

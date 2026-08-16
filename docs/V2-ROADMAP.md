@@ -6189,3 +6189,36 @@ Thermal Paste, Xenic Oil, Brine Water, Polluted Water) with correctly
 per-item-tinted droplet icons, selected Water, confirmed the tile updated;
 re-checked the Smelter's pre-existing variant/material picker still works
 unchanged after the `BuildingIcon` refactor.
+
+## Post-v2.1.0 refinements #10: recipe picker icons + a Clear button for placed buildings
+
+Two direct follow-ups from #9. First, `RecipePickerModal.tsx` (Assembler
+etc.'s recipe list) got the same per-row icon `ItemPickerModal.tsx` just
+gained — it was the more glaring omission of the two, given the Assembler
+alone lists ~250 candidates. Shared the exact same markup/CSS rather than
+duplicating it: the icon now lives inside the existing `.recipe-picker-output`
+span (already a flex row), so no new layout code was needed on either
+side, and the icon-sizing class shared between both modals was renamed
+`.item-picker-icon` → `.picker-row-icon` to stop implying it's
+ItemPickerModal-only now that RecipePickerModal uses it too.
+
+Second: `FloatToolbar.tsx` (the toolbar that appears when a single placed
+building is selected) gained a "Clear" button next to the recipe/item
+button, shown only once something's actually selected, for both the
+`recipe` and `itemPicker` config types. Clearing a recipe sets its field
+back to `''` (same as `RecipeConfig.default`, already handled everywhere a
+recipe key is resolved — `recipeFromKey('')` safely returns null); clearing
+an item sets its field to `undefined`. Deliberately scoped to
+`FloatToolbar` only (single placed building), not `Palette` (the
+pre-placement default has its own "— choose a recipe/item —" empty state
+already) or `BulkToolbar`, matching exactly what was asked.
+
+**Verified**: `npm run typecheck` clean; 602/602 tests (unchanged — both
+changes are presentation/interaction-only, no new logic branches beyond
+what existing tests already exercise through `updateBuildingSettings`).
+Live-verified under `xvfb-run`: the recipe picker now shows a ship-part/
+item icon on every row; placed an Assembler with "Motor" selected, saw
+"Clear" appear next to it in the float toolbar, clicked it, watched the
+toolbar revert to "— choose a recipe —" and the grid tile's icon revert to
+the plain Assembler icon; repeated the same sequence for a placed
+Warehouse's item picker with the same result.

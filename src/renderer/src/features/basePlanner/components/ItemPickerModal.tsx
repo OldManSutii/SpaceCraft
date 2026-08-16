@@ -65,7 +65,7 @@ export default function ItemPickerModal({
               }}
             >
               <span className="recipe-picker-output item-picker-output">
-                <span className="item-picker-icon">
+                <span className="picker-row-icon">
                   <IconImg icon={iconKeyForItemName(name)} name={name} />
                 </span>
                 {name}

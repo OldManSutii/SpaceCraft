@@ -4,6 +4,8 @@ import { fmt } from '../../craftingCalculator/format'
 import { useOwnedRecipes } from '../../../components/useOwnedRecipes'
 import OwnershipBadge from '../../../components/OwnershipBadge'
 import { useEscapeKey } from '../../../lib/useEscapeKey'
+import { iconKeyForItemName } from '../icons'
+import { IconImg } from './IconImg'
 
 /**
  * Shared recipe-selection popup for both Palette.tsx (pre-placement) and
@@ -86,6 +88,9 @@ export default function RecipePickerModal({
               }}
             >
               <span className="recipe-picker-output">
+                <span className="picker-row-icon">
+                  <IconImg icon={iconKeyForItemName(o.itemName)} name={o.itemName} />
+                </span>
                 {fmt(o.recipe.output)}x {o.itemName}
                 <OwnershipBadge owned={isOwned(o.key)} />
               </span>
