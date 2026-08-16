@@ -112,7 +112,13 @@
       "Metal Sheet": 50,
       "Structural Beam": 4
     },
-    "footprint": 3
+    "footprint": 3,
+    "config": {
+      "type": "itemPicker",
+      "field": "item",
+      "label": "Item",
+      "liquidOnly": false
+    }
   },
   {
     "key": "drone_dispatcher",
@@ -528,7 +534,13 @@
       "Pump": 10,
       "Silicone Gel": 80
     },
-    "footprint": 3
+    "footprint": 3,
+    "config": {
+      "type": "itemPicker",
+      "field": "item",
+      "label": "Liquid",
+      "liquidOnly": true
+    }
   },
   {
     "key": "mag_plasma_cistern",

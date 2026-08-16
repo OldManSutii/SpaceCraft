@@ -44,7 +44,26 @@ export interface RecipeConfig {
   default: string
 }
 
-export type BuildingConfig = VariantConfig | CustomPowerConfig | OptionsConfig | RecipeConfig
+/**
+ * A per-instance item/material designation for a building whose "recipe" is
+ * just "whatever the player put in it" — Warehouse (any storable item) and
+ * Cistern (any liquid) — rather than something craftingCalculator's recipe
+ * data can resolve the way RecipeConfig does. `liquidOnly` picks which half
+ * of storableItems.ts's catalog the picker offers: Cistern only stores
+ * liquids, Warehouse stores everything else (the game keeps liquids out of
+ * ordinary storage). Purely a label/icon choice — unlike VariantConfig it
+ * carries no power/mats of its own, so layoutLogic.ts's resolvePower/
+ * instanceMats intentionally have no branch for it and fall through to the
+ * building's own static def.power/def.mats.
+ */
+export interface ItemPickerConfig {
+  type: 'itemPicker'
+  field: string
+  label?: string
+  liquidOnly: boolean
+}
+
+export type BuildingConfig = VariantConfig | CustomPowerConfig | OptionsConfig | RecipeConfig | ItemPickerConfig
 
 export interface BuildingDef {
   key: string

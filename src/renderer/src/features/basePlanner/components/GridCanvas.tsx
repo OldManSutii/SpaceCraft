@@ -187,7 +187,6 @@ export default function GridCanvas({
         if (!def) return null
         const isSelected = selectedId === p.id
         const isMulti = multiSelectIds.has(p.id)
-        const variantVal = def.config?.type === 'variant' ? p.settings?.[def.config.field] || def.config.default : undefined
         return (
           <div
             key={p.id}
@@ -201,7 +200,7 @@ export default function GridCanvas({
             }}
             onMouseDown={(e) => handleTileMouseDown(e, p.id, p.w, p.h, def.icon)}
           >
-            <BuildingIcon def={def} variantVal={variantVal} material={p.settings?.material} />
+            <BuildingIcon def={def} settings={p.settings} />
           </div>
         )
       })}

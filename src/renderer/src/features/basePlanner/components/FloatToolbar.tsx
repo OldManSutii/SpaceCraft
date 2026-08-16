@@ -7,6 +7,7 @@ import { fmt } from '../../craftingCalculator/format'
 import { useOwnedRecipes } from '../../../components/useOwnedRecipes'
 import OwnershipBadge from '../../../components/OwnershipBadge'
 import RecipePickerModal from './RecipePickerModal'
+import ItemPickerModal from './ItemPickerModal'
 import type { LayoutData } from '../types'
 
 export default function FloatToolbar({
@@ -27,6 +28,7 @@ export default function FloatToolbar({
   const setPoweredOn = useBasePlannerStore((s) => s.setPoweredOn)
   const { isOwned } = useOwnedRecipes()
   const [recipePickerOpen, setRecipePickerOpen] = useState(false)
+  const [itemPickerOpen, setItemPickerOpen] = useState(false)
 
   const p = layout.placed.find((x) => x.id === selectedId)
   if (!p) return null
@@ -148,6 +150,35 @@ export default function FloatToolbar({
                   selectedKey={selectedKey}
                   onSelect={(key) => updateBuildingSettings(p.id, { [recipeConfig.field]: key })}
                   onClose={() => setRecipePickerOpen(false)}
+                />
+              )}
+            </>
+          )
+        })()}
+
+      {def.config?.type === 'itemPicker' &&
+        (() => {
+          const itemConfig = def.config
+          const selectedName = p.settings?.[itemConfig.field] || ''
+          return (
+            <>
+              <button
+                type="button"
+                className="btn"
+                title={itemConfig.label || 'Item'}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setItemPickerOpen(true)
+                }}
+              >
+                {selectedName || `— choose a ${itemConfig.liquidOnly ? 'liquid' : 'item'} —`}
+              </button>
+              {itemPickerOpen && (
+                <ItemPickerModal
+                  liquidOnly={itemConfig.liquidOnly}
+                  selectedName={selectedName}
+                  onSelect={(name) => updateBuildingSettings(p.id, { [itemConfig.field]: name })}
+                  onClose={() => setItemPickerOpen(false)}
                 />
               )}
             </>

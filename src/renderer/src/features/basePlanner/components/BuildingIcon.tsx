@@ -1,5 +1,7 @@
-import type { BuildingDef } from '../types'
+import type { BuildingDef, PlacedSettings } from '../types'
 import { IconImg, SplitIconImg } from './IconImg'
+import { iconKeyForItemName } from '../icons'
+import { recipeForKey } from '../../../data/machineRecipes'
 
 function resolveMaterialIcon(def: BuildingDef, typeVal: string, materialName?: string): string | null {
   if (!materialName) return null
@@ -8,23 +10,26 @@ function resolveMaterialIcon(def: BuildingDef, typeVal: string, materialName?: s
   return opt?.materials?.[materialName] || null
 }
 
-/** Picks the right icon renderer for a building: split-tile for variant buildings, plain icon otherwise. */
-export default function BuildingIcon({
-  def,
-  variantVal,
-  material
-}: {
-  def: BuildingDef
-  /** current/chosen variant option (e.g. Smelter's Type) — defaults to the config default. */
-  variantVal?: string
-  /** specific material chosen within the variant, if any. */
-  material?: string
-}): React.JSX.Element {
-  if (def.config?.type === 'variant') {
-    const val = variantVal || def.config.default
-    const opt = def.config.options[val]
-    const materialIcon = resolveMaterialIcon(def, val, material)
+/** Picks the right icon renderer for a building: split-tile for variant/recipe/itemPicker buildings (chosen material, recipe output, or stored item on the right half), plain icon otherwise. */
+export default function BuildingIcon({ def, settings }: { def: BuildingDef; settings?: PlacedSettings }): React.JSX.Element {
+  const config = def.config
+  if (config?.type === 'variant') {
+    const val = settings?.[config.field] || config.default
+    const opt = config.options[val]
+    const materialIcon = resolveMaterialIcon(def, val, settings?.material)
     return <SplitIconImg leftIcon={def.icon} leftName={def.name} rightIcon={materialIcon || opt?.icon} rightName={val} />
+  }
+  if (config?.type === 'recipe') {
+    const resolved = recipeForKey(settings?.[config.field])
+    if (resolved) {
+      return <SplitIconImg leftIcon={def.icon} leftName={def.name} rightIcon={iconKeyForItemName(resolved.itemName)} rightName={resolved.itemName} />
+    }
+  }
+  if (config?.type === 'itemPicker') {
+    const itemName = settings?.[config.field]
+    if (itemName) {
+      return <SplitIconImg leftIcon={def.icon} leftName={def.name} rightIcon={iconKeyForItemName(itemName)} rightName={itemName} />
+    }
   }
   return <IconImg icon={def.icon} name={def.name} />
 }

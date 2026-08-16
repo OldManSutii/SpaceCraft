@@ -111,6 +111,9 @@ export function buildingTooltip(p: PlacedBuilding, def: BuildingDef): string {
     const val = p.settings?.[def.config.field] || def.config.default
     const mat = p.settings?.material
     variantSuffix = ' – ' + val + (mat ? ' (' + mat + ')' : '')
+  } else if (def.config?.type === 'itemPicker') {
+    const itemName = p.settings?.[def.config.field]
+    if (itemName) variantSuffix = ' – ' + itemName
   }
   let t = `${def.name}${variantSuffix} (${p.w}x${p.h})`
   if (p.poweredOn === false) t += '  [OFF]'

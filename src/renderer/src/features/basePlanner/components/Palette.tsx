@@ -9,6 +9,7 @@ import type { BuildingDef, PlacedSettings } from '../types'
 import BuildingIcon from './BuildingIcon'
 import OverlayCounters from './OverlayCounters'
 import RecipePickerModal from './RecipePickerModal'
+import ItemPickerModal from './ItemPickerModal'
 
 /** Builds the same settings shape a placed instance would carry, from whatever's currently armed in the palette — lets resolvePower() (layoutLogic.ts) preview real power for a not-yet-placed building instead of a vague "varies" placeholder. */
 function armedSettingsFor(
@@ -16,7 +17,8 @@ function armedSettingsFor(
   armedVariantChoice: Record<string, string>,
   armedMaterialChoice: Record<string, string>,
   armedOptionsChoice: Record<string, Record<string, string>>,
-  armedRecipeChoice: Record<string, string>
+  armedRecipeChoice: Record<string, string>,
+  armedItemChoice: Record<string, string>
 ): PlacedSettings | undefined {
   const config = b.config
   if (!config) return undefined
@@ -30,6 +32,9 @@ function armedSettingsFor(
   }
   if (config.type === 'recipe') {
     return { [config.field]: armedRecipeChoice[b.key] || config.default }
+  }
+  if (config.type === 'itemPicker') {
+    return armedItemChoice[b.key] ? { [config.field]: armedItemChoice[b.key] } : undefined
   }
   return undefined
 }
@@ -49,18 +54,21 @@ export default function Palette({
   armedMaterialChoice,
   armedOptionsChoice,
   armedRecipeChoice,
+  armedItemChoice,
   onArm,
   isCorpBase,
   onSetVariant,
   onSetMaterial,
   onSetOption,
-  onSetRecipe
+  onSetRecipe,
+  onSetItem
 }: {
   armedKey: string | null
   armedVariantChoice: Record<string, string>
   armedMaterialChoice: Record<string, string>
   armedOptionsChoice: Record<string, Record<string, string>>
   armedRecipeChoice: Record<string, string>
+  armedItemChoice: Record<string, string>
   onArm: (key: string) => void
   /** Whether the open layout is a corporation base — corpOnly buildings are shown but not armable elsewhere. */
   isCorpBase: boolean
@@ -68,9 +76,11 @@ export default function Palette({
   onSetMaterial: (key: string, value: string) => void
   onSetOption: (key: string, fieldKey: string, value: string) => void
   onSetRecipe: (key: string, value: string) => void
+  onSetItem: (key: string, value: string) => void
 }): React.JSX.Element {
   const { isOwned } = useOwnedRecipes()
   const [recipePickerFor, setRecipePickerFor] = useState<{ buildingKey: string; machineName: string } | null>(null)
+  const [itemPickerFor, setItemPickerFor] = useState<{ buildingKey: string; liquidOnly: boolean } | null>(null)
 
   return (
     <div id="palette" className="palette">
@@ -84,7 +94,7 @@ export default function Palette({
               const isVariant = b.config?.type === 'variant'
               const typeVal = isVariant ? armedVariantChoice[b.key] || (b.config as { default: string }).default : undefined
               const matsMap = isVariant && typeVal ? b.config?.type === 'variant' && b.config.options[typeVal]?.materials : undefined
-              const settings = armedSettingsFor(b, armedVariantChoice, armedMaterialChoice, armedOptionsChoice, armedRecipeChoice)
+              const settings = armedSettingsFor(b, armedVariantChoice, armedMaterialChoice, armedOptionsChoice, armedRecipeChoice, armedItemChoice)
               const pw = resolvePower(b, settings)
 
               const isRecipe = b.config?.type === 'recipe'
@@ -92,6 +102,11 @@ export default function Palette({
               const recipeOptions = isRecipe ? recipeOptionsForMachine(machineName) : []
               const selectedRecipeKey = isRecipe ? armedRecipeChoice[b.key] || (b.config as { default: string }).default : ''
               const selectedRecipe = recipeOptions.find((o) => o.key === selectedRecipeKey)
+
+              const isItemPicker = b.config?.type === 'itemPicker'
+              const selectedItemName = isItemPicker ? armedItemChoice[b.key] || '' : ''
+              const itemPickerLiquidOnly = isItemPicker ? (b.config as { liquidOnly: boolean }).liquidOnly : false
+              const itemPickerLabel = isItemPicker ? (b.config as { label?: string }).label : undefined
 
               // Shown but not armable off a corp base, rather than hidden:
               // the player should be able to see what a corp base would let
@@ -105,7 +120,7 @@ export default function Palette({
                   onClick={() => !corpBlocked && onArm(b.key)}
                 >
                   <div className="ic">
-                    <BuildingIcon def={b} variantVal={typeVal} material={armedMaterialChoice[b.key]} />
+                    <BuildingIcon def={b} settings={settings} />
                   </div>
                   <div className="meta">
                     <div className="nm">{b.name}</div>
@@ -192,6 +207,19 @@ export default function Palette({
                       )}
                     </>
                   )}
+                  {isItemPicker && (
+                    <button
+                      type="button"
+                      className="prep-variant btn"
+                      title={`${itemPickerLabel || 'Item'} to place with`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setItemPickerFor({ buildingKey: b.key, liquidOnly: itemPickerLiquidOnly })
+                      }}
+                    >
+                      {selectedItemName || `— choose a ${itemPickerLiquidOnly ? 'liquid' : 'item'} —`}
+                    </button>
+                  )}
                 </div>
               )
             })}
@@ -209,6 +237,14 @@ export default function Palette({
           selectedKey={armedRecipeChoice[recipePickerFor.buildingKey] || ''}
           onSelect={(key) => onSetRecipe(recipePickerFor.buildingKey, key)}
           onClose={() => setRecipePickerFor(null)}
+        />
+      )}
+      {itemPickerFor && (
+        <ItemPickerModal
+          liquidOnly={itemPickerFor.liquidOnly}
+          selectedName={armedItemChoice[itemPickerFor.buildingKey] || ''}
+          onSelect={(name) => onSetItem(itemPickerFor.buildingKey, name)}
+          onClose={() => setItemPickerFor(null)}
         />
       )}
     </div>

@@ -3,6 +3,7 @@ import { BMAP } from '../data'
 import { useBasePlannerStore } from '../store'
 import { BUILDING_TO_MACHINE, recipeOptionsForMachine } from '../../../data/machineRecipes'
 import RecipePickerModal from './RecipePickerModal'
+import ItemPickerModal from './ItemPickerModal'
 import type { LayoutData } from '../types'
 
 export default function BulkToolbar({
@@ -18,6 +19,7 @@ export default function BulkToolbar({
   const bulkSetPoweredOn = useBasePlannerStore((s) => s.bulkSetPoweredOn)
   const deleteBuildings = useBasePlannerStore((s) => s.deleteBuildings)
   const [recipePickerOpen, setRecipePickerOpen] = useState(false)
+  const [itemPickerOpen, setItemPickerOpen] = useState(false)
 
   const items = Array.from(multiSelectIds)
     .map((id) => layout.placed.find((p) => p.id === id))
@@ -154,12 +156,40 @@ export default function BulkToolbar({
     )
   }
 
+  // Same uniform-type gating as the recipe block above -- a mixed selection or a building with
+  // no itemPicker config gets no control at all.
+  let itemSelect: React.JSX.Element | null = null
+  if (uniformDef?.config?.type === 'itemPicker') {
+    const itemConfig = uniformDef.config
+    const field = itemConfig.field
+    const values = new Set(items.map((p) => p.settings?.[field] || ''))
+    const singleName = values.size === 1 ? (Array.from(values)[0] as string) : null
+    const noun = itemConfig.liquidOnly ? 'liquid' : 'item'
+
+    itemSelect = (
+      <>
+        <button type="button" className="btn" title={itemConfig.label || 'Item'} onClick={() => setItemPickerOpen(true)}>
+          {values.size > 1 ? '— mixed —' : singleName || `— choose a ${noun} —`}
+        </button>
+        {itemPickerOpen && (
+          <ItemPickerModal
+            liquidOnly={itemConfig.liquidOnly}
+            selectedName={singleName ?? ''}
+            onSelect={(name) => bulkUpdateSettings(Array.from(multiSelectIds), { [field]: name })}
+            onClose={() => setItemPickerOpen(false)}
+          />
+        )}
+      </>
+    )
+  }
+
   return (
     <div id="bulkToolbar">
       <span>{items.length} selected</span>
       {typeSelect}
       {optionsSelect}
       {recipeSelect}
+      {itemSelect}
       {toggleable.length > 0 && (
         <button
           type="button"

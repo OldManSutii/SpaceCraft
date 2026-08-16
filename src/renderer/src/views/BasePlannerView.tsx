@@ -38,6 +38,7 @@ export default function BasePlannerView(): React.JSX.Element {
   const [armedMaterialChoice, setArmedMaterialChoice] = useState<Record<string, string>>({})
   const [armedOptionsChoice, setArmedOptionsChoice] = useState<Record<string, Record<string, string>>>({})
   const [armedRecipeChoice, setArmedRecipeChoice] = useState<Record<string, string>>({})
+  const [armedItemChoice, setArmedItemChoice] = useState<Record<string, string>>({})
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [multiSelectIds, setMultiSelectIds] = useState<Set<number>>(new Set())
   const [zoomMode, setZoomMode] = useState<'auto' | 'manual'>('auto')
@@ -107,7 +108,8 @@ export default function BasePlannerView(): React.JSX.Element {
       armedVariantChoice[armedKey],
       armedMaterialChoice[armedKey],
       armedOptionsChoice[armedKey],
-      armedRecipeChoice[armedKey]
+      armedRecipeChoice[armedKey],
+      armedItemChoice[armedKey]
     )
   }
 
@@ -182,6 +184,7 @@ export default function BasePlannerView(): React.JSX.Element {
           armedMaterialChoice={armedMaterialChoice}
           armedOptionsChoice={armedOptionsChoice}
           armedRecipeChoice={armedRecipeChoice}
+          armedItemChoice={armedItemChoice}
           onArm={handleArm}
           onSetVariant={(key, value) => {
             setArmedVariantChoice((c) => ({ ...c, [key]: value }))
@@ -192,6 +195,7 @@ export default function BasePlannerView(): React.JSX.Element {
             setArmedOptionsChoice((c) => ({ ...c, [key]: { ...c[key], [fieldKey]: value } }))
           }
           onSetRecipe={(key, value) => setArmedRecipeChoice((c) => ({ ...c, [key]: value }))}
+          onSetItem={(key, value) => setArmedItemChoice((c) => ({ ...c, [key]: value }))}
         />
 
         <div className={`canvas-wrap${armedKey ? ' armed' : ''}`} ref={canvasWrapRef}>

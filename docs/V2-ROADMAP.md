@@ -6109,3 +6109,83 @@ capped at what's needed, not the full stock entered). Live-verified under
 `xvfb-run` by importing the user's second export: Concrete now reads
 **230×** (was 500×) and Stainless Plate **40×** (was 100×) in "Items &
 Materials Needed", with every other row unchanged.
+
+## Post-v2.1.0 refinements #9: Base Planner icons — crafting-machine recipe output, Warehouse/Cistern item pickers
+
+Requested directly: show the selected recipe's output icon on crafting
+buildings the same way the Smelter already shows its chosen material
+(Assembler, Factory, Chemical Factory, Crystallizer, Bottling Plant — every
+`RecipeConfig` building), and let the Warehouse label itself with any
+storable item's icon (except liquids) and the Cistern with any liquid's.
+
+**The real blocker was icon coverage, not UI.** The app bundles only 61
+icons total (building art + the handful of raw-material icons the Smelter's
+four tiers use) — zero for any of the ~310 items the five recipe machines
+can actually produce, and zero for any of the game's 8 liquids. Asked the
+user directly rather than guessing at scope; they pointed at a Google Drive
+folder (`game-data-extracted/icons`) containing an already-reverse-engineered
+export pipeline for the *entire* game icon set: the raw glyph sprite sheets
+(`sprite_sheet_icon_64.png`, `hd_sprite-sheet_ic.png` — greyscale by
+design, see that folder's `README_icons.md`) plus a CSV (`items/_index.csv`)
+recording every item's sheet/cell/CastleDB colour-gradient, from which the
+in-game tinted icon can be reconstructed pixel-for-pixel without needing the
+CDN the legacy web tool depended on at runtime.
+
+Downloaded just the two sheets + the CSV (three files, not one download per
+item) and wrote a one-off pure-Python PNG decode/crop/gradient-LUT script
+(`scratchpad/gen_icons.py`, not checked in) matching that folder's own
+`export_all_icons.py`/`tint_icons.py` logic, run once against the local
+craftingCalculator catalog (`items.json` + `rawInfo.json`, 408 names) to
+generate real icons for everything the app actually needs. 406 of 408
+names matched by exact CSV row (the 2 misses are deprecated
+shipwreck-only hull-frame variants, irrelevant here); of those, 12 more
+turned out to point at the game's own shared "no icon assigned" placeholder
+cell (a flat pink tile with a "P", confirmed by rendering a strip of the
+sheet and comparing against real neighbouring art) and were deliberately
+skipped rather than bundled — those items fall back to the existing
+initials avatar, same as any other icon-less item, instead of shipping a
+broken-looking placeholder. **394 real per-item icons landed** in
+`assets/icons/` (`Item_<id>.png`), registered in `iconManifest.json`, with
+a name→key lookup in the new `data/itemIconKeys.json`
+(`iconKeyForItemName()` in `icons.ts`).
+
+Design choice for Warehouse/Cistern: rather than inventing per-item build
+costs, added a new `ItemPickerConfig` (`types.ts`) — `{ type: 'itemPicker',
+field, label, liquidOnly }` — that is deliberately *not* wired into
+`resolvePower`/`instanceMats` in `layoutLogic.ts` (unlike `VariantConfig`,
+whose option replaces power/mats outright, which would have silently
+zeroed Warehouse/Cistern's real build cost every time a player picked an
+item). It only ever supplies a label/icon, matching how storage actually
+works in-game. `storableItemNames()` (new `data/storableItems.ts`, same
+read-only cross-feature-boundary convention as `machineRecipes.ts`) filters
+craftingCalculator's full item catalog by `category === 'Gathering ·
+Liquid'` for the Cistern vs. everything else for the Warehouse, respecting
+the existing "show unobtainable items" visibility rule.
+
+`BuildingIcon.tsx` was refactored to take the placed/armed `settings` bag
+directly instead of separately pre-resolved `variantVal`/`material` props,
+so it can resolve variant, recipe-output, and item-picker icons in one
+place — the two grid-icon callers (`GridCanvas.tsx`, `Palette.tsx`)
+simplified accordingly. A new `ItemPickerModal.tsx` mirrors
+`RecipePickerModal.tsx`'s filterable-list pattern (Warehouse alone offers
+~365 candidates, more than the Assembler's recipe list that motivated that
+pattern originally) and reuses its `.recipe-picker-*`/`.prompt-dialog-*`
+CSS. Wired into all three places `RecipeConfig` already is — `Palette.tsx`
+(pre-placement default), `FloatToolbar.tsx` (single selection),
+`BulkToolbar.tsx` (bulk edit) — for the same UX parity every other
+per-instance building setting gets. Scope was deliberately just the
+Cistern, not Mag-Plasma Cistern too, per what was actually asked.
+
+**Verified**: `npm run typecheck` clean; 602/602 tests (9 new —
+`storableItems.test.ts` for the liquid/visibility filtering,
+`icons.test.ts` for icon-key resolution). Live-verified under `xvfb-run`:
+armed an Assembler with the "Motor" recipe and saw its palette *and* grid
+tile both switch to a split building/Motor-gear icon; opened the Warehouse
+item picker (filterable, ~365 rows, each with a real icon), selected
+"Anvil" Cockpit, confirmed the placed tile's icon updated via a pixel-crop
+of the screenshot; opened the Cistern's picker and confirmed it lists
+exactly the 8 real liquids (Water, Ethanol, Mercury, Sulphuric Acid,
+Thermal Paste, Xenic Oil, Brine Water, Polluted Water) with correctly
+per-item-tinted droplet icons, selected Water, confirmed the tile updated;
+re-checked the Smelter's pre-existing variant/material picker still works
+unchanged after the `BuildingIcon` refactor.
